@@ -1,7 +1,7 @@
 'use client';
 import { usePathname } from 'next/navigation';
 
-const LINKS = [['/team/agencies', 'Agencies'], ['/team/people', 'Team'], ['/', 'Dashboard']];
+const LINKS = [['/team/agencies', 'Agencies'], ['/team/people', 'Team'], ['/team/settings', 'Settings'], ['/', 'Dashboard']];
 
 export default function TeamNav() {
   const path = usePathname();
