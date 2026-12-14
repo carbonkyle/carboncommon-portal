@@ -1124,6 +1124,17 @@ body.bare .side,body.bare .foot{display:none}body.bare .app{display:block;paddin
 html,body,button,input,select,textarea{font-family:Arial,"Helvetica Neue",Helvetica,sans-serif!important}
 .reel em{font-family:Arial,"Helvetica Neue",Helvetica,sans-serif;font-weight:700}
 .q,.card>h2.q,.q .d{font-family:var(--disp)!important;font-weight:400!important}
+
+/* map: black and white, sage pins (Kyle 15 Dec). Needs you = black, Live = sage, In progress = pale sage, Sold = hollow */
+:root{--landc:#F5F5F4;--water:#E1E1DF;--park:#EBEBE9;--road:#FFFFFF;--road2:#E6E6E4;--sand:#EEEEEC;--rc:#E2E2E0;--r1c:#D9D9D7;--maplabel:#8A8A88;--waterlabel:#8A8A88;--pin-live:#8FA779;--pin-prog:#C9D5BC}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--landc:#1E1E1E;--water:#131313;--park:#242424;--road:#343434;--road2:#2A2A2A;--sand:#262626;--rc:#191919;--r1c:#191919;--maplabel:#8C8C8C;--waterlabel:#777777;--pin-live:#A9BC95;--pin-prog:#5F6B54}}
+:root[data-theme="dark"]{--landc:#1E1E1E;--water:#131313;--park:#242424;--road:#343434;--road2:#2A2A2A;--sand:#262626;--rc:#191919;--r1c:#191919;--maplabel:#8C8C8C;--waterlabel:#777777;--pin-live:#A9BC95;--pin-prog:#5F6B54}
+.mpins .pin i,.map .pin circle.p{background:var(--pin-prog);fill:var(--pin-prog)}
+.mpins .pin.live i{background:var(--pin-live)}.map .pin.live circle.p{fill:var(--pin-live)}
+.mpins .pin.wait i{background:var(--ink)}.map .pin.wait circle.p{fill:var(--ink)}
+.mpins .pin.done i{background:var(--landc)}.map .pin.done circle.p{fill:var(--landc)}
+.dot{background:var(--pin-prog);opacity:1}.dot.live{background:var(--pin-live)}.dot.wait{background:var(--ink)}.dot.done{background:transparent}
+.hero-in .chip .dot.live{background:#F5F2EC}
 </style>
 </head>
 <body>
