@@ -1,7 +1,10 @@
+@font-face{font-family:"CS Rodney";src:url("/fonts/CSRodney-Regular.woff2") format("woff2");font-style:normal;font-weight:100 900;font-display:swap}
+@font-face{font-family:"CS Rodney";src:url("/fonts/CSRodney-Italic.woff2") format("woff2");font-style:italic;font-weight:100 900;font-display:swap}
+@font-face{font-family:"CS Rodney Reverse";src:url("/fonts/CSRodney-ReverseItalic.woff2") format("woff2");font-weight:100 900;font-display:swap}
 :root{--bg:#EDE9E2;--card:#F7F4EE;--solid:#fff;--text:#1E1D1B;--mute:#6f6b64;--line:rgba(30,29,27,.12);--soft:rgba(30,29,27,.05);--accent:#9CAF88;--ink:#1E1D1B;--on-ink:#F7F4EE;--r:22px}
 @media (prefers-color-scheme:dark){:root{--bg:#141412;--card:#1E1D1B;--solid:#262522;--text:#F4F1EA;--mute:#a9a49a;--line:rgba(244,241,234,.12);--soft:rgba(244,241,234,.06);--ink:#F4F1EA;--on-ink:#1E1D1B}}
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:"CS Rodney",Arial,sans-serif;-webkit-font-smoothing:antialiased}
 a{color:inherit}
 h1{font-weight:400;font-size:34px;letter-spacing:-.02em;margin:0}
 h2{font-weight:500;font-size:20px;margin:0}
@@ -46,3 +49,5 @@ td input{min-height:38px;padding:8px 10px;border-radius:10px}
 .row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
 .tag{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--soft);font-size:12px}
 .muted{color:var(--mute)}
+
+input,select,textarea,button{font-family:"CS Rodney",Arial,sans-serif}

@@ -1058,13 +1058,13 @@ body.asking .main{transform:none}
 .ag.off .ag-big b{color:var(--fm)}
 .crowd{display:grid;grid-template-columns:repeat(35,1fr);gap:5px}.crowd i{aspect-ratio:1;border-radius:50%;background:rgba(244,241,234,.12)}.crowd i.on{background:var(--hit)}
 .ag-k{display:flex;flex-wrap:wrap;gap:6px 16px;margin:16px 0 0;font-size:12px;color:var(--fm)}.ag-k span.on{color:var(--fg);font-weight:600}.ag-k em{margin-left:auto;font-style:normal}
-.bars{display:flex;flex-direction:column;gap:12px}.bar{display:grid;grid-template-columns:72px 1fr 64px;align-items:center;gap:12px;font-size:13px;color:var(--fm)}
+.bars{display:flex;flex-direction:column;gap:12px}.bars .bar{display:grid;grid-template-columns:72px 1fr 64px;align-items:center;gap:12px;font-size:13px;color:var(--fm)}
 .bt{height:14px;border-radius:999px;background:rgba(244,241,234,.08);overflow:hidden}.bf{display:block;height:100%;border-radius:999px;background:rgba(244,241,234,.22)}
-.bar.on{color:var(--fg);font-weight:600}.bar.on .bt{height:28px}.bar.on .bf{background:var(--hit)}.bv{text-align:right;font-variant-numeric:tabular-nums}
+.bars .bar.on{color:var(--fg);font-weight:600}.bars .bar.on .bt{height:28px}.bars .bar.on .bf{background:var(--hit)}.bv{text-align:right;font-variant-numeric:tabular-nums}
 .hero-n{margin:0;font-size:clamp(56px,11vw,96px);line-height:.95;font-weight:200;letter-spacing:-.045em;color:var(--hit);font-variant-numeric:tabular-nums}.ag.off .hero-n{color:var(--fm)}
 .hero-s{margin:12px 0 20px;font-size:15px;line-height:1.45;color:var(--fm);max-width:44ch}.hero-s strong{color:var(--fg);font-weight:600}
 .hero-r{display:flex;gap:4px;height:34px}.hero-r span{display:flex;align-items:center;padding:0 10px;border-radius:8px;background:rgba(244,241,234,.1);font-size:12px;color:var(--fm);white-space:nowrap;overflow:hidden}.hero-r span.on{background:var(--hit);color:#1E1D1B;font-weight:600}
-@media (max-width:520px){.crowd{grid-template-columns:repeat(14,1fr);gap:5px}.ag-big b{font-size:36px}.bar{grid-template-columns:62px 1fr 54px}}
+@media (max-width:520px){.crowd{grid-template-columns:repeat(14,1fr);gap:5px}.ag-big b{font-size:36px}.bars .bar{grid-template-columns:62px 1fr 54px}}
 
 /* Ads map of dots */
 .agmap{position:relative;margin:0 -22px;aspect-ratio:1340/860;width:calc(100% + 44px);overflow:hidden;background:#232520}
@@ -1116,6 +1116,12 @@ body.bare .side,body.bare .foot{display:none}body.bare .app{display:block;paddin
 
 .rooms{display:flex;align-items:center;gap:10px;margin:-4px 0 6px 44px;font-size:13px;color:var(--mute)}.rooms span{margin-right:auto}.rooms b{min-width:2ch;text-align:center;font-size:16px;font-weight:500;color:var(--text);font-variant-numeric:tabular-nums}.rooms .icon{width:32px;height:32px;border-radius:50%;background:var(--soft)}.rooms .icon[disabled]{opacity:.35}
 .chk .pr small{display:block;font-size:11px;color:var(--mute);text-align:right}
+@font-face{font-family:"CS Rodney";src:url("/fonts/CSRodney-Regular.woff2") format("woff2");font-style:normal;font-weight:100 900;font-display:swap}
+@font-face{font-family:"CS Rodney";src:url("/fonts/CSRodney-Italic.woff2") format("woff2");font-style:italic;font-weight:100 900;font-display:swap}
+@font-face{font-family:"CS Rodney Reverse";src:url("/fonts/CSRodney-ReverseItalic.woff2") format("woff2");font-weight:100 900;font-display:swap}
+/* Kyle, 15 Dec: CS Rodney for all text (licensed web font). Arial is the fallback. */
+:root{--font:"CS Rodney",Arial,sans-serif;--disp:"CS Rodney",Arial,sans-serif}
+*,html,body,button,input,select,textarea{font-family:"CS Rodney",Arial,sans-serif!important}
 </style>
 </head>
 <body>
