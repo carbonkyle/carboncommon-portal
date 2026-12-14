@@ -36,6 +36,6 @@ The agent dashboard at **portal.carboncommon.com.au**. Next.js on Vercel, Supaba
 ## Notion tracker (15 Dec)
 The portal uses **Project Tracker (Portal)** under CARBON COMMON, not the old Project Tracker (kept as the fall back).
 - Page: 43630dccd43e81aa9255fe454db8efba
-- Jobs data source: collection://43630dcc-d43e-815c-852d-000bd67457ed (Stage: Booked, Shot, Editing, Agent review, Live, Sold, Cancelled)
-- Deliverables data source: collection://43630dcc-d43e-81c4-98f9-000bcda5a026 (Status: To do, Editing, Agent review, Changes requested, Approved, Delivered), related to Jobs
+- Jobs data source: collection://43630dcc-d43e-815c-852d-000bd67457ed (Stage: Booked, Shot, Editing, With agent, Delivered, Sold, Cancelled. Invoice: blank, Sent, Paid)
+- Deliverables data source: collection://43630dcc-d43e-81c4-98f9-000bcda5a026 (Status: To do, Editing, With agent, Fix needed, Done. Staff only move To do → Editing → With agent; the portal sets Fix needed / Done), related to Jobs
 - Both have a "Portal ID" column the portal sets. Env: NOTION_TOKEN (integration connected to this page only)
