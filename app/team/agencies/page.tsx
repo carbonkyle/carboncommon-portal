@@ -34,7 +34,7 @@ export default async function Agencies() {
         <h2>Add an agency</h2>
         <form action={createAgency} className="row" style={{ marginTop: 12 }}>
           <label className="f" style={{ flex: 2, minWidth: 200 }}>Name<input name="name" placeholder="LJ Hooker Double Bay" required /></label>
-          <label className="f" style={{ flex: 2, minWidth: 200 }}>Office address<input name="office_address" placeholder="Shop 1, 2 Knox Street, Double Bay" /></label>
+          <label className="f" style={{ flex: 2, minWidth: 200 }}>Office address<input name="office_address" data-addr="full" autoComplete="off" placeholder="Shop 1, 2 Knox Street, Double Bay" /></label>
           <label className="f" style={{ flex: 1, minWidth: 140 }}>Price list<select name="zone" defaultValue="0">{ZONES.map((z, i) => <option key={z} value={i}>{z}</option>)}</select></label>
           <button className="btn go">Add agency</button>
         </form>

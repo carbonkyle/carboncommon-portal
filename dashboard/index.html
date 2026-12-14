@@ -1628,7 +1628,7 @@ function bookCol(){
   const help = t => `<p class="help">${t}</p>`;
   return `
     <section class="card">${q(1, 'Property', 'Where are we shooting?', 'pin')}
-      <div class="two"><label class="f" for="b-addr">Street address<input type="text" id="b-addr" data-b="addr" value="${esc(B.addr)}" placeholder="27 Hardy Street" autocomplete="off"></label>
+      <div class="two"><label class="f" for="b-addr">Street address<input type="text" id="b-addr" data-b="addr" value="${esc(B.addr)}" placeholder="27 Hardy Street" autocomplete="off" data-addr="street" data-addr-suburb="b-sub"></label>
       <label class="f" for="b-sub">Suburb<input type="text" id="b-sub" data-b="sub" value="${esc(B.sub)}" placeholder="North Bondi" autocomplete="off" list="subs"></label></div><datalist id="subs">${ZL.flat().sort().map(s => `<option value="${esc(s)}"></option>`).join('')}</datalist>
       <div class="picks row3" role="group" aria-label="Sale method">${['Auction', 'Private treaty', 'Expressions of interest'].map(m => pick('b-sale', m, B.sale === m, m)).join('')}</div>
       ${B.sale === 'Auction' ? `<label class="f" for="b-auction">Auction date<input type="text" id="b-auction" data-b="auction" value="${esc(B.auction)}" placeholder="Sat 17 Jan" autocomplete="off"></label>` : ''}
@@ -2131,5 +2131,6 @@ render();
   if (typeof B !== 'undefined' && m.name && m.role !== 'team') { B.agent = m.name; if (m.phone) B.mobile = m.phone; }
 })();
 </script>
+<script src="/addr.js" defer></script>
 </body>
 </html>

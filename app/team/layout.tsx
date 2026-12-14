@@ -1,4 +1,5 @@
 import { requireTeam } from '@/lib/session';
+import Script from 'next/script';
 import TeamNav from './TeamNav';
 
 export const dynamic = 'force-dynamic';
@@ -12,6 +13,7 @@ export default async function TeamLayout({ children }: { children: React.ReactNo
         <TeamNav />
       </div>
       {children}
+      <Script src="/addr.js" strategy="afterInteractive" />
     </div>
   );
 }

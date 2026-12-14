@@ -23,7 +23,7 @@ export default async function Agency({ params }: { params: Promise<{ id: string 
         <h2>{a.name}</h2>
         <div className="grid2">
           <label className="f">Name<input name="name" defaultValue={a.name} required /></label>
-          <label className="f">Office address<input name="office_address" defaultValue={a.office_address || ''} /></label>
+          <label className="f">Office address<input name="office_address" data-addr="full" autoComplete="off" defaultValue={a.office_address || ''} /></label>
           <label className="f">Price list<select name="zone" defaultValue={String(a.zone)}>{ZONES.map((z, i) => <option key={z} value={i}>{z}</option>)}</select></label>
         </div>
         <div>
