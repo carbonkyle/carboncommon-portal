@@ -1119,9 +1119,11 @@ body.bare .side,body.bare .foot{display:none}body.bare .app{display:block;paddin
 @font-face{font-family:"CS Rodney";src:url("/fonts/CSRodney-Regular.woff2") format("woff2");font-style:normal;font-weight:100 900;font-display:swap}
 @font-face{font-family:"CS Rodney";src:url("/fonts/CSRodney-Italic.woff2") format("woff2");font-style:italic;font-weight:100 900;font-display:swap}
 @font-face{font-family:"CS Rodney Reverse";src:url("/fonts/CSRodney-ReverseItalic.woff2") format("woff2");font-weight:100 900;font-display:swap}
-/* Kyle, 15 Dec: CS Rodney for all text (licensed web font). Arial is the fallback. */
-:root{--font:"CS Rodney",Arial,sans-serif;--disp:"CS Rodney",Arial,sans-serif}
-*,html,body,button,input,select,textarea{font-family:"CS Rodney",Arial,sans-serif!important}
+/* Kyle, 15 Dec: CS Rodney only for titles and the Carbon Common name; everything else Arial, for legibility. */
+:root{--font:Arial,"Helvetica Neue",Helvetica,sans-serif;--disp:"CS Rodney",Arial,sans-serif}
+html,body,button,input,select,textarea{font-family:Arial,"Helvetica Neue",Helvetica,sans-serif!important}
+.reel em{font-family:Arial,"Helvetica Neue",Helvetica,sans-serif;font-weight:700}
+.q,.card>h2.q,.q .d{font-family:var(--disp)!important;font-weight:400!important}
 </style>
 </head>
 <body>
