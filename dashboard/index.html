@@ -1137,6 +1137,12 @@ html,body,button,input,select,textarea{font-family:Arial,"Helvetica Neue",Helvet
 .hero-in .chip .dot.live{background:#F5F2EC}
 
 .mpins .tag{display:block;height:auto;line-height:1.3;padding:9px 13px;text-align:left}.mpins .tag b{margin-bottom:2px}
+
+/* hover: nothing moves, the label just fades in above the pin (Kyle 15 Dec) */
+.mpins .tag,.mpins .pin:hover .tag,.mpins .pin.hot .tag,.mpins .pin:focus-visible .tag{translate:-50% 0;transform:none;transition:opacity .15s linear}
+.mpins .pin:hover i,.mpins .pin.hot i,.mpins .pin:focus-visible i{scale:1}
+.map .pin:hover circle.p,.map .pin.hot circle.p,.map .pin:focus-visible circle.p{transform:none}
+.pin .tag,.pin:hover .tag,.pin.hot .tag{transform:none}
 </style>
 </head>
 <body>
