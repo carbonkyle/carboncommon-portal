@@ -116,3 +116,4 @@ input:focus,select:focus,textarea:focus{outline:0;box-shadow:0 0 0 1px var(--acc
 .cc-m1{animation:cc-m1 7s cubic-bezier(.65,0,.35,1) infinite}.cc-m2{animation:cc-m2 7s cubic-bezier(.65,0,.35,1) infinite}
 @media (prefers-reduced-motion:reduce){.cc-m1,.cc-m2{animation:none}}
 .door-q{font-size:11px;letter-spacing:.02em}
+.door-logo{width:30px;height:30px}.door-q{font-size:15px;letter-spacing:0}
