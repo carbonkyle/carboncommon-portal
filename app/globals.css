@@ -106,3 +106,4 @@ input:focus,select:focus,textarea:focus{outline:0;box-shadow:0 0 0 1px var(--acc
 .door-logo{color:#F3F1EB}
 .door-q{font-size:clamp(28px,2.6vw,40px)}
 @media (max-width:860px){.door-panel{min-height:0}.door-main h1{font-size:34px}}
+.door-q{font-size:clamp(16px,1.3vw,20px)}
