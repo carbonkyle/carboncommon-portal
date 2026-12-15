@@ -1356,6 +1356,21 @@ body{background:
 :root[data-theme=dark]{--tray:rgba(24,24,26,.6)}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--tray:rgba(24,24,26,.6)}}
 .card,.side,.stat{backdrop-filter:blur(24px) saturate(1.4)!important;-webkit-backdrop-filter:blur(24px) saturate(1.4)!important}
+
+/* Coming up: month calendar */
+.hm{padding:6px 6px 12px;margin-bottom:4px;border-bottom:1px solid var(--line)}
+.hm-h{display:flex;align-items:center;justify-content:space-between;padding:4px 4px 10px}
+.hm-h b{font-weight:600;font-size:15px}.hm-h span{display:flex;gap:2px}
+.hm-g{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.hm-w{text-align:center;font-size:11px;color:var(--mute);padding-bottom:6px;letter-spacing:.06em}
+.hm-c{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0 5px;border-radius:10px;color:var(--text);text-decoration:none;min-height:38px;box-sizing:border-box}
+.hm-c b{font-weight:400;font-size:13px;font-variant-numeric:tabular-nums;line-height:1.1}
+.hm-d{display:flex;gap:3px;height:5px}.hm-d i{width:5px;height:5px;border-radius:50%;background:var(--ink)}
+.hm-c.we b,.hm-c.past b{color:color-mix(in srgb,var(--text) 32%,transparent)}
+.hm-c.today{background:var(--ink)}.hm-c.today b{color:var(--on-ink);font-weight:600}.hm-c.today .hm-d i{background:var(--on-ink)}
+a.hm-c.has{background:var(--soft)}
+@media (hover:hover){a.hm-c:hover{background:color-mix(in srgb,var(--text) 10%,transparent)}}
+a.hm-c.has.today{background:var(--ink)}
 </style>
 </head>
 <body>
@@ -1922,9 +1937,20 @@ V.home = () => {
   const chg = prevTot ? Math.round((wkTot - prevTot) / prevTot * 100) : 0;
   const dots = mx ? `<svg class="hdots" viewBox="0 0 ${D * 10} ${R * 10}" preserveAspectRatio="none" role="img" aria-label="Times your ads were shown each day, last four weeks">${per.map((v, c) => { const h = Math.round(v / mx * R); return Array.from({ length: R }, (_, r) => { const on = R - r <= h; return on ? `<circle cx="${c * 10 + 5}" cy="${r * 10 + 5}" r="2.6" class="${c >= D - 7 ? 'n' : 'o'}"></circle>` : ''; }).join('') + `<circle cx="${c * 10 + 5}" cy="${R * 10 - 5}" r="1.4" class="z"></circle>`; }).join('')}</svg>
     <div class="hdots-l"><span>Earlier</span><span class="on">This week ${n(wkTot)}</span></div>` : '';
-  // coming up: the next three working weeks as a strip of days, one dot per shoot
-  const days = []; for (let d = new Date(TODAY); days.length < 15; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) if (d.getDay() % 6) days.push(d);
-  const strip = `<div class="hstrip" role="img" aria-label="Shoots booked over the next three weeks">${days.map(d => { const k = up.filter(l => +new Date(l.shoot.d.getFullYear(), l.shoot.d.getMonth(), l.shoot.d.getDate()) === +d).length; return `<span class="hs${+d === +TODAY ? ' today' : ''}"><small>${'SMTWTFS'[d.getDay()]}</small>${Array.from({ length: 3 }, (_, j) => `<i class="${j < k ? 'on' : ''}"></i>`).join('')}</span>`; }).join('')}</div>`;
+  // coming up: a month calendar with back and forth; a dot under each day for every shoot booked
+  const mk = UI.hcm ?? TODAY.getFullYear() * 12 + TODAY.getMonth(), cy = Math.floor(mk / 12), cm = mk % 12;
+  const k0 = TODAY.getFullYear() * 12 + TODAY.getMonth();
+  const lead = (new Date(cy, cm, 1).getDay() + 6) % 7, dim = new Date(cy, cm + 1, 0).getDate();
+  const onDay = d => up.filter(l => l.shoot.d.getFullYear() === d.getFullYear() && l.shoot.d.getMonth() === d.getMonth() && l.shoot.d.getDate() === d.getDate());
+  const cells = Array.from({ length: lead }, () => '<span></span>').concat(Array.from({ length: dim }, (_, i) => {
+    const d = new Date(cy, cm, i + 1), sh = onDay(d), past = d < TODAY && +d !== +TODAY, today = +d === +TODAY, we = d.getDay() % 6 === 0;
+    const dots = `<span class="hm-d">${sh.slice(0, 3).map(() => '<i></i>').join('')}</span>`;
+    const cls = `hm-c${today ? ' today' : ''}${past ? ' past' : ''}${we ? ' we' : ''}${sh.length ? ' has' : ''}`;
+    return sh.length ? `<a class="${cls}" href="#listing-${sh[0].id}" title="${esc(sh.map(l => l.shoot.t + ' ' + l.addr).join(', '))}"><b>${i + 1}</b>${dots}</a>` : `<span class="${cls}"><b>${i + 1}</b>${dots}</span>`;
+  }));
+  const strip = `<div class="hm"><div class="hm-h"><b>${MONF[cm]} ${cy}</b><span><button type="button" class="cal-nav" data-a="hc-mon" data-i="-1" ${mk <= k0 ? 'disabled' : ''} aria-label="Previous month">${ic('back', 16, 2)}</button><button type="button" class="cal-nav" data-a="hc-mon" data-i="1" ${mk >= k0 + 11 ? 'disabled' : ''} aria-label="Next month">${ic('chev', 16, 2)}</button></span></div>
+    <div class="hm-g">${['M','T','W','T','F','S','S'].map(x => `<span class="hm-w">${x}</span>`).join('')}${cells.join('')}</div></div>`;
+  const upMonth = up.filter(l => l.shoot.d.getFullYear() === cy && l.shoot.d.getMonth() === cm);
   return `<div class="home">
     <header class="hhead"><div><h1 id="hello">Hello, ${esc(firstName())}.</h1><p class="sub"><span class="hdate">${DOWF[TODAY.getDay()]} ${TODAY.getDate()} ${MONF[TODAY.getMonth()]}.</span> ${line}</p></div>
       <a class="btn go" href="#book">${ic('plus', 16, 2)}Book a shoot</a></header>
@@ -1945,7 +1971,7 @@ V.home = () => {
         ${need.length ? need.slice(0, 4).map(l => row(l, `<span class="btn sm go">Review</span>`)).join('') : `<p class="hempty">${ic('check', 18, 2)}You're all caught up. New media shows here when it's ready for you.</p>`}</div></section>
       <section class="card hc tray"><div class="tray-h"><h2>Coming up</h2>${up.length ? `<a href="#listings" data-a="go-filter" data-i="0">See all</a>` : ''}</div><div class="inset">
         ${strip}
-        ${up.length ? up.slice(0, 3).map(l => `<a class="hr" href="#listing-${l.id}">${dateBox(l.shoot.d)}<span class="hr-a"><strong>${esc(l.addr)}</strong><span>${DOW[l.shoot.d.getDay()]} ${l.shoot.t} · ${esc(l.sub)}</span></span>${ic('chev', 16, 2)}</a>`).join('') : `<p class="hempty">No shoots booked. <a href="#book">Book one</a> and it shows here.</p>`}</div></section>
+        ${upMonth.length ? upMonth.slice(0, 3).map(l => `<a class="hr" href="#listing-${l.id}">${dateBox(l.shoot.d)}<span class="hr-a"><strong>${esc(l.addr)}</strong><span>${DOW[l.shoot.d.getDay()]} ${l.shoot.t} · ${esc(l.sub)}</span></span>${ic('chev', 16, 2)}</a>`).join('') : `<p class="hempty"><span>No shoots booked in ${MONF[cm]}. <a href="#book">Book one</a> and it shows here.</span></p>`}</div></section>
       <section class="card hc hads tray"><div class="tray-h"><h2>Ads running now</h2>${mx && prevTot ? `<span class="hchg${chg < 0 ? ' dn' : ''}">${chg >= 0 ? '+' : ''}${chg}% on last week</span>` : ''}</div><div class="inset">
         <div class="hnums"><p><b>${ads.length}</b><span>Campaigns live</span></p><p><b>${n(sum('reach'))}</b><span>People reached</span></p><p><b>${n(sum('clicks'))}</b><span>Clicks to listings</span></p></div>
         ${dots}
@@ -2323,6 +2349,7 @@ const A = {
   'cancel-now': e => { if (byId(e.id).notion) return A['cancel-yes'](e); const i = S.listings.findIndex(l => l.id === e.id), l = S.listings[i]; S.listings.splice(i, 1); UI.undo = () => { S.listings.splice(i, 0, l); location.hash = 'listing-' + l.id; toast('Shoot restored.'); }; toast('Shoot cancelled.', true, true); location.hash = 'listings'; },
   undo: () => { const u = UI.undo; UI.undo = null; document.getElementById('toast').innerHTML = ''; if (u) u(); },
   'cancel-yes': e => { if (byId(e.id) && byId(e.id).notion) { cancelReal(e.id).then(() => { S.listings = S.listings.filter(l => l.id !== e.id); UI.cancel = null; AV.key = ''; toast('Shoot cancelled. It is off the calendar.'); location.hash = 'listings'; render(true); }).catch(x => toast(x.message)); return; } S.listings = S.listings.filter(l => l.id !== e.id); UI.cancel = null; toast('Shoot cancelled.'); location.hash = 'listings'; },
+  'hc-mon': e => { UI.hcm = (UI.hcm ?? TODAY.getFullYear() * 12 + TODAY.getMonth()) + +e.i; },
   'go-filter': e => { UI.filter = +e.i; location.hash = 'listings'; },
   filter: e => { UI.filter = +e.i; UI.flip = Object.fromEntries([...document.querySelectorAll('.lr')].map(r => [r.id, r.getBoundingClientRect().top])); }
 };
