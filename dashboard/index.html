@@ -1335,6 +1335,27 @@ input[type=text],input[type=tel],input[type=email],textarea,#b-agency{background
 .cal-m,.cal-t{background:var(--inset);box-shadow:var(--raise);border-color:transparent!important}
 .pick,.opt,.pk{box-shadow:var(--raise)}
 .hfeat{box-shadow:var(--shadow)!important}
+
+/* Soft gradient in the back (15 Dec): a warm light glow top right, a faint sage wash, settling into the grey */
+body{background:
+  radial-gradient(1200px 820px at 95% -10%,color-mix(in srgb,var(--accent) 42%,transparent),transparent 64%),radial-gradient(700px 520px at 55% 45%,rgba(255,250,238,.7),transparent 70%),
+  radial-gradient(900px 620px at 70% 8%,rgba(255,252,244,.95),transparent 60%),
+  radial-gradient(1000px 800px at -10% 110%,rgba(255,255,255,.7),transparent 60%),
+  linear-gradient(160deg,#F1F0EC 0%,var(--base) 55%,#E2E1DC 100%)!important;background-attachment:fixed!important}
+:root[data-theme=dark] body{background:
+  radial-gradient(1100px 700px at 92% -12%,color-mix(in srgb,var(--accent) 16%,transparent),transparent 62%),
+  radial-gradient(900px 700px at -10% 110%,rgba(255,255,255,.05),transparent 60%),
+  linear-gradient(160deg,#0D0D0E 0%,#000 60%)!important;background-attachment:fixed!important}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) body{background:
+  radial-gradient(1100px 700px at 92% -12%,color-mix(in srgb,var(--accent) 16%,transparent),transparent 62%),
+  radial-gradient(900px 700px at -10% 110%,rgba(255,255,255,.05),transparent 60%),
+  linear-gradient(160deg,#0D0D0E 0%,#000 60%)!important;background-attachment:fixed!important}}
+
+/* let the gradient through the trays (frosted), panels stay solid */
+:root,:root[data-theme=light]{--tray:rgba(246,245,241,.62)}
+:root[data-theme=dark]{--tray:rgba(24,24,26,.6)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--tray:rgba(24,24,26,.6)}}
+.card,.side,.stat{backdrop-filter:blur(24px) saturate(1.4)!important;-webkit-backdrop-filter:blur(24px) saturate(1.4)!important}
 </style>
 </head>
 <body>
