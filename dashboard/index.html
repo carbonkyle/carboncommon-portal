@@ -1908,6 +1908,8 @@ V.home = () => {
   const wk = new Date(TODAY); wk.setDate(wk.getDate() + 7);
   const thisWeek = up.filter(l => l.shoot.d < wk).length;
   const line = [need.length ? `${need.length} ${need.length === 1 ? 'listing needs' : 'listings need'} your approval` : 'Nothing needs you right now', thisWeek ? `${thisWeek} ${thisWeek === 1 ? 'shoot' : 'shoots'} this week` : ''].filter(Boolean).join('. ') + '.';
+  // the matrix grows with the busiest stage: a few listings get a short grid, lots get a tall one (fills from the bottom up)
+  const ecoMax = Math.max(0, ...PH.map((_, k) => by(k).length)), ecoRows = Math.min(6, Math.max(2, Math.ceil(ecoMax / 6) + 1)), ecoCap = ecoRows * 6;
   const row = (l, right) => `<a class="hr" href="#listing-${l.id}"><img src="/app/img/${cover(l)}-s.jpg" alt="" loading="lazy"><span class="hr-a"><strong>${esc(l.addr)}</strong><span>${esc(l.sub)} · ${esc(nextLine(l))}</span></span>${right}</a>`;
   const dateBox = d => `<span class="hd8"><small>${MON[d.getMonth()]}</small><b>${d.getDate()}</b></span>`;
   // feature photo: the first listing waiting on them, else the newest live one
@@ -1930,8 +1932,8 @@ V.home = () => {
     <section class="card eco tray" aria-label="Where your listings are">
       <div class="tray-h"><p class="eco-k">Your listings</p><div class="eco-lg"><span><i class="ed"></i>On track</span><span><i class="ed hot"></i>Needs you</span><span><i class="ed sold"></i>Sold</span></div></div>
       <div class="inset eco-in"><p class="eco-n">${L.length}<small>${need.length ? `${need.length} need you` : 'all on track'}</small></p>
-      <div class="eco-g">${PH.map((w, k) => { const list = sorted(by(k)), cap = 24, more = list.length - cap;
-        return `<div class="eco-c${k === 2 && list.length ? ' hot' : ''}"><div class="eco-m">${Array.from({ length: cap }, (_, j) => { const l = list[j]; if (!l) return '<i></i>';
+      <div class="eco-g">${PH.map((w, k) => { const list = sorted(by(k)), more = list.length - ecoCap;
+        return `<div class="eco-c${k === 2 && list.length ? ' hot' : ''}"><div class="eco-m">${Array.from({ length: ecoCap }, (_, j) => { const r = Math.floor(j / 6), c = j % 6, l = list[(ecoRows - 1 - r) * 6 + c]; if (!l) return '<i></i>';
           const st = status(l)[1], hot = phase(l) === 2;
           return `<a href="#listing-${l.id}" class="ed${hot ? ' hot' : ''}${k === 4 ? ' sold' : ''}" data-t="${esc(l.addr)} · ${esc(st)}" aria-label="${esc(l.addr)}, ${esc(st)}"></a>`; }).join('')}</div>
           <button type="button" class="eco-l" data-a="go-filter" data-i="${k}"><b>${list.length}${more > 0 ? '<small>+' + more + '</small>' : ''}</b><span>${w}</span></button></div>`; }).join('<span class="eco-a" aria-hidden="true"></span>')}</div></div>
