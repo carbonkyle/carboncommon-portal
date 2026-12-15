@@ -52,3 +52,40 @@ td input{min-height:38px;padding:8px 10px;border-radius:10px}
 
 input,select,textarea,button{font-family:Arial,"Helvetica Neue",Helvetica,sans-serif}
 h1,h2,.brand,.door-q{font-family:"CS Rodney",Arial,sans-serif;font-weight:400}
+
+/* ===== Matches the dashboard (15 Dec): cool off-white, soft gradient, frosted trays with raised panels ===== */
+:root{--bg:#E8E7E3;--card:rgba(246,245,241,.62);--tray:rgba(246,245,241,.62);--inset:#FDFDFB;--solid:#FDFDFB;--text:#1D1D1F;--mute:#6E6E73;--line:rgba(0,0,0,.075);--soft:rgba(0,0,0,.05);--ink:#1D1D1F;--on-ink:#F3F1EB;
+  --shadow:0 0 0 1px rgba(0,0,0,.055),0 1px 1px rgba(0,0,0,.03),0 3px 6px -2px rgba(0,0,0,.04),0 18px 36px -18px rgba(0,0,0,.12);--raise:0 0 0 1px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.05),0 2px 4px -1px rgba(0,0,0,.03);--hl:inset 0 1px 0 rgba(255,255,255,.9)}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--card:rgba(24,24,26,.6);--tray:rgba(24,24,26,.6);--inset:#1E1E21;--solid:#1E1E21;--text:#F3F1EB;--mute:#98989D;--line:rgba(255,255,255,.08);--soft:rgba(255,255,255,.06);--ink:#F3F1EB;--on-ink:#000;
+  --shadow:0 0 0 1px rgba(255,255,255,.07),0 18px 36px -18px rgba(0,0,0,.8);--raise:0 0 0 1px rgba(255,255,255,.08),0 1px 2px rgba(0,0,0,.5);--hl:inset 0 1px 0 rgba(255,255,255,.06)}}
+html,body{min-height:100%}
+body{background:radial-gradient(1200px 820px at 95% -10%,rgba(255,255,255,.95),transparent 64%),radial-gradient(1000px 700px at 100% 100%,rgba(196,192,184,.55),transparent 65%),radial-gradient(700px 520px at 55% 45%,rgba(255,250,238,.7),transparent 70%),linear-gradient(160deg,#F1F0EC 0%,var(--bg) 55%,#E2E1DC 100%);background-attachment:fixed;-webkit-font-smoothing:antialiased;letter-spacing:-.011em}
+@media (prefers-color-scheme:dark){body{background:radial-gradient(1100px 700px at 92% -12%,rgba(255,255,255,.09),transparent 62%),linear-gradient(160deg,#0D0D0E 0%,#000 60%)}}
+.card{background:var(--tray);box-shadow:var(--shadow),var(--hl);backdrop-filter:blur(24px) saturate(1.4);-webkit-backdrop-filter:blur(24px) saturate(1.4)}
+.tray{padding:6px;display:flex;flex-direction:column;gap:0}
+.tray-hd{padding:12px 14px 12px;font:400 12px/1 Arial,Helvetica,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.inset{background:var(--inset);border-radius:16px;box-shadow:var(--raise);padding:24px;display:flex;flex-direction:column;gap:14px}
+input,select,textarea{background:var(--inset);border:0;box-shadow:inset 0 0 0 1px var(--line),inset 0 1px 2px rgba(0,0,0,.04)}
+input:focus,select:focus,textarea:focus{outline:0;box-shadow:0 0 0 1px var(--accent),0 0 0 4px color-mix(in srgb,var(--accent) 22%,transparent)}
+.btn{box-shadow:var(--raise),var(--hl);transition:transform .25s cubic-bezier(.34,1.36,.64,1),box-shadow .25s}
+@media (hover:hover){.btn:hover{transform:translateY(-1px)}}
+.btn:active{transform:scale(.96)}
+.btn.go{background:linear-gradient(180deg,color-mix(in srgb,var(--ink) 86%,#fff) 0%,var(--ink) 100%);box-shadow:0 0 0 1px var(--ink),0 1px 2px rgba(0,0,0,.2),0 6px 14px -6px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.16)}
+/* sign in: floating photo like the dashboard cards */
+.door{grid-template-columns:minmax(0,1.15fr) minmax(380px,1fr);gap:16px;padding:16px;min-height:100vh}
+.door-img{border-radius:24px;box-shadow:var(--shadow);min-height:calc(100vh - 32px)}
+.door-img img{transition:transform 8s cubic-bezier(.2,.7,.2,1);transform:scale(1.06)}
+.door-img.in img,.door:hover .door-img img{transform:scale(1)}
+.door-cap{padding:36px}
+.door-q{font-size:clamp(26px,2.4vw,34px)}
+.door-f{align-items:center}
+.door-card{max-width:460px;width:100%;border:0!important}
+.door-card .inset p{margin:0;color:var(--mute);line-height:1.5}
+.door-card h1{font-size:34px}
+@keyframes d-up{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.door-img{animation:d-up .7s cubic-bezier(.22,.75,.25,1) both}
+.door-card{animation:d-up .7s cubic-bezier(.22,.75,.25,1) .12s both}.door-card+.door-card{animation-delay:.22s}
+@media (prefers-reduced-motion:reduce){.door-img,.door-card{animation:none}}
+@media (max-width:860px){.door{grid-template-columns:1fr;padding:12px}.door-img{min-height:300px}}
+/* team back end: same raised look */
+.team-nav a{box-shadow:var(--raise)}.team-nav a[aria-current=page]{background:var(--inset);color:var(--text);box-shadow:var(--raise),var(--hl)}
