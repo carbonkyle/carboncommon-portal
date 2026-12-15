@@ -117,3 +117,4 @@ input:focus,select:focus,textarea:focus{outline:0;box-shadow:0 0 0 1px var(--acc
 @media (prefers-reduced-motion:reduce){.cc-m1,.cc-m2{animation:none}}
 .door-q{font-size:11px;letter-spacing:.02em}
 .door-logo{width:30px;height:30px}.door-q{font-size:15px;letter-spacing:0}
+.door-q{max-width:none;white-space:nowrap}
