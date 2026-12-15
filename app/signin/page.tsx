@@ -4,7 +4,7 @@ import { supabaseReady } from '@/lib/supabase/env';
 export const dynamic = 'force-dynamic';
 
 // Swap for the Sydney CBD sunset drone shot: drop it in public/brand/ and change this path.
-const PHOTO = '/brand/door.jpg';
+const PHOTO = '/brand/signin.jpg';
 
 const ERRORS: Record<string, string> = {
   link: 'That sign-in link has expired or was already used. Send yourself a new one.',
