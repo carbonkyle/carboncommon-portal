@@ -108,3 +108,10 @@ input:focus,select:focus,textarea:focus{outline:0;box-shadow:0 0 0 1px var(--acc
 @media (max-width:860px){.door-panel{min-height:0}.door-main h1{font-size:34px}}
 .door-q{font-size:clamp(16px,1.3vw,20px)}
 .door-logo{width:24px;height:24px}
+
+/* two-dot logo: the dots drift together and merge, then part again (same as the website) */
+@keyframes cc-m1{0%,50%{transform:none}72%,80%{transform:translate(10.85px,-10.85px)}100%{transform:none}}
+@keyframes cc-m2{0%,50%{transform:none}72%,80%{transform:translate(-10.85px,10.85px)}100%{transform:none}}
+.door-logo circle{transform-box:view-box}
+.cc-m1{animation:cc-m1 7s cubic-bezier(.65,0,.35,1) infinite}.cc-m2{animation:cc-m2 7s cubic-bezier(.65,0,.35,1) infinite}
+@media (prefers-reduced-motion:reduce){.cc-m1,.cc-m2{animation:none}}

@@ -18,7 +18,10 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
       <div className="door-img">
         <img src={PHOTO} alt="" />
         <div className="door-cap">
-          <svg className="door-logo" width="40" height="40" viewBox="0 0 40 40" role="img" aria-label="Carbon Common"><circle cx="9.15" cy="30.85" r="9.15" fill="currentColor" /><circle cx="30.85" cy="9.15" r="9.15" fill="currentColor" /></svg>
+          <svg className="door-logo" width="40" height="40" viewBox="0 0 40 40" role="img" aria-label="Carbon Common" style={{ overflow: 'visible' }}>
+            <defs><filter id="goo-door" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur in="SourceGraphic" stdDeviation="2.2" /><feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" /></filter></defs>
+            <g filter="url(#goo-door)" fill="currentColor"><circle className="cc-m1" cx="9.15" cy="30.85" r="9.15" /><circle className="cc-m2" cx="30.85" cy="9.15" r="9.15" /></g>
+          </svg>
           <p className="door-q">Carbon Common Portal</p>
         </div>
       </div>
