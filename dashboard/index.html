@@ -1347,7 +1347,7 @@ const NOTION = Array.isArray(window.__JOBS);
 const N_PKG = { 'Essentials': 'pm', 'Sales Marketing': 'sm', 'Premium': 'premium', 'Rental': 'rental' };
 const N_TIER = { Launch: 0, Growth: 1, Max: 2 };
 const N_ADDON = { 'Dusk': 'dusk', 'iGUIDE': 'iguide', 'Auction video': 'auction', 'Virtual staging': 'staging' };
-const N_KEY = { 'Photos': 'photos', 'Floor plan': 'plan', 'Drone': 'drone', 'Video': 'video', 'Dusk': 'dusk', 'iGUIDE': 'iguide', 'Auction video': 'auction', 'Virtual staging': 'staging', 'Social suite': 'social', 'Ads': 'ads', 'Agent photos': 'agentpics' };
+const N_KEY = { 'Photos & drone': 'photos', 'Photos': 'photos', 'Floor plan': 'plan', 'Drone': 'drone', 'Video': 'video', 'Dusk': 'dusk', 'iGUIDE': 'iguide', 'Auction video': 'auction', 'Virtual staging': 'staging', 'Social suite': 'social', 'Ads': 'ads', 'Agent photos': 'agentpics' };
 const hm = d => { let h = d.getHours(), m = d.getMinutes(); const ap = h < 12 ? 'am' : 'pm'; h = h % 12 || 12; return `${h}:${String(m).padStart(2, '0')}${ap}`; };
 const dayOf = iso => { const d = new Date(iso.length <= 10 ? iso + 'T00:00:00' : iso); d.setHours(0, 0, 0, 0); return d; };
 function atFor(x, st, l){
@@ -1375,6 +1375,7 @@ function fromNotion(j, i){
     let x = l.items.find(x => !used.has(x) && (x.key === k || (k === 'social' && x.track === 'social')));
     if (!x && k && T[k] && k !== 'social') { x = item('addon', k, d.name || d.type); l.items.push(x); }
     if (!x) return;
+    if (d.type === 'Photos & drone') x.name = 'Photos and drone';
     used.add(x); x.nid = d.id; x.files = d.files; x.at = atFor(x, d.status, l); x.changed = d.status === 'Fix needed'; x.feedback = d.feedback;
   });
   // Once the job has deliverables in Notion, show exactly those (an item missing there isn't being made).
