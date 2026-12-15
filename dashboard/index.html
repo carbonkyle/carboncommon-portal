@@ -1375,6 +1375,54 @@ a.hm-c.has.today{background:var(--ink)}
 .hm-h b{font-weight:400}
 .hm-c{position:relative;justify-content:center;min-height:40px;padding:0}
 .hm-d{position:absolute;left:0;right:0;bottom:5px;justify-content:center}
+
+/* ===== Motion (15 Dec) ===== */
+:root{--spring:cubic-bezier(.34,1.36,.64,1);--settle:cubic-bezier(.22,.75,.25,1)}
+@keyframes m-up{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes m-pop{0%{opacity:0;transform:scale(0)}70%{opacity:1;transform:scale(1.25)}100%{opacity:1;transform:scale(1)}}
+@keyframes m-rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes m-grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes m-in-r{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+@keyframes m-in-l{from{opacity:0;transform:translateX(-24px)}to{opacity:1;transform:none}}
+/* page opens: blocks rise in, one after another */
+#view.enter .home .hhead{animation:m-up .6s var(--settle) both}
+#view.enter .home .htop>*,#view.enter .home .hgrid>*{animation:m-up .7s var(--settle) both}
+#view.enter .home .htop>:nth-child(1){animation-delay:.06s}#view.enter .home .htop>:nth-child(2){animation-delay:.12s}
+#view.enter .home .hgrid>:nth-child(1){animation-delay:.18s}#view.enter .home .hgrid>:nth-child(2){animation-delay:.24s}#view.enter .home .hgrid>:nth-child(3){animation-delay:.3s}
+/* listing dots pop in from the bottom up */
+#view.enter .eco-m a.ed{animation:m-pop .5s var(--spring) both;animation-delay:calc(.35s + var(--i) * 28ms)}
+#view.enter .eco-m>i{animation:m-rise .5s ease both;animation-delay:.25s}
+/* ads chart: columns build upward */
+.hdots circle{transform-box:fill-box;transform-origin:center}
+#view.enter .hdots circle.n,#view.enter .hdots circle.o{animation:m-pop .4s var(--spring) both;animation-delay:calc(.45s + var(--c) * 22ms + var(--r) * 18ms)}
+/* progress bars grow */
+.hbar em{transform-origin:left center}
+#view.enter .hbar em{animation:m-grow 1.1s var(--settle) both;animation-delay:.5s}
+/* rows */
+#view.enter .home .hr,#view.enter .home .hbar{animation:m-rise .5s var(--settle) both}
+#view.enter .home .hr:nth-child(2),#view.enter .home .hbar:nth-of-type(2){animation-delay:.36s}#view.enter .home .hr:nth-child(3){animation-delay:.42s}#view.enter .home .hr:nth-child(4){animation-delay:.48s}
+/* calendar month change slides */
+.hm-g.fwd{animation:m-in-r .35s var(--settle) both}.hm-g.bck{animation:m-in-l .35s var(--settle) both}
+/* hover: things lift and respond */
+@media (hover:hover){
+  .home .tray{transition:transform .4s var(--settle),box-shadow .4s var(--settle)}
+  .home .tray:hover{transform:translateY(-2px);box-shadow:var(--shadow),0 24px 48px -24px rgba(0,0,0,.18),var(--hl)!important}
+  .hfeat{transition:transform .4s var(--settle)}.hfeat:hover{transform:translateY(-2px)}
+  .hf-go{transition:transform .3s var(--spring)}.hfeat:hover .hf-go{transform:translateX(3px)}
+  .hr>svg{transition:transform .3s var(--spring)}.hr:hover>svg{transform:translateX(3px)}
+  .hr img{transition:transform .4s var(--settle)}.hr:hover img{transform:scale(1.06)}
+  .hm-c{transition:background .2s,transform .25s var(--spring)}a.hm-c:hover{transform:scale(1.08)}
+  .lr{transition:background .2s,transform .3s var(--settle)}.lr:hover{transform:translateX(2px)}
+  .btn{transition:transform .25s var(--spring),box-shadow .25s,filter .2s}.btn:hover{transform:translateY(-1px)}
+  .nv{transition:background .25s,transform .25s var(--spring)}.nv:hover{transform:translateX(2px)}
+  .hd8{transition:transform .3s var(--spring)}.hr:hover .hd8{transform:rotate(-4deg) scale(1.05)}
+}
+.btn:active,.ht:active,.hm-c:active,.eco-l:active{transform:scale(.96)!important;transition-duration:.08s}
+/* hot dots breathe slightly */
+@keyframes m-breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+.eco-m a.ed.hot{animation:m-breathe 2.4s ease-in-out infinite}
+#view.enter .eco-m a.ed.hot{animation:m-pop .5s var(--spring) calc(.35s + var(--i) * 28ms) both,m-breathe 2.4s ease-in-out 1.4s infinite}
+@media (prefers-reduced-motion:reduce){#view.enter .home *,.hm-g.fwd,.hm-g.bck,.eco-m a.ed.hot{animation:none!important}}
 </style>
 </head>
 <body>
@@ -1939,7 +1987,7 @@ V.home = () => {
   ads.forEach(([, a]) => (a.daily || []).forEach((v, i) => { const back = a.day - 1 - i; if (back >= 0 && back < D) per[D - 1 - back] += v; }));
   const mx = Math.max(...per), wkTot = per.slice(-7).reduce((x, y) => x + y, 0), prevTot = per.slice(-14, -7).reduce((x, y) => x + y, 0);
   const chg = prevTot ? Math.round((wkTot - prevTot) / prevTot * 100) : 0;
-  const dots = mx ? `<svg class="hdots" viewBox="0 0 ${D * 10} ${R * 10}" preserveAspectRatio="none" role="img" aria-label="Times your ads were shown each day, last four weeks">${per.map((v, c) => { const h = Math.round(v / mx * R); return Array.from({ length: R }, (_, r) => { const on = R - r <= h; return on ? `<circle cx="${c * 10 + 5}" cy="${r * 10 + 5}" r="2.6" class="${c >= D - 7 ? 'n' : 'o'}"></circle>` : ''; }).join('') + `<circle cx="${c * 10 + 5}" cy="${R * 10 - 5}" r="1.4" class="z"></circle>`; }).join('')}</svg>
+  const dots = mx ? `<svg class="hdots" viewBox="0 0 ${D * 10} ${R * 10}" preserveAspectRatio="none" role="img" aria-label="Times your ads were shown each day, last four weeks">${per.map((v, c) => { const h = Math.round(v / mx * R); return Array.from({ length: R }, (_, r) => { const on = R - r <= h; return on ? `<circle cx="${c * 10 + 5}" cy="${r * 10 + 5}" r="2.6" class="${c >= D - 7 ? 'n' : 'o'}" style="--c:${c};--r:${R - r}"></circle>` : ''; }).join('') + `<circle cx="${c * 10 + 5}" cy="${R * 10 - 5}" r="1.4" class="z"></circle>`; }).join('')}</svg>
     <div class="hdots-l"><span>Earlier</span><span class="on">This week ${n(wkTot)}</span></div>` : '';
   // coming up: a month calendar with back and forth; a dot under each day for every shoot booked
   const mk = UI.hcm ?? TODAY.getFullYear() * 12 + TODAY.getMonth(), cy = Math.floor(mk / 12), cm = mk % 12;
@@ -1953,7 +2001,7 @@ V.home = () => {
     return sh.length ? `<a class="${cls}" href="#listing-${sh[0].id}" title="${esc(sh.map(l => l.shoot.t + ' ' + l.addr).join(', '))}"><b>${i + 1}</b>${dots}</a>` : `<span class="${cls}"><b>${i + 1}</b>${dots}</span>`;
   }));
   const strip = `<div class="hm"><div class="hm-h"><b>${MONF[cm]} ${cy}</b><span><button type="button" class="cal-nav" data-a="hc-mon" data-i="-1" ${mk <= k0 ? 'disabled' : ''} aria-label="Previous month">${ic('back', 16, 2)}</button><button type="button" class="cal-nav" data-a="hc-mon" data-i="1" ${mk >= k0 + 11 ? 'disabled' : ''} aria-label="Next month">${ic('chev', 16, 2)}</button></span></div>
-    <div class="hm-g">${['M','T','W','T','F','S','S'].map(x => `<span class="hm-w">${x}</span>`).join('')}${cells.join('')}</div></div>`;
+    <div class="hm-g${UI.hmDir ? (UI.hmDir > 0 ? ' fwd' : ' bck') : ''}">${['M','T','W','T','F','S','S'].map(x => `<span class="hm-w">${x}</span>`).join('')}${cells.join('')}</div></div>`;
   const upMonth = up.filter(l => l.shoot.d.getFullYear() === cy && l.shoot.d.getMonth() === cm);
   return `<div class="home">
     <header class="hhead"><div><h1 id="hello">Hello, ${esc(firstName())}.</h1><p class="sub"><span class="hdate">${DOWF[TODAY.getDay()]} ${TODAY.getDate()} ${MONF[TODAY.getMonth()]}.</span> ${line}</p></div>
@@ -1961,12 +2009,12 @@ V.home = () => {
     <div class="htop">
     <section class="card eco tray" aria-label="Where your listings are">
       <div class="tray-h"><p class="eco-k">Your listings</p><div class="eco-lg"><span><i class="ed"></i>On track</span><span><i class="ed hot"></i>Needs you</span><span><i class="ed sold"></i>Sold</span></div></div>
-      <div class="inset eco-in"><p class="eco-n">${L.length}<small>${need.length ? `${need.length} need you` : 'all on track'}</small></p>
+      <div class="inset eco-in"><p class="eco-n"><span data-count>${L.length}</span><small>${need.length ? `${need.length} need you` : 'all on track'}</small></p>
       <div class="eco-g">${PH.map((w, k) => { const list = sorted(by(k)), more = list.length - ecoCap;
         return `<div class="eco-c${k === 2 && list.length ? ' hot' : ''}"><div class="eco-m">${Array.from({ length: ecoCap }, (_, j) => { const r = Math.floor(j / 6), c = j % 6, l = list[(ecoRows - 1 - r) * 6 + c]; if (!l) return '<i></i>';
           const st = status(l)[1], hot = phase(l) === 2;
-          return `<a href="#listing-${l.id}" class="ed${hot ? ' hot' : ''}${k === 4 ? ' sold' : ''}" data-t="${esc(l.addr)} · ${esc(st)}" aria-label="${esc(l.addr)}, ${esc(st)}"></a>`; }).join('')}</div>
-          <button type="button" class="eco-l" data-a="go-filter" data-i="${k}"><b>${list.length}${more > 0 ? '<small>+' + more + '</small>' : ''}</b><span>${w}</span></button></div>`; }).join('<span class="eco-a" aria-hidden="true"></span>')}</div></div>
+          return `<a href="#listing-${l.id}" style="--i:${k * 3 + (ecoRows - 1 - r) * 6 + c}" class="ed${hot ? ' hot' : ''}${k === 4 ? ' sold' : ''}" data-t="${esc(l.addr)} · ${esc(st)}" aria-label="${esc(l.addr)}, ${esc(st)}"></a>`; }).join('')}</div>
+          <button type="button" class="eco-l" data-a="go-filter" data-i="${k}"><b><span data-count>${list.length}</span>${more > 0 ? '<small>+' + more + '</small>' : ''}</b><span>${w}</span></button></div>`; }).join('<span class="eco-a" aria-hidden="true"></span>')}</div></div>
     </section>
     ${featCard}
     </div>
@@ -1977,7 +2025,7 @@ V.home = () => {
         ${strip}
         ${upMonth.length ? upMonth.slice(0, 3).map(l => `<a class="hr" href="#listing-${l.id}">${dateBox(l.shoot.d)}<span class="hr-a"><strong>${esc(l.addr)}</strong><span>${DOW[l.shoot.d.getDay()]} ${l.shoot.t} · ${esc(l.sub)}</span></span>${ic('chev', 16, 2)}</a>`).join('') : `<p class="hempty"><span>No shoots booked in ${MONF[cm]}. <a href="#book">Book one</a> and it shows here.</span></p>`}</div></section>
       <section class="card hc hads tray"><div class="tray-h"><h2>Ads running now</h2>${mx && prevTot ? `<span class="hchg${chg < 0 ? ' dn' : ''}">${chg >= 0 ? '+' : ''}${chg}% on last week</span>` : ''}</div><div class="inset">
-        <div class="hnums"><p><b>${ads.length}</b><span>Campaigns live</span></p><p><b>${n(sum('reach'))}</b><span>People reached</span></p><p><b>${n(sum('clicks'))}</b><span>Clicks to listings</span></p></div>
+        <div class="hnums"><p><b data-count>${ads.length}</b><span>Campaigns live</span></p><p><b data-count>${n(sum('reach'))}</b><span>People reached</span></p><p><b data-count>${n(sum('clicks'))}</b><span>Clicks to listings</span></p></div>
         ${dots}
         ${ads.length ? ads.slice(0, 3).map(([l, a]) => `<a class="hbar" href="#listing-${l.id}"><span>${esc(l.addr)}</span><i><em style="width:${Math.min(100, Math.round(a.day / a.days * 100))}%"></em></i><small>Day ${a.day} of ${a.days}</small></a>`).join('') : `<p class="hempty">When a campaign goes live, its numbers show here.</p>`}</div></section>
     </div>
@@ -2289,8 +2337,19 @@ function render(keep){
   if (q) dl.querySelector('[autofocus]').focus();
   scrollTo(0, keep ? y : 0);
   if (UI.flip && !matchMedia('(prefers-reduced-motion: reduce)').matches) { const F = UI.flip; document.querySelectorAll('.lr').forEach((r, i) => { const t0 = F[r.id], t1 = r.getBoundingClientRect().top; r.animate(t0 == null ? [{ opacity: 0, transform: 'translateY(3px)' }, { opacity: 1, transform: 'none' }] : [{ transform: `translateY(${t0 - t1}px)` }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.22,.75,.25,1)', delay: t0 == null ? Math.min(i * 8, 80) : 0, fill: 'backwards' }); }); }
-  UI.flip = null; UI.calDir = 0;
+  UI.flip = null; UI.calDir = 0; UI.hmDir = 0;
+  if (v === 'home' && !keep) homeCount(view);
   document.querySelectorAll('.wk b, .kpi b').forEach((b, i) => countUp(b, (b.closest('.kpi') ? 'k' : 'w') + i + location.hash));
+}
+function homeCount(root){   // Home numbers count up from zero when the page opens
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  root.querySelectorAll('[data-count]').forEach((el, i) => {
+    const txt = el.textContent, to = +txt.replace(/[^\d.]/g, ''); if (!to) return;
+    const t0 = performance.now() + 200 + i * 40, dur = 900 + Math.min(600, to / 50);
+    el.textContent = txt.replace(/[\d,]+/, '0');
+    const step = now => { const p = Math.max(0, Math.min(1, (now - t0) / dur)), e = 1 - Math.pow(1 - p, 4); el.textContent = txt.replace(/[\d,]+/, n(Math.round(to * e))); if (p < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  });
 }
 // numbers roll from their last value to the new one (tabular figures keep them from jumping)
 const NUMS = {};
@@ -2353,7 +2412,7 @@ const A = {
   'cancel-now': e => { if (byId(e.id).notion) return A['cancel-yes'](e); const i = S.listings.findIndex(l => l.id === e.id), l = S.listings[i]; S.listings.splice(i, 1); UI.undo = () => { S.listings.splice(i, 0, l); location.hash = 'listing-' + l.id; toast('Shoot restored.'); }; toast('Shoot cancelled.', true, true); location.hash = 'listings'; },
   undo: () => { const u = UI.undo; UI.undo = null; document.getElementById('toast').innerHTML = ''; if (u) u(); },
   'cancel-yes': e => { if (byId(e.id) && byId(e.id).notion) { cancelReal(e.id).then(() => { S.listings = S.listings.filter(l => l.id !== e.id); UI.cancel = null; AV.key = ''; toast('Shoot cancelled. It is off the calendar.'); location.hash = 'listings'; render(true); }).catch(x => toast(x.message)); return; } S.listings = S.listings.filter(l => l.id !== e.id); UI.cancel = null; toast('Shoot cancelled.'); location.hash = 'listings'; },
-  'hc-mon': e => { UI.hcm = (UI.hcm ?? TODAY.getFullYear() * 12 + TODAY.getMonth()) + +e.i; },
+  'hc-mon': e => { UI.hcm = (UI.hcm ?? TODAY.getFullYear() * 12 + TODAY.getMonth()) + +e.i; UI.hmDir = +e.i; },
   'go-filter': e => { UI.filter = +e.i; location.hash = 'listings'; },
   filter: e => { UI.filter = +e.i; UI.flip = Object.fromEntries([...document.querySelectorAll('.lr')].map(r => [r.id, r.getBoundingClientRect().top])); }
 };
