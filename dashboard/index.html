@@ -1377,6 +1377,8 @@ function fromNotion(j, i){
     if (!x) return;
     used.add(x); x.nid = d.id; x.files = d.files; x.at = atFor(x, d.status, l); x.changed = d.status === 'Fix needed'; x.feedback = d.feedback;
   });
+  // Once the job has deliverables in Notion, show exactly those (an item missing there isn't being made).
+  if (j.items.length) l.items = l.items.filter(x => x.nid);
   const ad = l.items.find(x => x.key === 'ads');
   if (ad && ad.at >= 2) {
     const days = CFG.tiers[l.spec.tier].days, start = j.adsStart ? dayOf(j.adsStart) : null;
