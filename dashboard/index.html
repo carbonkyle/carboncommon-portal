@@ -1143,6 +1143,8 @@ html,body,button,input,select,textarea{font-family:Arial,"Helvetica Neue",Helvet
 .mpins .pin:hover i,.mpins .pin.hot i,.mpins .pin:focus-visible i{scale:1}
 .map .pin:hover circle.p,.map .pin.hot circle.p,.map .pin:focus-visible circle.p{transform:none}
 .pin .tag,.pin:hover .tag,.pin.hot .tag{transform:none}
+
+#b-agency{font:inherit;color:var(--text);background:var(--solid);border:1px solid var(--line);border-radius:var(--r-sm);padding:12px 40px 12px 14px;width:100%;min-height:46px;appearance:none;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 20px) 50%,calc(100% - 15px) 50%;background-size:5px 5px;background-repeat:no-repeat}
 </style>
 </head>
 <body>
@@ -1262,7 +1264,38 @@ const BASIC = [['Reel','Coming Soon'],['Post','Just listed'],['Reel','Just Sold'
 /* availability: some slots are already taken */
 const HOLS = ['2026-12-25', '2026-12-28', '2027-01-01', '2027-01-26', '2027-03-26', '2027-03-29', '2027-04-26'];   // NSW public holidays: no shoots
 const DAYS = Array.from({ length: 36 }, (_, i) => wd(i + 1)).filter(d => !HOLS.includes(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`)).slice(0, 30);   // the next six weeks of weekdays
-const taken = (i, j) => (i * 7 + j * 3) % 5 === 0;
+const fakeTaken = (i, j) => (i * 7 + j * 3) % 5 === 0;   // prototype only (and meeting times for now)
+/* Real shoot times. The server reads the Carbon Common calendar (3 shoots a day, travel time, one dusk a day) and returns free start times per day. */
+const isoD = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const AV = { key: '', want: '', data: null, err: false, t: 0, n: 0 };
+function avWant(){
+  if (UI.rs) return 'job=' + encodeURIComponent(UI.rs.id);
+  const ad = [...B.addons].filter(a => a === 'dusk' || a === 'iguide').sort().join(',');
+  return new URLSearchParams({ media: B.media, addons: ad, addr: B.addr.trim(), sub: B.sub.trim() }).toString();
+}
+function avLoad(want){
+  clearTimeout(AV.t); AV.want = want;
+  AV.t = setTimeout(async () => {
+    const n = ++AV.n;
+    try {
+      const r = await fetch(`/api/booking?${want}&from=${isoD(DAYS[0])}&to=${isoD(DAYS[DAYS.length - 1])}`, { credentials: 'same-origin' });
+      const j = await r.json(); if (n !== AV.n) return;
+      if (!r.ok) throw new Error(j.error || 'failed');
+      AV.data = j.days || {}; AV.err = false;
+    } catch (e) { if (n !== AV.n) return; AV.data = null; AV.err = true; }
+    AV.key = want;
+    // keep the picked slot free if we can
+    if (UI.rs) { if (taken(UI.rs.day, UI.rs.time)) { const k = CFG.times.findIndex((_, j) => !taken(UI.rs.day, j)); if (k >= 0) UI.rs.time = k; } render(true); }
+    else { if (taken(B.day, B.time)) { let f = null; for (let i = 0; i < DAYS.length && !f; i++) { const k = CFG.times.findIndex((_, j) => !taken(i, j)); if (k >= 0 && (i === B.day || !CFG.times.some((_, j) => !taken(B.day, j)))) f = [i, k]; } if (f) [B.day, B.time] = f; } refreshBook(); }
+  }, AV.data ? 500 : 0);
+}
+const avBusy = () => NOTION && (AV.key !== avWant());
+const taken = (i, j) => {
+  if (!NOTION) return fakeTaken(i, j);
+  const w = avWant(); if (w !== AV.key && w !== AV.want) avLoad(w);
+  if (!AV.data) return false;
+  return !(AV.data[isoD(DAYS[i])] || []).includes(CFG.times[j]);
+};
 
 /* ---------- Building a listing ---------- */
 function fake(seed, day, tier = 0){   // sample numbers: daily = times shown that day, pacing a little ahead of the tier's minimum
@@ -1402,8 +1435,9 @@ function tell(action, id, note){
     .then(r => r.ok ? null : r.json().then(e => toast(e.error || 'That did not save. Refresh and try again.', false)))
     .catch(() => toast('That did not save. Check your connection and try again.', false));
 }
-const first = (() => { for (let i = 1; i < DAYS.length; i++) for (let j = 0; j < CFG.times.length; j++) if (!taken(i, j)) return [i, j]; })();
+const first = (() => { for (let i = 1; i < DAYS.length; i++) for (let j = 0; j < CFG.times.length; j++) if (NOTION || !taken(i, j)) return [i, j]; })();
 const B = { rooms: 2, addr: '', sub: '', agent: 'Sam Whitlock', mobile: '0412 345 678', sale: 'Auction', auction: '', media: 'pm', social: 'suite', sx: new Set(), post: 'auto', ads: true, tier: 0, addons: new Set(), day: first[0], time: first[1], access: 'I will be there', notes: '', err: '' };
+if (NOTION) { const team = ME && ME.role === 'team'; B.agent = team ? '' : (ME && ME.name) || ''; B.mobile = team ? '' : (ME && ME.phone) || ''; }
 const UI = { rs: null, cancel: null, filter: -1, ask: null };
 const byId = id => S.listings.find(l => l.id === id);
 
@@ -1576,7 +1610,7 @@ function slotPicker(day, time, pre){
     return ix < 0 ? `<span class="cd off">${i + 1}</span>` : `<button type="button" class="cd" data-a="${pre}-day" data-i="${ix}" aria-pressed="${ix === day}" aria-label="${DOWL[d.getDay()]} ${i + 1} ${MONL[m]}">${i + 1}</button>`; }));
   return `<div class="cal"><div class="cal-m"><div class="cal-h"><b>${MONL[m]} ${y}</b><span><button type="button" class="cal-nav" data-a="${pre}-mon" data-i="-1" ${mk <= k0 ? 'disabled' : ''} aria-label="Previous month">${ic('back', 16, 2)}</button><button type="button" class="cal-nav" data-a="${pre}-mon" data-i="1" ${mk >= k1 ? 'disabled' : ''} aria-label="Next month">${ic('chev', 16, 2)}</button></span></div>
     <div class="cal-g${UI.calDir ? (UI.calDir > 0 ? ' fwd' : ' bck') : ''}">${['Mo','Tu','We','Th','Fr','Sa','Su'].map(d => `<span class="cw">${d}</span>`).join('')}${cells.join('')}</div></div>
-    <div class="cal-t"><p class="cal-d">${DOWL[sel.getDay()]} ${sel.getDate()} ${MONL[sel.getMonth()]}</p><div class="cal-s" role="group" aria-label="Time">${CFG.times.map((t, j) => { const x = taken(day, j); return `<button type="button" class="ts" data-a="${pre}-time" data-i="${j}" aria-pressed="${j === time && !x}" ${x ? 'disabled' : ''}>${t}${x ? '<small>Booked</small>' : ''}</button>`; }).join('')}</div></div></div>`;
+    <div class="cal-t"><p class="cal-d">${DOWL[sel.getDay()]} ${sel.getDate()} ${MONL[sel.getMonth()]}</p>${NOTION ? (AV.err ? '<p class="help">Could not check the calendar just now. Pick a time and we confirm it when you book.</p>' : avBusy() ? '<p class="help">Checking the calendar…</p>' : CFG.times.every((_, j) => taken(day, j)) ? '<p class="help">No times left this day. Try another day.</p>' : '') : ''}<div class="cal-s" role="group" aria-label="Time">${CFG.times.map((t, j) => { const x = taken(day, j); return `<button type="button" class="ts" data-a="${pre}-time" data-i="${j}" aria-pressed="${j === time && !x}" ${x ? 'disabled' : ''}>${t}${x ? '<small>Booked</small>' : ''}</button>`; }).join('')}</div></div></div>`;
 }
 function slotPickerOld(day, time, pre){
   return `<div class="opts tight days" role="group" aria-label="Day">${DAYS.map((d, i) => `<button type="button" class="opt" data-a="${pre}-day" data-i="${i}" aria-pressed="${i === day}"><small>${DOW[d.getDay()]}</small>${d.getDate()} ${MON[d.getMonth()]}</button>`).join('')}</div>
@@ -1699,7 +1733,7 @@ V.meet = () => {
     ${f('area', 'Where you sell', 'text', 'Inner West, Marrickville', 'off')}
     <p class="lab2">Where</p><div class="opts two-o">${[['office', 'At your office'], ['video', 'Video call']].map(([k, t]) => `<button type="button" class="opt" data-a="m-where" data-v="${k}" aria-pressed="${M.where === k}">${t}</button>`).join('')}</div>
     <p class="lab2">Day</p><div class="opts mdays">${MEET_DAYS.map((d, i) => `<button type="button" class="opt" data-a="m-day" data-v="${i}" aria-pressed="${M.day === i}"><small>${d.toLocaleDateString('en-AU', { weekday: 'short' })}</small><b>${d.getDate()}</b></button>`).join('')}</div>
-    <p class="lab2">Time</p><div class="opts mtimes">${MEET_TIMES.map((t, j) => `<button type="button" class="opt" data-a="m-time" data-v="${j}" aria-pressed="${M.time === j}"${M.day != null && taken(M.day + 3, j) ? ' disabled' : ''}>${t}</button>`).join('')}</div>
+    <p class="lab2">Time</p><div class="opts mtimes">${MEET_TIMES.map((t, j) => `<button type="button" class="opt" data-a="m-time" data-v="${j}" aria-pressed="${M.time === j}"${M.day != null && fakeTaken(M.day + 3, j) ? ' disabled' : ''}>${t}</button>`).join('')}</div>
     <button type="button" class="btn go wide" data-a="m-send">Book the meeting</button>
     <p class="note">We'll text to confirm and remind you the day before. No obligation, no lock-in.</p></section>
 </div></div>`;
@@ -1718,6 +1752,7 @@ function bookCol(){
       ${B.sale === 'Auction' ? `<label class="f" for="b-auction">Auction date<input type="text" id="b-auction" data-b="auction" value="${esc(B.auction)}" placeholder="Sat 17 Jan" autocomplete="off"></label>` : ''}
       <div class="two"><label class="f" for="b-agent">Agent name<input type="text" id="b-agent" data-b="agent" value="${esc(B.agent)}" placeholder="Who we contact on shoot day" autocomplete="name"></label>
       <label class="f" for="b-mobile">Agent phone<input type="tel" id="b-mobile" data-b="mobile" value="${esc(B.mobile)}" placeholder="04xx xxx xxx" autocomplete="tel"></label></div>
+      ${ME && ME.agencies ? `<label class="f" for="b-agency">Agency<select id="b-agency" data-b="agencyId"><option value="">Pick the agency</option>${ME.agencies.map(a => `<option value="${esc(a.id)}"${B.agencyId === a.id ? ' selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>` : ''}
       ${B.err ? `<p class="err" role="alert">${B.err}</p>` : ''}
     </section>
     <section class="card">${q(2, 'When', 'Pick a time that suits.', 'calendar')}${slotPicker(B.day, B.time, 'b')}${help(`Our free times, Monday to Friday.${B.addons.has('dusk') ? ' Dusk photos are a second visit at sunset that we book with you.' : ''}`)}</section>
@@ -2007,15 +2042,17 @@ const A = {
   report: e => { const l = byId(e.id), link = 'portal.carboncommon.com.au/r/' + l.id; l.sent = true; (navigator.clipboard ? navigator.clipboard.writeText('https://' + link) : Promise.reject()).then(() => toast('Vendor link copied.'), () => toast('Vendor link: ' + link)); },
   'rs-open': e => { const l = byId(e.id); const d = Math.max(0, DAYS.findIndex(x => +x === +l.shoot.d)); UI.rs = { id: e.id, day: d, time: Math.max(0, CFG.times.indexOf(l.shoot.t)) }; },
   'rs-day': e => { UI.rs.day = +e.i; if (taken(UI.rs.day, UI.rs.time)) UI.rs.time = CFG.times.findIndex((_, j) => !taken(UI.rs.day, j)); }, 'rs-time': e => UI.rs.time = +e.i, 'rs-mon': e => { const d = DAYS[UI.rs.day]; UI.cm_rs = (UI.cm_rs ?? d.getFullYear() * 12 + d.getMonth()) + +e.i; UI.calDir = +e.i; }, 'rs-close': () => UI.rs = null,
-  'rs-save': () => { const l = byId(UI.rs.id); l.shoot = { d: DAYS[UI.rs.day], t: CFG.times[UI.rs.time] }; UI.rs = null; toast(`Moved to ${fd(l.shoot.d)}, ${l.shoot.t}.`); },
+  'rs-save': () => { const l = byId(UI.rs.id);
+    if (l.notion) { const { day, time } = UI.rs; if (taken(day, time)) { toast('That time is not free. Pick another one.'); return; }
+      moveReal(l.id, day, time).then(() => { l.shoot = { d: DAYS[day], t: CFG.times[time] }; UI.rs = null; AV.key = ''; toast(`Moved to ${fd(l.shoot.d)}, ${l.shoot.t}. The calendar and due dates are updated.`); render(true); }).catch(e => toast(e.message)); return; } l.shoot = { d: DAYS[UI.rs.day], t: CFG.times[UI.rs.time] }; UI.rs = null; toast(`Moved to ${fd(l.shoot.d)}, ${l.shoot.t}.`); },
   cancel: e => UI.cancel = e.id, 'cancel-no': () => UI.cancel = null,
   'ask-cancel': e => UI.ask = { id: e.id, act: 'cancel-yes', t: 'Cancel this shoot?', b: `${byId(e.id).addr} comes off the calendar and nothing is charged.`, y: 'Cancel shoot', n: 'Keep it' },
   'ask-sold': e => UI.ask = { id: e.id, act: 'sold', t: 'Mark it as sold?', b: 'The ads stop today, the Just Sold reel goes into the edit and the final vendor report is prepared.', y: 'Mark as sold', n: 'Not yet' },
   'ask-no': () => UI.ask = null,
   'ask-yes': () => { const q = UI.ask; UI.ask = null; if (q) A[q.act]({ id: q.id }); },
-  'cancel-now': e => { const i = S.listings.findIndex(l => l.id === e.id), l = S.listings[i]; S.listings.splice(i, 1); UI.undo = () => { S.listings.splice(i, 0, l); location.hash = 'listing-' + l.id; toast('Shoot restored.'); }; toast('Shoot cancelled.', true, true); location.hash = 'listings'; },
+  'cancel-now': e => { if (byId(e.id).notion) return A['cancel-yes'](e); const i = S.listings.findIndex(l => l.id === e.id), l = S.listings[i]; S.listings.splice(i, 1); UI.undo = () => { S.listings.splice(i, 0, l); location.hash = 'listing-' + l.id; toast('Shoot restored.'); }; toast('Shoot cancelled.', true, true); location.hash = 'listings'; },
   undo: () => { const u = UI.undo; UI.undo = null; document.getElementById('toast').innerHTML = ''; if (u) u(); },
-  'cancel-yes': e => { S.listings = S.listings.filter(l => l.id !== e.id); UI.cancel = null; toast('Shoot cancelled.'); location.hash = 'listings'; },
+  'cancel-yes': e => { if (byId(e.id) && byId(e.id).notion) { cancelReal(e.id).then(() => { S.listings = S.listings.filter(l => l.id !== e.id); UI.cancel = null; AV.key = ''; toast('Shoot cancelled. It is off the calendar.'); location.hash = 'listings'; render(true); }).catch(x => toast(x.message)); return; } S.listings = S.listings.filter(l => l.id !== e.id); UI.cancel = null; toast('Shoot cancelled.'); location.hash = 'listings'; },
   filter: e => { UI.filter = +e.i; UI.flip = Object.fromEntries([...document.querySelectorAll('.lr')].map(r => [r.id, r.getBoundingClientRect().top])); }
 };
 document.addEventListener('click', ev => {
@@ -2151,6 +2188,7 @@ document.addEventListener('submit', ev => {
   ev.preventDefault();
   if (ev.target.id !== 'bookf') return;
   if (!B.addr.trim() || !B.sub.trim()) { B.err = 'Add the street address and suburb so we know where to go.'; render(true); document.getElementById(B.addr.trim() ? 'b-sub' : 'b-addr').focus(); return; }
+  if (NOTION) { bookReal(); return; }
   const id = 'n' + Date.now();
   const l = { id, addr: B.addr.trim(), sub: B.sub.trim(), lat: -33.895, lng: 151.250, seed: 11, agent: B.agent.trim() || 'Sam Whitlock', phone: B.mobile.trim(), shot: false, sold: false, sent: false,
     spec: { media: B.media, social: B.social, sx: [...B.sx], post: B.post, ads: B.ads, tier: B.tier, addons: [...B.addons] }, shoot: { d: DAYS[B.day], t: CFG.times[B.time] }, access: B.access, photos: B.media === 'premium' ? 38 : B.media === 'vo' ? 0 : 24,
@@ -2159,6 +2197,33 @@ document.addEventListener('submit', ev => {
   Object.assign(B, { addr: '', sub: '', auction: '', notes: '', err: '', addons: new Set() });
   toast('Booked. You get a text on shoot day.'); location.hash = 'listing-' + id;
 });
+async function bookReal(){
+  if (B.busy) return;
+  if (ME && ME.agencies && !B.agencyId) { B.err = 'Pick which agency this shoot is for.'; render(true); return; }
+  if (taken(B.day, B.time)) { B.err = 'That time is not free. Pick another one.'; render(true); return; }
+  B.busy = true; B.err = ''; document.querySelectorAll('#bookf [type=submit], .pv-book').forEach(b => { b.disabled = true; b.dataset.was = b.textContent; b.textContent = 'Booking…'; });
+  const body = { addr: B.addr.trim(), sub: B.sub.trim(), agent: B.agent.trim(), mobile: B.mobile.trim(), auction: B.sale === 'Auction' ? B.auction : '', media: B.media, social: B.social, sx: [...B.sx],
+    post: B.post, ads: B.ads, tier: B.tier, addons: [...B.addons], rooms: B.rooms, date: isoD(DAYS[B.day]), time: CFG.times[B.time], access: B.access || '', notes: B.notes || '', agencyId: B.agencyId || '' };
+  try {
+    const r = await fetch('/api/booking', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { if (r.status === 409) AV.key = ''; throw new Error(j.error || 'The booking did not go through. Try again.'); }
+    sessionStorage.setItem('cc_toast', 'Booked. It is in the calendar and we text you on shoot day.');
+    location.hash = 'listing-' + j.id; location.reload();
+  } catch (e) {
+    B.busy = false; B.err = e.message; render(true);
+    const f = document.querySelector('#bookf .err'); if (f) f.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+}
+async function moveReal(id, day, time){
+  const r = await fetch('/api/booking', { method: 'PATCH', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, date: isoD(DAYS[day]), time: CFG.times[time] }) });
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Could not move the shoot.');
+}
+async function cancelReal(id){
+  const r = await fetch('/api/booking', { method: 'DELETE', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Could not cancel.');
+}
+addEventListener('DOMContentLoaded', () => { try { const t = sessionStorage.getItem('cc_toast'); if (t) { sessionStorage.removeItem('cc_toast'); setTimeout(() => toast(t), 300); } } catch (e) {} });
 addEventListener('hashchange', () => { UI.rs = UI.cancel = null; UI.ask = null;
   const go = () => render(), [v] = route();
   if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches && (v === 'listing' || UI.lastV === 'listing')) { UI.vt = true; document.startViewTransition(go).finished.finally(() => UI.vt = false); } else go();

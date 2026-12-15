@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { DASHBOARD_HTML } from '@/lib/dashboard-html';
 import { getMe } from '@/lib/session';
+import { supabaseAdmin } from '@/lib/supabase/admin';
 import { clientPrices } from '@/lib/prices';
 import { notionReady, listJobs, type Job } from '@/lib/notion';
 
@@ -11,7 +12,10 @@ export async function GET(request: NextRequest) {
   const me = await getMe();
   if (!me) return NextResponse.redirect(new URL('/signin?error=access', request.nextUrl.origin));
   const zone = me.agency?.zone ?? 0;
+  // The team books on behalf of an agency, so they get the list of agencies (names only, never zones).
+  const agencies = me.role === 'team' ? ((await supabaseAdmin().from('agencies').select('id, name').order('name')).data || []) : undefined;
   const payload = {
+    agencies,
     name: me.name, email: me.email, phone: me.phone, role: me.role,
     agency: me.agency ? { name: me.agency.name } : null,
     prices: clientPrices(zone, me.agency?.rates),

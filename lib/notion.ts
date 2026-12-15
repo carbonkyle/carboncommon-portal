@@ -131,3 +131,28 @@ export async function patchPage(id: string, properties: Record<string, unknown>)
 export const jobOf = (p: Page) => rel(p.properties['Job'])[0] || null;
 export const agencyOf = (p: Page) => text(p.properties['Agency']);
 export const statusOf = (p: Page) => sel(p.properties['Status']);
+
+/* ---------- Creating and updating jobs from the portal (booking) ---------- */
+const rt = (s: string) => ({ rich_text: s ? [{ text: { content: s.slice(0, 1900) } }] : [] });
+export async function createPage(db: string, properties: Record<string, unknown>) {
+  return api<{ id: string; url: string }>('pages', { method: 'POST', body: { parent: { database_id: db }, properties } });
+}
+export async function deliverablesOf(jobId: string) {
+  const pages = await queryAll(DELIVERABLES_DB, { property: 'Job', relation: { contains: jobId } });
+  return pages.map(toDeliverable);
+}
+export async function trashPage(id: string) { return api(`pages/${id}`, { method: 'PATCH', body: { archived: true } }); }
+export const N = {
+  title: (s: string) => ({ title: [{ text: { content: s.slice(0, 1900) } }] }),
+  text: rt,
+  select: (s: string | null) => ({ select: s ? { name: s } : null }),
+  multi: (a: string[]) => ({ multi_select: a.map((name) => ({ name })) }),
+  status: (s: string) => ({ status: { name: s } }),
+  date: (start: string | null, end?: string | null) => ({ date: start ? { start, ...(end ? { end } : {}) } : null }),
+  num: (n: number | null) => ({ number: n }),
+  url: (u: string | null) => ({ url: u || null }),
+  phone: (p: string) => ({ phone_number: p || null }),
+  email: (e: string) => ({ email: e || null }),
+  rel: (ids: string[]) => ({ relation: ids.map((id) => ({ id })) }),
+};
+export { toJob as jobFromPage };
