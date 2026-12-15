@@ -1295,6 +1295,46 @@ html.hi-on .hfeat{opacity:0;transform:translateY(24px)}html.hi-in .hfeat{opacity
 
 .hhead h1{font-size:clamp(26px,2.4vw,34px)}
 #hi-t{font-size:clamp(38px,5vw,72px)}
+
+/* ===== Depth (15 Dec): trays holding raised inset panels, raised controls, layered shadows ===== */
+:root,:root[data-theme=light]{--base:#E8E7E3;--tray:#F3F2EE;--inset:#FDFDFB;--surface:#F3F2EE;--solid:#FDFDFB;--line:rgba(0,0,0,.075);
+  --shadow:0 0 0 1px rgba(0,0,0,.055),0 1px 1px rgba(0,0,0,.03),0 3px 6px -2px rgba(0,0,0,.04),0 18px 36px -18px rgba(0,0,0,.12);
+  --raise:0 0 0 1px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.05),0 2px 4px -1px rgba(0,0,0,.03);--hl:inset 0 1px 0 rgba(255,255,255,.9)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--base:#000;--tray:#141416;--inset:#1E1E21;--surface:#141416;--solid:#1E1E21;--line:rgba(255,255,255,.08);
+  --shadow:0 0 0 1px rgba(255,255,255,.07),0 18px 36px -18px rgba(0,0,0,.8);--raise:0 0 0 1px rgba(255,255,255,.08),0 1px 2px rgba(0,0,0,.5);--hl:inset 0 1px 0 rgba(255,255,255,.06)}}
+:root[data-theme=dark]{--base:#000;--tray:#141416;--inset:#1E1E21;--surface:#141416;--solid:#1E1E21;--line:rgba(255,255,255,.08);
+  --shadow:0 0 0 1px rgba(255,255,255,.07),0 18px 36px -18px rgba(0,0,0,.8);--raise:0 0 0 1px rgba(255,255,255,.08),0 1px 2px rgba(0,0,0,.5);--hl:inset 0 1px 0 rgba(255,255,255,.06)}
+.card,.side,.stat{background:var(--tray)!important;box-shadow:var(--shadow),var(--hl)!important;backdrop-filter:none;-webkit-backdrop-filter:none}
+/* a tray: label strip on top, content raised inside */
+.tray{padding:6px!important;gap:0!important;display:flex;flex-direction:column}
+.tray-h{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px;padding:4px 12px 8px 14px}
+.tray-h h2,.tray-h .eco-k{font:500 12px/1 ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.tray-h a{font-size:13px;color:var(--mute);text-decoration:none}.tray-h a:hover{color:var(--text)}
+.inset{flex:1;background:var(--inset);border-radius:calc(var(--r-lg) - 6px);box-shadow:var(--raise);padding:10px}
+.eco.tray{padding:6px!important}.eco-in{padding:20px 22px 18px;display:flex;flex-direction:column;gap:22px}
+.eco-n{margin-top:0}
+.hc .inset{padding:8px}.hc .hnums{padding:10px 10px 14px}.hc .hstrip{padding:6px 6px 12px}
+/* bottom-strip footers like stat cards */
+.hdots-l{border-top:1px solid var(--line);margin-top:8px;padding-top:10px}
+/* listings: the table sits inside a raised panel */
+.lcard{padding:0 6px 6px!important}
+.lcard .list{background:var(--inset);border-radius:calc(var(--r-lg) - 6px);box-shadow:var(--raise)}
+.lcard .lhead{padding-left:18px;padding-right:12px}
+.mapc{padding:6px!important}.mapc #map,.mapc .map,.mapc>div:first-child{border-radius:calc(var(--r-lg) - 6px)}
+/* raised controls */
+.nv[aria-current=page]{background:var(--inset);color:var(--text);box-shadow:var(--raise),var(--hl)}
+.nv[aria-current=page] svg{color:var(--text)}
+.nv[aria-current=page] b{background:var(--ink);color:var(--on-ink)}
+.btn{box-shadow:var(--raise),var(--hl)}
+.btn.go,.btn.ink{background:linear-gradient(180deg,color-mix(in srgb,var(--ink) 86%,#fff) 0%,var(--ink) 100%);box-shadow:0 0 0 1px var(--ink),0 1px 2px rgba(0,0,0,.2),0 6px 14px -6px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.16)}
+.seg{background:color-mix(in srgb,var(--text) 6%,transparent);box-shadow:inset 0 1px 2px rgba(0,0,0,.06)}
+.seg .thumb{background:var(--inset)!important;box-shadow:var(--raise),var(--hl)!important}
+.hd8{background:var(--tray);box-shadow:inset 0 0 0 1px var(--line)}
+.hr img{box-shadow:0 0 0 1px var(--line)}
+input[type=text],input[type=tel],input[type=email],textarea,#b-agency{background:var(--inset);box-shadow:inset 0 0 0 1px var(--line),inset 0 1px 2px rgba(0,0,0,.04)}
+.cal-m,.cal-t{background:var(--inset);box-shadow:var(--raise);border-color:transparent!important}
+.pick,.opt,.pk{box-shadow:var(--raise)}
+.hfeat{box-shadow:var(--shadow)!important}
 </style>
 </head>
 <body>
@@ -1866,27 +1906,27 @@ V.home = () => {
     <header class="hhead"><div><h1 id="hello">Hello, ${esc(firstName())}.</h1><p class="sub"><span class="hdate">${DOWF[TODAY.getDay()]} ${TODAY.getDate()} ${MONF[TODAY.getMonth()]}.</span> ${line}</p></div>
       <a class="btn go" href="#book">${ic('plus', 16, 2)}Book a shoot</a></header>
     <div class="htop">
-    <section class="card eco" aria-label="Where your listings are">
-      <div class="eco-h"><div><p class="eco-k">Your listings</p><p class="eco-n">${L.length}<small>${need.length ? `${need.length} need you` : 'all on track'}</small></p></div>
-        <div class="eco-lg"><span><i class="ed"></i>On track</span><span><i class="ed hot"></i>Needs you</span><span><i class="ed sold"></i>Sold</span></div></div>
+    <section class="card eco tray" aria-label="Where your listings are">
+      <div class="tray-h"><p class="eco-k">Your listings</p><div class="eco-lg"><span><i class="ed"></i>On track</span><span><i class="ed hot"></i>Needs you</span><span><i class="ed sold"></i>Sold</span></div></div>
+      <div class="inset eco-in"><p class="eco-n">${L.length}<small>${need.length ? `${need.length} need you` : 'all on track'}</small></p>
       <div class="eco-g">${PH.map((w, k) => { const list = sorted(by(k)), cap = 24, more = list.length - cap;
         return `<div class="eco-c${k === 2 && list.length ? ' hot' : ''}"><div class="eco-m">${Array.from({ length: cap }, (_, j) => { const l = list[j]; if (!l) return '<i></i>';
           const st = status(l)[1], hot = phase(l) === 2;
           return `<a href="#listing-${l.id}" class="ed${hot ? ' hot' : ''}${k === 4 ? ' sold' : ''}" data-t="${esc(l.addr)} · ${esc(st)}" aria-label="${esc(l.addr)}, ${esc(st)}"></a>`; }).join('')}</div>
-          <button type="button" class="eco-l" data-a="go-filter" data-i="${k}"><b>${list.length}${more > 0 ? '<small>+' + more + '</small>' : ''}</b><span>${w}</span></button></div>`; }).join('<span class="eco-a" aria-hidden="true"></span>')}</div>
+          <button type="button" class="eco-l" data-a="go-filter" data-i="${k}"><b>${list.length}${more > 0 ? '<small>+' + more + '</small>' : ''}</b><span>${w}</span></button></div>`; }).join('<span class="eco-a" aria-hidden="true"></span>')}</div></div>
     </section>
     ${featCard}
     </div>
     <div class="hgrid">
-      <section class="card hc"><div class="hc-h"><h2>Needs you</h2>${need.length ? `<a href="#listings" data-a="go-filter" data-i="2">See all</a>` : ''}</div>
-        ${need.length ? need.slice(0, 4).map(l => row(l, `<span class="btn sm go">Review</span>`)).join('') : `<p class="hempty">${ic('check', 18, 2)}You're all caught up. New media shows here when it's ready for you.</p>`}</section>
-      <section class="card hc"><div class="hc-h"><h2>Coming up</h2>${up.length ? `<a href="#listings" data-a="go-filter" data-i="0">See all</a>` : ''}</div>
+      <section class="card hc tray"><div class="tray-h"><h2>Needs you</h2>${need.length ? `<a href="#listings" data-a="go-filter" data-i="2">See all</a>` : ''}</div><div class="inset">
+        ${need.length ? need.slice(0, 4).map(l => row(l, `<span class="btn sm go">Review</span>`)).join('') : `<p class="hempty">${ic('check', 18, 2)}You're all caught up. New media shows here when it's ready for you.</p>`}</div></section>
+      <section class="card hc tray"><div class="tray-h"><h2>Coming up</h2>${up.length ? `<a href="#listings" data-a="go-filter" data-i="0">See all</a>` : ''}</div><div class="inset">
         ${strip}
-        ${up.length ? up.slice(0, 3).map(l => `<a class="hr" href="#listing-${l.id}">${dateBox(l.shoot.d)}<span class="hr-a"><strong>${esc(l.addr)}</strong><span>${DOW[l.shoot.d.getDay()]} ${l.shoot.t} · ${esc(l.sub)}</span></span>${ic('chev', 16, 2)}</a>`).join('') : `<p class="hempty">No shoots booked. <a href="#book">Book one</a> and it shows here.</p>`}</section>
-      <section class="card hc hads"><div class="hc-h"><h2>Ads running now</h2>${mx && prevTot ? `<span class="hchg${chg < 0 ? ' dn' : ''}">${chg >= 0 ? '+' : ''}${chg}% on last week</span>` : ''}</div>
+        ${up.length ? up.slice(0, 3).map(l => `<a class="hr" href="#listing-${l.id}">${dateBox(l.shoot.d)}<span class="hr-a"><strong>${esc(l.addr)}</strong><span>${DOW[l.shoot.d.getDay()]} ${l.shoot.t} · ${esc(l.sub)}</span></span>${ic('chev', 16, 2)}</a>`).join('') : `<p class="hempty">No shoots booked. <a href="#book">Book one</a> and it shows here.</p>`}</div></section>
+      <section class="card hc hads tray"><div class="tray-h"><h2>Ads running now</h2>${mx && prevTot ? `<span class="hchg${chg < 0 ? ' dn' : ''}">${chg >= 0 ? '+' : ''}${chg}% on last week</span>` : ''}</div><div class="inset">
         <div class="hnums"><p><b>${ads.length}</b><span>Campaigns live</span></p><p><b>${n(sum('reach'))}</b><span>People reached</span></p><p><b>${n(sum('clicks'))}</b><span>Clicks to listings</span></p></div>
         ${dots}
-        ${ads.length ? ads.slice(0, 3).map(([l, a]) => `<a class="hbar" href="#listing-${l.id}"><span>${esc(l.addr)}</span><i><em style="width:${Math.min(100, Math.round(a.day / a.days * 100))}%"></em></i><small>Day ${a.day} of ${a.days}</small></a>`).join('') : `<p class="hempty">When a campaign goes live, its numbers show here.</p>`}</section>
+        ${ads.length ? ads.slice(0, 3).map(([l, a]) => `<a class="hbar" href="#listing-${l.id}"><span>${esc(l.addr)}</span><i><em style="width:${Math.min(100, Math.round(a.day / a.days * 100))}%"></em></i><small>Day ${a.day} of ${a.days}</small></a>`).join('') : `<p class="hempty">When a campaign goes live, its numbers show here.</p>`}</div></section>
     </div>
   </div>`;
 };
