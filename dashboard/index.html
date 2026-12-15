@@ -1216,7 +1216,7 @@ small,.help,.mute{color:var(--mute)}
 /* ===== Opening, like the website: black screen, "Hello, name" writes itself, then flies to its place ===== */
 #hi{position:fixed;inset:0;z-index:9998;background:#0E0E0E;transition:opacity .9s ease}
 #hi.out{opacity:0;pointer-events:none}
-#hi-t{position:fixed;left:50%;top:50%;z-index:9999;margin:0;white-space:nowrap;color:#F3F1EB;font:400 clamp(52px,8vw,120px)/1 var(--disp);letter-spacing:-.01em;transform:translate(-50%,-50%);transform-origin:0 0;pointer-events:none}
+#hi-t{position:fixed;left:50%;top:50%;z-index:9999;margin:0;white-space:nowrap;color:#F3F1EB;font:400 clamp(44px,6vw,88px)/1 var(--disp);letter-spacing:-.01em;transform:translate(-50%,-50%);transform-origin:0 0;pointer-events:none}
 #hi-t .c{opacity:0;display:inline-block;filter:blur(6px);transform:translateY(.12em);transition:opacity .35s ease,filter .35s ease,transform .45s cubic-bezier(.22,.75,.25,1)}
 #hi-t .c.on{opacity:1;filter:none;transform:none}
 html.hi-on .side,html.hi-on .hhead .sub,html.hi-on .hhead .btn,html.hi-on .htiles,html.hi-on .hgrid{opacity:0;transform:translateY(24px)}
@@ -1254,6 +1254,36 @@ a.ed:focus-visible{outline:2px solid var(--accent);outline-offset:3px}a.ed:focus
 @media (max-width:1100px){.eco-g{overflow-x:auto;padding-bottom:6px}.eco-c{flex:none}}
 @media (prefers-reduced-motion:reduce){.eco-m .ed.hot::before{animation:none;opacity:0}}
 html.hi-on .eco{opacity:0;transform:translateY(24px)}html.hi-in .eco{opacity:1;transform:none;transition:opacity .8s ease .42s,transform 1s cubic-bezier(.2,.7,.2,1) .42s}
+
+/* Home v2 (15 Dec): lighter off-white, smaller greeting, photo, dot charts */
+:root,:root[data-theme=light]{--base:#EDEBE6;--surface:rgba(250,249,246,.94);--solid:#FAF9F6}
+.hhead h1{font-size:clamp(32px,3.2vw,44px)}
+.hhead .sub{margin-top:8px;font-size:15px}
+.hhead{padding:16px 4px 4px}
+.htop{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,30%);gap:16px}
+.hfeat{position:relative;padding:0!important;overflow:hidden;min-height:260px;color:#F3F1EB;text-decoration:none;display:block}
+.hfeat img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform 1.2s cubic-bezier(.2,.7,.2,1)}
+@media (hover:hover){.hfeat:hover img{transform:scale(1.04)}}
+.hfeat .glass{background:rgba(14,14,13,.62);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border:1px solid rgba(243,241,235,.16)}
+.hf-k{position:absolute;left:14px;top:14px;padding:7px 12px;border-radius:999px;font:500 11px/1 ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.07em;text-transform:uppercase}
+.hf-b{position:absolute;left:12px;right:12px;bottom:12px;padding:12px 12px 12px 16px;border-radius:16px;display:flex;align-items:center;gap:12px}
+.hf-b>span:first-child{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.hf-b strong{font-weight:500;font-size:15px}.hf-b small{font-size:12px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hf-go{width:34px;height:34px;flex:none;border-radius:50%;background:#F3F1EB;color:#1D1D1F;display:grid;place-items:center}
+.hdots{display:block;width:calc(100% - 20px);height:96px;margin:0 10px}
+.hdots .n{fill:var(--text)}.hdots .o{fill:color-mix(in srgb,var(--text) 28%,transparent)}.hdots .z{fill:color-mix(in srgb,var(--text) 14%,transparent)}
+.hdots-l{display:flex;justify-content:space-between;padding:8px 10px 10px;font:500 11px/1 ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}.hdots-l .on{color:var(--text)}
+.hchg{font:500 11px/1 ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.04em;padding:5px 8px;border-radius:999px;background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--text)}.hchg.dn{background:var(--soft)}
+.hstrip{display:grid;grid-template-columns:repeat(15,1fr);gap:4px;padding:2px 10px 14px;margin-bottom:4px;border-bottom:1px solid var(--line)}
+.hs{display:flex;flex-direction:column;align-items:center;gap:5px;padding:6px 0;border-radius:10px}
+.hs small{font:500 10px/1 ui-monospace,"SF Mono",Menlo,monospace;color:var(--mute);margin-bottom:2px}
+.hs i{width:6px;height:6px;border-radius:50%;background:color-mix(in srgb,var(--text) 12%,transparent)}.hs i.on{background:var(--text)}
+.hs.today{background:var(--soft)}.hs.today small{color:var(--text)}
+.hs:nth-child(5n){margin-right:6px}
+@media (max-width:1180px){.htop{grid-template-columns:1fr}.hfeat{min-height:220px}}
+html.hi-on .hfeat{opacity:0;transform:translateY(24px)}html.hi-in .hfeat{opacity:1;transform:none;transition:opacity .8s ease .5s,transform 1s cubic-bezier(.2,.7,.2,1) .5s}
+
+.hfeat,.hfeat strong{color:#F3F1EB}.hfeat small{color:rgba(243,241,235,.78);opacity:1!important}
 </style>
 </head>
 <body>
@@ -1800,18 +1830,31 @@ const DOWF = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Satur
 const MONF = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 V.home = () => {
   const L = S.listings, by = k => L.filter(l => phase(l) === k);
-  const need = sorted(by(2)), up = by(0).slice().sort((a, b) => a.shoot.d - b.shoot.d), prod = by(1), live = by(3);
-  const ads = L.map(l => [l, adsOf(l)]).filter(([, a]) => a && a.at === 2 && a.status === 'live' && a.day && a.stats);
-  const sum = k => ads.reduce((t, [, a]) => t + (a.stats[k] || 0), 0);
+  const need = sorted(by(2)), up = by(0).slice().sort((a, b) => a.shoot.d - b.shoot.d), live = by(3);
+  const ads = L.map(l => [l, adsOf(l)]).filter(([, a]) => a && a.at === 2 && a.status === 'live' && a.day);
+  const sum = k => ads.reduce((t, [, a]) => t + ((a.stats || {})[k] || 0), 0);
   const wk = new Date(TODAY); wk.setDate(wk.getDate() + 7);
   const thisWeek = up.filter(l => l.shoot.d < wk).length;
   const line = [need.length ? `${need.length} ${need.length === 1 ? 'listing needs' : 'listings need'} your approval` : 'Nothing needs you right now', thisWeek ? `${thisWeek} ${thisWeek === 1 ? 'shoot' : 'shoots'} this week` : ''].filter(Boolean).join('. ') + '.';
-  const tile = (k, label, list, hint) => `<button type="button" class="ht${k === 2 && list.length ? ' hot' : ''}" data-a="go-filter" data-i="${k}"><span class="ht-l">${label}</span><b>${list.length}</b><span class="ht-h">${hint}</span></button>`;
   const row = (l, right) => `<a class="hr" href="#listing-${l.id}"><img src="/app/img/${cover(l)}-s.jpg" alt="" loading="lazy"><span class="hr-a"><strong>${esc(l.addr)}</strong><span>${esc(l.sub)} · ${esc(nextLine(l))}</span></span>${right}</a>`;
   const dateBox = d => `<span class="hd8"><small>${MON[d.getMonth()]}</small><b>${d.getDate()}</b></span>`;
+  // feature photo: the first listing waiting on them, else the newest live one
+  const feat = need[0] || live[live.length - 1] || L[0];
+  const featCard = feat ? `<a class="card hfeat" href="#listing-${feat.id}"><img src="/app/img/${cover(feat)}.jpg" alt=""><span class="hf-k glass">${need[0] ? 'Ready for you' : 'Latest delivered'}</span><span class="hf-b glass"><span><strong>${esc(feat.addr)}</strong><small>${esc(feat.sub)} · ${esc(nextLine(feat))}</small></span><span class="hf-go">${ic('chev', 16, 2)}</span></span></a>` : '';
+  // ads: impressions per day across every live campaign, last 28 days, as a dot matrix
+  const D = 28, R = 9, per = Array(D).fill(0);
+  ads.forEach(([, a]) => (a.daily || []).forEach((v, i) => { const back = a.day - 1 - i; if (back >= 0 && back < D) per[D - 1 - back] += v; }));
+  const mx = Math.max(...per), wkTot = per.slice(-7).reduce((x, y) => x + y, 0), prevTot = per.slice(-14, -7).reduce((x, y) => x + y, 0);
+  const chg = prevTot ? Math.round((wkTot - prevTot) / prevTot * 100) : 0;
+  const dots = mx ? `<svg class="hdots" viewBox="0 0 ${D * 10} ${R * 10}" preserveAspectRatio="none" role="img" aria-label="Times your ads were shown each day, last four weeks">${per.map((v, c) => { const h = Math.round(v / mx * R); return Array.from({ length: R }, (_, r) => { const on = R - r <= h; return on ? `<circle cx="${c * 10 + 5}" cy="${r * 10 + 5}" r="2.6" class="${c >= D - 7 ? 'n' : 'o'}"></circle>` : ''; }).join('') + `<circle cx="${c * 10 + 5}" cy="${R * 10 - 5}" r="1.4" class="z"></circle>`; }).join('')}</svg>
+    <div class="hdots-l"><span>Earlier</span><span class="on">This week ${n(wkTot)}</span></div>` : '';
+  // coming up: the next three working weeks as a strip of days, one dot per shoot
+  const days = []; for (let d = new Date(TODAY); days.length < 15; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) if (d.getDay() % 6) days.push(d);
+  const strip = `<div class="hstrip" role="img" aria-label="Shoots booked over the next three weeks">${days.map(d => { const k = up.filter(l => +new Date(l.shoot.d.getFullYear(), l.shoot.d.getMonth(), l.shoot.d.getDate()) === +d).length; return `<span class="hs${+d === +TODAY ? ' today' : ''}"><small>${'SMTWTFS'[d.getDay()]}</small>${Array.from({ length: 3 }, (_, j) => `<i class="${j < k ? 'on' : ''}"></i>`).join('')}</span>`; }).join('')}</div>`;
   return `<div class="home">
     <header class="hhead"><div><h1 id="hello">Hello, ${esc(firstName())}.</h1><p class="sub">${DOWF[TODAY.getDay()]} ${TODAY.getDate()} ${MONF[TODAY.getMonth()]}. ${line}</p></div>
       <a class="btn go" href="#book">${ic('plus', 16, 2)}Book a shoot</a></header>
+    <div class="htop">
     <section class="card eco" aria-label="Where your listings are">
       <div class="eco-h"><div><p class="eco-k">Your listings</p><p class="eco-n">${L.length}<small>${need.length ? `${need.length} need you` : 'all on track'}</small></p></div>
         <div class="eco-lg"><span><i class="ed"></i>On track</span><span><i class="ed hot"></i>Needs you</span><span><i class="ed sold"></i>Sold</span></div></div>
@@ -1821,13 +1864,17 @@ V.home = () => {
           return `<a href="#listing-${l.id}" class="ed${hot ? ' hot' : ''}${k === 4 ? ' sold' : ''}" data-t="${esc(l.addr)} · ${esc(st)}" aria-label="${esc(l.addr)}, ${esc(st)}"></a>`; }).join('')}</div>
           <button type="button" class="eco-l" data-a="go-filter" data-i="${k}"><b>${list.length}${more > 0 ? '<small>+' + more + '</small>' : ''}</b><span>${w}</span></button></div>`; }).join('<span class="eco-a" aria-hidden="true"></span>')}</div>
     </section>
+    ${featCard}
+    </div>
     <div class="hgrid">
       <section class="card hc"><div class="hc-h"><h2>Needs you</h2>${need.length ? `<a href="#listings" data-a="go-filter" data-i="2">See all</a>` : ''}</div>
         ${need.length ? need.slice(0, 4).map(l => row(l, `<span class="btn sm go">Review</span>`)).join('') : `<p class="hempty">${ic('check', 18, 2)}You're all caught up. New media shows here when it's ready for you.</p>`}</section>
       <section class="card hc"><div class="hc-h"><h2>Coming up</h2>${up.length ? `<a href="#listings" data-a="go-filter" data-i="0">See all</a>` : ''}</div>
-        ${up.length ? up.slice(0, 4).map(l => `<a class="hr" href="#listing-${l.id}">${dateBox(l.shoot.d)}<span class="hr-a"><strong>${esc(l.addr)}</strong><span>${DOW[l.shoot.d.getDay()]} ${l.shoot.t} · ${esc(l.sub)}</span></span>${ic('chev', 16, 2)}</a>`).join('') : `<p class="hempty">No shoots booked. <a href="#book">Book one</a> and it shows here.</p>`}</section>
-      <section class="card hc hads"><div class="hc-h"><h2>Ads running now</h2></div>
+        ${strip}
+        ${up.length ? up.slice(0, 3).map(l => `<a class="hr" href="#listing-${l.id}">${dateBox(l.shoot.d)}<span class="hr-a"><strong>${esc(l.addr)}</strong><span>${DOW[l.shoot.d.getDay()]} ${l.shoot.t} · ${esc(l.sub)}</span></span>${ic('chev', 16, 2)}</a>`).join('') : `<p class="hempty">No shoots booked. <a href="#book">Book one</a> and it shows here.</p>`}</section>
+      <section class="card hc hads"><div class="hc-h"><h2>Ads running now</h2>${mx && prevTot ? `<span class="hchg${chg < 0 ? ' dn' : ''}">${chg >= 0 ? '+' : ''}${chg}% on last week</span>` : ''}</div>
         <div class="hnums"><p><b>${ads.length}</b><span>Campaigns live</span></p><p><b>${n(sum('reach'))}</b><span>People reached</span></p><p><b>${n(sum('clicks'))}</b><span>Clicks to listings</span></p></div>
+        ${dots}
         ${ads.length ? ads.slice(0, 3).map(([l, a]) => `<a class="hbar" href="#listing-${l.id}"><span>${esc(l.addr)}</span><i><em style="width:${Math.min(100, Math.round(a.day / a.days * 100))}%"></em></i><small>Day ${a.day} of ${a.days}</small></a>`).join('') : `<p class="hempty">When a campaign goes live, its numbers show here.</p>`}</section>
     </div>
   </div>`;
