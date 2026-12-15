@@ -1227,10 +1227,10 @@ html.hi-in .side{transition-delay:.15s}html.hi-in .hhead .sub,html.hi-in .hhead 
 /* ===== Ecosystem dot matrix (Home): every listing is a dot in its stage; the ones that need you glow sage ===== */
 .eco{padding:22px 26px 20px!important;gap:22px!important}
 .eco-h{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
-.eco-k{font:500 12px/1 ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.eco-k{font:400 12px/1 Arial,Helvetica,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
 .eco-n{margin-top:10px;font:300 48px/1 var(--font);letter-spacing:-.04em;font-variant-numeric:tabular-nums;display:flex;align-items:baseline;gap:12px}
-.eco-n small{font:500 12px/1 ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
-.eco-lg{display:flex;gap:16px;font:500 11px/1 ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.eco-n small{font:400 12px/1 Arial,Helvetica,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.eco-lg{display:flex;gap:16px;font:400 11px/1 Arial,Helvetica,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
 .eco-lg span{display:flex;align-items:center;gap:7px}.eco-lg .ed{position:static;width:8px;height:8px}
 .eco-g{display:flex;align-items:stretch;gap:0}
 .eco-c{flex:1;min-width:0;display:flex;flex-direction:column;gap:14px;align-items:flex-start}
@@ -1247,7 +1247,7 @@ a.ed::after{content:attr(data-t);position:absolute;left:50%;bottom:calc(100% + 1
 a.ed:focus-visible{outline:2px solid var(--accent);outline-offset:3px}a.ed:focus-visible::after{opacity:1}
 .eco-l{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:6px;border-radius:8px}
 .eco-l b{font:300 28px/1 var(--font);letter-spacing:-.03em;font-variant-numeric:tabular-nums}.eco-l b small{font-size:13px;color:var(--mute);margin-left:4px}
-.eco-l span{font:500 11px/1 ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.07em;text-transform:uppercase;color:var(--mute)}
+.eco-l span{font:400 11px/1 Arial,Helvetica,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:var(--mute)}
 .eco-c.hot .eco-l span,.eco-c.hot .eco-l b{color:var(--text)}
 @media (hover:hover){.eco-l:hover span{color:var(--text)}}
 .eco-l:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
@@ -1265,18 +1265,18 @@ html.hi-on .eco{opacity:0;transform:translateY(24px)}html.hi-in .eco{opacity:1;t
 .hfeat img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform 1.2s cubic-bezier(.2,.7,.2,1)}
 @media (hover:hover){.hfeat:hover img{transform:scale(1.04)}}
 .hfeat .glass{background:rgba(14,14,13,.62);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border:1px solid rgba(243,241,235,.16)}
-.hf-k{position:absolute;left:14px;top:14px;padding:7px 12px;border-radius:999px;font:500 11px/1 ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.07em;text-transform:uppercase}
+.hf-k{position:absolute;left:14px;top:14px;padding:7px 12px;border-radius:999px;font:400 11px/1 Arial,Helvetica,sans-serif;letter-spacing:.07em;text-transform:uppercase}
 .hf-b{position:absolute;left:12px;right:12px;bottom:12px;padding:12px 12px 12px 16px;border-radius:16px;display:flex;align-items:center;gap:12px}
 .hf-b>span:first-child{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
 .hf-b strong{font-weight:500;font-size:15px}.hf-b small{font-size:12px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hf-go{width:34px;height:34px;flex:none;border-radius:50%;background:#F3F1EB;color:#1D1D1F;display:grid;place-items:center}
 .hdots{display:block;width:calc(100% - 20px);height:96px;margin:0 10px}
 .hdots .n{fill:var(--text)}.hdots .o{fill:color-mix(in srgb,var(--text) 28%,transparent)}.hdots .z{fill:color-mix(in srgb,var(--text) 14%,transparent)}
-.hdots-l{display:flex;justify-content:space-between;padding:8px 10px 10px;font:500 11px/1 ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}.hdots-l .on{color:var(--text)}
-.hchg{font:500 11px/1 ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.04em;padding:5px 8px;border-radius:999px;background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--text)}.hchg.dn{background:var(--soft)}
+.hdots-l{display:flex;justify-content:space-between;padding:8px 10px 10px;font:400 11px/1 Arial,Helvetica,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}.hdots-l .on{color:var(--text)}
+.hchg{font:400 11px/1 Arial,Helvetica,sans-serif;letter-spacing:.04em;padding:5px 8px;border-radius:999px;background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--text)}.hchg.dn{background:var(--soft)}
 .hstrip{display:grid;grid-template-columns:repeat(15,1fr);gap:4px;padding:2px 10px 14px;margin-bottom:4px;border-bottom:1px solid var(--line)}
 .hs{display:flex;flex-direction:column;align-items:center;gap:5px;padding:6px 0;border-radius:10px}
-.hs small{font:500 10px/1 ui-monospace,"SF Mono",Menlo,monospace;color:var(--mute);margin-bottom:2px}
+.hs small{font:400 10px/1 Arial,Helvetica,sans-serif;color:var(--mute);margin-bottom:2px}
 .hs i{width:6px;height:6px;border-radius:50%;background:color-mix(in srgb,var(--text) 12%,transparent)}.hs i.on{background:var(--text)}
 .hs.today{background:var(--soft)}.hs.today small{color:var(--text)}
 .hs:nth-child(5n){margin-right:6px}
@@ -1308,7 +1308,7 @@ html.hi-on .hfeat{opacity:0;transform:translateY(24px)}html.hi-in .hfeat{opacity
 /* a tray: label strip on top, content raised inside */
 .tray{padding:6px!important;gap:0!important;display:flex;flex-direction:column}
 .tray-h{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px;padding:4px 12px 8px 14px}
-.tray-h h2,.tray-h .eco-k{font:500 12px/1 ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.tray-h h2,.tray-h .eco-k{font:400 12px/1 Arial,Helvetica,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
 .tray-h a{font-size:13px;color:var(--mute);text-decoration:none}.tray-h a:hover{color:var(--text)}
 .inset{flex:1;background:var(--inset);border-radius:calc(var(--r-lg) - 6px);box-shadow:var(--raise);padding:10px}
 .eco.tray{padding:6px!important}.eco-in{padding:20px 22px 18px;display:flex;flex-direction:column;gap:22px}
