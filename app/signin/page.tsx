@@ -18,29 +18,27 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
       <div className="door-img">
         <img src={PHOTO} alt="" />
         <div className="door-cap">
-          <span className="brand">
-            <svg width="26" height="26" viewBox="0 0 40 40" aria-hidden="true"><circle cx="9.15" cy="30.85" r="9.15" fill="currentColor" /><circle cx="30.85" cy="9.15" r="9.15" fill="currentColor" /></svg>
-            carbon common
-          </span>
-          <p className="door-q">Media, socials and listing campaigns, booked and tracked in one place.</p>
+          <svg className="door-logo" width="40" height="40" viewBox="0 0 40 40" role="img" aria-label="Carbon Common"><circle cx="9.15" cy="30.85" r="9.15" fill="currentColor" /><circle cx="30.85" cy="9.15" r="9.15" fill="currentColor" /></svg>
+          <p className="door-q">Carbon Common Portal</p>
         </div>
       </div>
-      <div className="door-f">
-        <section className="card tray door-card">
-          <div className="tray-hd">Client login</div>
-          <div className="inset">
+      <div className="card tray door-panel">
+        <div className="tray-hd">Client login</div>
+        <div className="inset door-in">
+          <div className="door-main">
             <h1>Sign in</h1>
             <p className="sub">For agents working with Carbon Common.</p>
             {supabaseReady() ? <SignInForm initialError={error ? ERRORS[error] : undefined} /> : <p className="note">Sign-in isn&apos;t connected yet. Connect Supabase in Vercel (see the README).</p>}
           </div>
-        </section>
-        <section className="card tray door-card">
-          <div className="tray-hd">New to Carbon Common?</div>
-          <div className="inset">
-            <p>Book a 20-minute meeting. We come to your office and show you what one of your live listings would get.</p>
+          <div className="door-new">
+            <div>
+              <h2>New to Carbon Common?</h2>
+              <p>Book a 20-minute meeting. We come to your office and show you what one of your live listings would get.</p>
+            </div>
             <a className="btn go" href="https://carboncommon.com.au/book">Book a meeting</a>
           </div>
-        </section>
+          <p className="door-help">Need a hand? <a href="mailto:hello@carboncommon.com.au">hello@carboncommon.com.au</a> · <a href="tel:0478107244">0478 107 244</a></p>
+        </div>
       </div>
     </div>
   );
