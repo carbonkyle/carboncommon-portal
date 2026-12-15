@@ -1165,6 +1165,11 @@ input[type=text]:focus,input[type=tel]:focus,input[type=email]:focus,textarea:fo
 .ts[aria-pressed=true],.cd[aria-pressed=true]{box-shadow:none}
 small,.help,.mute{color:var(--mute)}
 ::selection{background:color-mix(in srgb,var(--accent) 35%,transparent)}
+
+/* Off-white from the website (#F3F1EB) replaces pure white (15 Dec) */
+:root,:root[data-theme=light]{--base:#E7E5DF;--surface:rgba(243,241,235,.9);--solid:#F3F1EB;--on-ink:#F3F1EB;--pinring:#F3F1EB;--soft:rgba(0,0,0,.05)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--text:#F3F1EB;--ink:#F3F1EB}}
+:root[data-theme=dark]{--text:#F3F1EB;--ink:#F3F1EB}
 </style>
 </head>
 <body>
