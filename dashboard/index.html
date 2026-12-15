@@ -1423,6 +1423,24 @@ a.hm-c.has.today{background:var(--ink)}
 .eco-m a.ed.hot{animation:m-breathe 2.4s ease-in-out infinite}
 #view.enter .eco-m a.ed.hot{animation:m-pop .5s var(--spring) calc(.35s + var(--i) * 28ms) both,m-breathe 2.4s ease-in-out 1.4s infinite}
 @media (prefers-reduced-motion:reduce){#view.enter .home *,.hm-g.fwd,.hm-g.bck,.eco-m a.ed.hot{animation:none!important}}
+
+/* Cards everywhere like Home */
+.tauto{padding:6px!important;gap:0!important}
+.tray-hd{display:flex;flex-direction:column;gap:6px;padding:10px 14px 12px}
+.tray-hd .ch{min-height:0}
+.tray-hd .ch h2,.tray-hd>h2:not(.q){font:400 12px/1 Arial,Helvetica,sans-serif!important;letter-spacing:.08em!important;text-transform:uppercase;color:var(--mute)}
+.tray-hd .qn{margin:0}
+.tin{display:flex;flex-direction:column;gap:16px;padding:18px 18px 18px}
+.tauto>.tin:only-child{padding:18px}
+/* page change: the new page rises in quickly, no cross-fade of two pages */
+@keyframes v-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+#view.enter>*:not(.home):not(.land){animation:v-in .38s var(--settle) both}
+#view.enter>*>section.card,#view.enter>*>.card{animation:v-in .45s var(--settle) both}
+#view.enter>*>.card:nth-child(2){animation-delay:.04s}#view.enter>*>.card:nth-child(3){animation-delay:.08s}#view.enter>*>.card:nth-child(4){animation-delay:.12s}#view.enter>*>.card:nth-child(n+5){animation-delay:.16s}
+#view.enter .land>*{animation:v-in .4s var(--settle) both}#view.enter .land>*:nth-child(2){animation-delay:.06s}
+@media (prefers-reduced-motion:reduce){#view.enter *{animation:none!important}}
+
+.tray-hd .qn{font:400 12px/1 Arial,Helvetica,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
 </style>
 </head>
 <body>
@@ -2318,7 +2336,7 @@ function render(keep){
   const [v, id] = route(), y = scrollY, L = S.listings, view = document.getElementById('view');
   const ls = view.querySelector('.lcard .list'), ly = ls ? ls.scrollTop : 0;
   document.body.classList.toggle('bare', v === 'signin' || v === 'meet');
-  view.innerHTML = V[v](id);
+  view.innerHTML = V[v](id); trayify(view);
   view.classList.remove('enter'); if (!keep && !UI.vt) { void view.offsetWidth; view.classList.add('enter'); }   // frequent moves (opening a listing) skip the staggered entrance
   const ls2 = view.querySelector('.lcard .list'); if (ls2 && keep) ls2.scrollTop = ly;
   placeThumb();
@@ -2340,6 +2358,17 @@ function render(keep){
   UI.flip = null; UI.calDir = 0; UI.hmDir = 0;
   if (v === 'home' && !keep) homeCount(view);
   document.querySelectorAll('.wk b, .kpi b').forEach((b, i) => countUp(b, (b.closest('.kpi') ? 'k' : 'w') + i + location.hash));
+}
+/* Every card gets the Home look: a frosted tray, its heading on the tray, its content on a raised panel */
+function trayify(root){
+  root.querySelectorAll('section.card:not(.tray):not(.lcard):not(.mapc):not(.hfeat):not(.door-card)').forEach(c => {
+    const kids = [...c.children]; if (!kids.length) return;
+    const head = []; for (const k of kids) { if (k.matches('.ch, .qn, h2.q, .card > h2')) head.push(k); else break; }
+    const inset = document.createElement('div'); inset.className = 'inset tin';
+    kids.slice(head.length).forEach(k => inset.appendChild(k));
+    if (head.length) { const h = document.createElement('div'); h.className = 'tray-hd'; head.forEach(k => h.appendChild(k)); c.appendChild(h); }
+    c.appendChild(inset); c.classList.add('tray', 'tauto');
+  });
 }
 function homeCount(root){   // Home numbers count up from zero when the page opens
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -2518,7 +2547,7 @@ function agDots(f){
 function refreshBook(focusId){
   const col = document.getElementById('bookcol'); if (!col) return render(true);
   const a = document.activeElement, id = focusId || (a && a.id), sel = a && a.selectionStart;
-  col.innerHTML = bookCol(); updatePV(); agAnim();
+  col.innerHTML = bookCol(); trayify(col); updatePV(); agAnim();
   const f = id && document.getElementById(id); if (f) { f.focus({ preventScroll: true }); if (sel != null && f.setSelectionRange) try { f.setSelectionRange(sel, sel); } catch (e) {} }
 }
 function agAnim(){
@@ -2587,7 +2616,7 @@ async function cancelReal(id){
 addEventListener('DOMContentLoaded', () => { try { const t = sessionStorage.getItem('cc_toast'); if (t) { sessionStorage.removeItem('cc_toast'); setTimeout(() => toast(t), 300); } } catch (e) {} });
 addEventListener('hashchange', () => { UI.rs = UI.cancel = null; UI.ask = null;
   const go = () => render(), [v] = route();
-  if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches && (v === 'listing' || UI.lastV === 'listing')) { UI.vt = true; document.startViewTransition(go).finished.finally(() => UI.vt = false); } else go();
+  go();   // plain page change; the new page rises in (the old photo morph looked broken)
   UI.lastV = v;
 });
 document.getElementById('theme').addEventListener('click', () => { const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; r.dataset.theme = dark ? 'light' : 'dark'; });
