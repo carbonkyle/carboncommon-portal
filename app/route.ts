@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { DASHBOARD_HTML } from '@/lib/dashboard-html';
 import { getMe } from '@/lib/session';
 import { clientPrices } from '@/lib/prices';
+import { notionReady, listJobs, type Job } from '@/lib/notion';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,7 +16,13 @@ export async function GET(request: NextRequest) {
     agency: me.agency ? { name: me.agency.name } : null,
     prices: clientPrices(zone, me.agency?.rates),
   };
-  const json = JSON.stringify(payload).replace(/</g, '\\u003c');
-  const html = DASHBOARD_HTML.replace('<head>', `<head>\n<script>window.__ME=${json};</script>`);
+  // Real listings from the Portal Project Tracker in Notion. If Notion can't be reached the page says so rather than showing samples.
+  let jobs: Job[] | null = null, jobsError = false;
+  if (notionReady()) {
+    try { jobs = await listJobs(me.agency?.name ?? null, me.role === 'team'); }
+    catch (e) { console.error('notion listJobs failed', e); jobsError = true; jobs = []; }
+  }
+  const safe = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c');
+  const html = DASHBOARD_HTML.replace('<head>', `<head>\n<script>window.__ME=${safe(payload)};window.__JOBS=${safe(jobs)};window.__JOBS_ERR=${jobsError};</script>`);
   return new NextResponse(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'private, no-store' } });
 }

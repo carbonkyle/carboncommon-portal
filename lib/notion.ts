@@ -1,0 +1,133 @@
+import 'server-only';
+
+// Notion: the Portal Project Tracker (Jobs + Deliverables). The old Project Tracker is never touched.
+// The integration "Carbon Common Portal" is connected to that page only; its secret is NOTION_TOKEN.
+export const JOBS_DB = '43630dcc-d43e-8180-88d4-dc446daac874';
+export const DELIVERABLES_DB = '43630dcc-d43e-81c4-97be-eecc44a1f7de';
+const VERSION = '2022-06-28';
+
+export const notionReady = () => Boolean(process.env.NOTION_TOKEN);
+
+async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+  const res = await fetch('https://api.notion.com/v1/' + path, {
+    method: init.method || 'GET',
+    headers: {
+      Authorization: `Bearer ${process.env.NOTION_TOKEN}`,
+      'Notion-Version': VERSION,
+      'Content-Type': 'application/json',
+    },
+    body: init.body ? JSON.stringify(init.body) : undefined,
+    cache: 'no-store',
+  });
+  if (!res.ok) throw new Error(`Notion ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  return res.json() as Promise<T>;
+}
+
+type Prop = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+type Page = { id: string; properties: Record<string, Prop> };
+
+async function queryAll(db: string, filter?: unknown): Promise<Page[]> {
+  const out: Page[] = [];
+  let cursor: string | undefined;
+  do {
+    const r = await api<{ results: Page[]; has_more: boolean; next_cursor: string | null }>(`databases/${db}/query`, {
+      method: 'POST',
+      body: { page_size: 100, ...(filter ? { filter } : {}), ...(cursor ? { start_cursor: cursor } : {}) },
+    });
+    out.push(...r.results);
+    cursor = r.has_more ? r.next_cursor || undefined : undefined;
+  } while (cursor);
+  return out;
+}
+
+const text = (p?: Prop) => (p?.title || p?.rich_text || []).map((t: { plain_text: string }) => t.plain_text).join('').trim();
+const sel = (p?: Prop) => p?.select?.name || p?.status?.name || '';
+const multi = (p?: Prop) => (p?.multi_select || []).map((o: { name: string }) => o.name) as string[];
+const date = (p?: Prop) => (p?.date ? { start: p.date.start as string, end: (p.date.end as string) || null } : null);
+const num = (p?: Prop) => (typeof p?.number === 'number' ? (p.number as number) : null);
+const rel = (p?: Prop) => (p?.relation || []).map((r: { id: string }) => r.id) as string[];
+
+export type Deliverable = {
+  id: string; job: string | null; name: string; type: string; status: string;
+  due: string | null; files: string; feedback: string; sent: string | null;
+};
+export type Job = {
+  id: string; addr: string; sub: string; agency: string; agent: string;
+  pkg: string; addons: string[]; camp: string; stage: string; rooms: number | null;
+  shoot: { start: string; end: string | null } | null; dusk: string | null; auction: string | null;
+  adsStart: string | null; access: string; drive: string; lat: number | null; lng: number | null;
+  items: Deliverable[];
+};
+
+function toJob(p: Page): Job {
+  const P = p.properties, sub = text(P['Suburb']);
+  let addr = text(P['Address']);
+  if (sub && addr.toLowerCase().endsWith(', ' + sub.toLowerCase())) addr = addr.slice(0, -(sub.length + 2));
+  return {
+    id: p.id, addr, sub, agency: text(P['Agency']), agent: text(P['Agent']),
+    pkg: sel(P['Package']), addons: multi(P['Add-ons']), camp: sel(P['Ad campaign']), stage: sel(P['Stage']) || 'Booked',
+    rooms: num(P['Staging rooms']), shoot: date(P['Shoot']), dusk: date(P['Dusk visit'])?.start || null,
+    auction: date(P['Auction date'])?.start || null, adsStart: date(P['Ads start'])?.start || null,
+    access: text(P['Access notes']), drive: P['Drive folder']?.url || '', lat: num(P['Lat']), lng: num(P['Lng']), items: [],
+  };
+}
+function toDeliverable(p: Page): Deliverable {
+  const P = p.properties;
+  return {
+    id: p.id, job: rel(P['Job'])[0] || null, name: text(P['Deliverable']), type: sel(P['Type']), status: sel(P['Status']) || 'To do',
+    due: date(P['Due'])?.start || null, files: P['Files']?.url || '', feedback: text(P['Agent feedback']), sent: date(P['Sent for review'])?.start || null,
+  };
+}
+
+/** Where a job should sit on the board, from its deliverables. Only moves jobs that are already shot. */
+export function stageFor(job: Job): string {
+  if (['Booked', 'Sold', 'Cancelled'].includes(job.stage) || !job.items.length) return job.stage;
+  if (job.items.some((d) => d.status === 'With agent')) return 'With agent';
+  if (job.items.every((d) => d.status === 'Done')) return 'Delivered';
+  if (job.items.some((d) => d.status !== 'To do')) return 'Editing';
+  return job.stage;
+}
+
+async function geocode(q: string): Promise<{ lat: number; lng: number } | null> {
+  const key = process.env.GOOGLE_MAPS_KEY;
+  if (!key) return null;
+  const r = await fetch('https://places.googleapis.com/v1/places:searchText', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': key, 'X-Goog-FieldMask': 'places.location' },
+    body: JSON.stringify({ textQuery: q, regionCode: 'au' }),
+  });
+  if (!r.ok) return null;
+  const loc = (await r.json()).places?.[0]?.location;
+  return loc ? { lat: loc.latitude, lng: loc.longitude } : null;
+}
+
+/** Jobs for this person: their agency's jobs, or every job for the Carbon Common team. Cancelled jobs are left out. */
+export async function listJobs(agencyName: string | null, team: boolean): Promise<Job[]> {
+  const notCancelled = { property: 'Stage', status: { does_not_equal: 'Cancelled' } };
+  const filter = team || !agencyName ? notCancelled : { and: [notCancelled, { property: 'Agency', rich_text: { equals: agencyName } }] };
+  if (!team && !agencyName) return [];
+  const [jobPages, delPages] = await Promise.all([queryAll(JOBS_DB, filter), queryAll(DELIVERABLES_DB)]);
+  const jobs = jobPages.map(toJob), byId = new Map(jobs.map((j) => [j.id, j]));
+  for (const d of delPages.map(toDeliverable)) if (d.job && byId.has(d.job)) byId.get(d.job)!.items.push(d);
+
+  // Housekeeping, in the background of the request: pin new addresses on the map and keep the board's Stage in step.
+  await Promise.all(jobs.map(async (j) => {
+    const patch: Record<string, unknown> = {};
+    if (j.lat == null && j.addr) {
+      const g = await geocode(`${j.addr}, ${j.sub} NSW`).catch(() => null);
+      if (g) { j.lat = g.lat; j.lng = g.lng; patch['Lat'] = { number: g.lat }; patch['Lng'] = { number: g.lng }; }
+    }
+    const s = stageFor(j);
+    if (s !== j.stage) { j.stage = s; patch['Stage'] = { status: { name: s } }; }
+    if (Object.keys(patch).length) await api(`pages/${j.id}`, { method: 'PATCH', body: { properties: patch } }).catch(() => null);
+  }));
+  return jobs;
+}
+
+export async function getPage(id: string) { return api<Page>(`pages/${id}`); }
+export async function patchPage(id: string, properties: Record<string, unknown>) {
+  return api(`pages/${id}`, { method: 'PATCH', body: { properties } });
+}
+export const jobOf = (p: Page) => rel(p.properties['Job'])[0] || null;
+export const agencyOf = (p: Page) => text(p.properties['Agency']);
+export const statusOf = (p: Page) => sel(p.properties['Status']);

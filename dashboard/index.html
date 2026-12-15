@@ -1155,7 +1155,7 @@ html,body,button,input,select,textarea{font-family:Arial,"Helvetica Neue",Helvet
     <p class="lab">Portal</p>
     <nav id="nav" aria-label="Portal"></nav>
     <span class="grow"></span>
-    <p class="proto">Sample listings for now. Your real listings arrive in the next update.</p>
+    <p class="proto" id="proto-note">Sample listings for now. Your real listings arrive in the next update.</p>
     <a class="btn team-link" id="team-link" href="/team" hidden>Team back end</a>
     <button type="button" class="btn inst" id="inst" hidden></button>
     <a class="btn ink" href="#book"><span data-gl="plus" data-s="16"></span>Book a shoot</a>
@@ -1166,7 +1166,7 @@ html,body,button,input,select,textarea{font-family:Arial,"Helvetica Neue",Helvet
   </aside>
   <div class="main">
     <main class="wrap" id="view"></main>
-    <footer class="foot"><span>Sample listings for now.</span><span>Kyle Semrov · 0478 107 244 · hello@carboncommon.com.au</span></footer>
+    <footer class="foot"><span id="foot-note">Sample listings for now.</span><span>Kyle Semrov · 0478 107 244 · hello@carboncommon.com.au</span></footer>
   </div>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -1340,6 +1340,65 @@ const S = {
     ['birriga', '2/6 Birriga Road', 'Bellevue Hill', -33.88671, 151.26288, 'sold', { days: 16, media: 'premium', social: 'suite', addons: ['dusk'], sent: false }]
   ].map((a, i) => mk(i, ...a))
 };
+
+/* ---------- Real listings from the Portal Project Tracker in Notion (15 Dec) ----------
+   window.__JOBS is set by the server: null = Notion not connected (keep the samples), [] = none yet. */
+const NOTION = Array.isArray(window.__JOBS);
+const N_PKG = { 'Essentials': 'pm', 'Sales Marketing': 'sm', 'Premium': 'premium', 'Rental': 'rental' };
+const N_TIER = { Launch: 0, Growth: 1, Max: 2 };
+const N_ADDON = { 'Dusk': 'dusk', 'iGUIDE': 'iguide', 'Auction video': 'auction', 'Virtual staging': 'staging' };
+const N_KEY = { 'Photos': 'photos', 'Floor plan': 'plan', 'Drone': 'drone', 'Video': 'video', 'Dusk': 'dusk', 'iGUIDE': 'iguide', 'Auction video': 'auction', 'Virtual staging': 'staging', 'Social suite': 'social', 'Ads': 'ads', 'Agent photos': 'agentpics' };
+const hm = d => { let h = d.getHours(), m = d.getMinutes(); const ap = h < 12 ? 'am' : 'pm'; h = h % 12 || 12; return `${h}:${String(m).padStart(2, '0')}${ap}`; };
+const dayOf = iso => { const d = new Date(iso.length <= 10 ? iso + 'T00:00:00' : iso); d.setHours(0, 0, 0, 0); return d; };
+function atFor(x, st, l){
+  const n = x.steps.length, r = x.review;
+  if (st === 'Done') return x.key === 'ads' ? (l.sold ? 3 : 2) : x.key === 'socialAuto' ? 2 : n - 1;
+  if (st === 'With agent') return r >= 0 ? r : n - 2;
+  if (st === 'Editing' || st === 'Fix needed') return r > 0 ? r - 1 : Math.min(1, n - 1);
+  return 0;
+}
+function fromNotion(j, i){
+  const s0 = j.shoot ? new Date(j.shoot.start) : null;
+  const sx = j.addons.includes('Agent photos') ? ['agentpics'] : [];
+  const l = { id: j.id, notion: true, addr: j.addr || 'New job', sub: j.sub || '', lat: j.lat, lng: j.lng, seed: (i % 20 + 1) * 7,
+    agent: j.agent || '', vendor: 'Vendor on file', shot: !['Booked'].includes(j.stage), sold: j.stage === 'Sold',
+    spec: { media: N_PKG[j.pkg] || 'pm', social: j.addons.includes('Social suite') ? 'suite' : 'none', post: 'drive', sx, ads: !!j.camp, tier: N_TIER[j.camp] ?? 0,
+      addons: j.addons.map(a => N_ADDON[a]).filter(Boolean), rooms: j.rooms || 0 },
+    shoot: { d: s0 ? dayOf(j.shoot.start) : TODAY, t: s0 && j.shoot.start.length > 10 ? hm(s0) : '9:00am' },
+    access: j.access || '', photos: 0, sent: true, drive: j.drive || '' };
+  l.sale = j.auction ? { method: 'Auction', d: dayOf(j.auction) } : { method: 'Private treaty' };
+  // Start from what the package says, then put each item where Notion has it.
+  l.items = buildItems(l);
+  const used = new Set();
+  j.items.forEach(d => {
+    const k = N_KEY[d.type] || null;
+    let x = l.items.find(x => !used.has(x) && (x.key === k || (k === 'social' && x.track === 'social')));
+    if (!x && k && T[k] && k !== 'social') { x = item('addon', k, d.name || d.type); l.items.push(x); }
+    if (!x) return;
+    used.add(x); x.nid = d.id; x.files = d.files; x.at = atFor(x, d.status, l); x.changed = d.status === 'Fix needed'; x.feedback = d.feedback;
+  });
+  const ad = l.items.find(x => x.key === 'ads');
+  if (ad && ad.at >= 2) {
+    const days = CFG.tiers[l.spec.tier].days, start = j.adsStart ? dayOf(j.adsStart) : null;
+    const day = start ? Math.max(0, Math.min(days, Math.round((TODAY - start) / 864e5))) : 0;
+    Object.assign(ad, { status: l.sold || ad.at === 3 ? 'ended' : 'live', day, days, daily: [], stats: null, pending: true });
+  }
+  return l;
+}
+if (NOTION) S.listings = window.__JOBS.map(fromNotion);
+document.addEventListener('DOMContentLoaded', () => {
+  if (!NOTION) return;
+  const a = document.getElementById('proto-note'), b = document.getElementById('foot-note');
+  if (a) a.textContent = window.__JOBS_ERR ? 'Your listings could not load just now. Refresh in a minute.' : S.listings.length ? '' : 'No listings yet. Book a shoot and it shows up here.';
+  if (b) b.textContent = '';
+});
+// Write what the agent does back to Notion. The screen changes straight away; if Notion refuses, say so.
+function tell(action, id, note){
+  if (!NOTION || !id) return;
+  fetch('/api/jobs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, id, note }) })
+    .then(r => r.ok ? null : r.json().then(e => toast(e.error || 'That did not save. Refresh and try again.', false)))
+    .catch(() => toast('That did not save. Check your connection and try again.', false));
+}
 const first = (() => { for (let i = 1; i < DAYS.length; i++) for (let j = 0; j < CFG.times.length; j++) if (!taken(i, j)) return [i, j]; })();
 const B = { rooms: 2, addr: '', sub: '', agent: 'Sam Whitlock', mobile: '0412 345 678', sale: 'Auction', auction: '', media: 'pm', social: 'suite', sx: new Set(), post: 'auto', ads: true, tier: 0, addons: new Set(), day: first[0], time: first[1], access: 'I will be there', notes: '', err: '' };
 const UI = { rs: null, cancel: null, filter: -1, ask: null };
@@ -1379,7 +1438,7 @@ function nextLine(l){
   if (p === 0) return `Shoot ${fd(l.shoot.d)}, ${l.shoot.t}`;
   if (p === 1) return 'In the edit: ' + and(l.items.filter(making).map(x => x.short));
   if (p === 2) return 'To approve: ' + and(l.items.filter(waiting).map(x => x.short));
-  if (p === 3) return a && a.at === 2 ? (a.day ? `Ads day ${a.day} of ${a.days} · ${n(a.stats.clicks)} clicks to the listing` : 'Media delivered · ads launching') : 'Media delivered';
+  if (p === 3) return a && a.at === 2 ? (a.day ? `Ads day ${a.day} of ${a.days}` + (a.stats ? ` · ${n(a.stats.clicks)} clicks to the listing` : '') : 'Media delivered · ads launching') : 'Media delivered';
   return `Final report ${a && a.stats ? (l.sent ? 'sent' : 'ready') : 'not needed'}`;
 }
 const RANK = { wait: 0, live: 1, '': 2, done: 3 };
@@ -1415,6 +1474,7 @@ function drawBase(){
   M.el.classList.add('ready');
 }
 function setMapData(L, shown){
+  const has = l => l.lat != null && l.lng != null; L = L.filter(has); shown = shown.filter(has);
   M.pins = L; M.shown = shown;
   const box = M.el.querySelector('.mpins');
   box.innerHTML = sorted(L).reverse().map(l => `<a class="pin ${status(l)[0]}${shown.includes(l) ? '' : ' dim'}" id="pin-${l.id}" data-pin="${l.id}" href="#listing-${l.id}" aria-label="${esc(l.addr)}, ${esc(l.sub)}: ${status(l)[1]}"><i></i><span class="tag"><b>${esc(l.addr)}</b><small>${esc(l.sub)} · ${status(l)[1]}</small></span></a>`).join('');
@@ -1449,7 +1509,8 @@ function animateTo(t, ms = 520){
 }
 function fitTo(L, anim = true){
   if (!M.data) return;
-  const P = (L.length ? L : S.listings).map(l => proj(l.lat, l.lng)), xs = P.map(p => p[0]), ys = P.map(p => p[1]);
+  const LL = (L.length ? L : S.listings).filter(l => l.lat != null); if (!LL.length) return;
+  const P = LL.map(l => proj(l.lat, l.lng)), xs = P.map(p => p[0]), ys = P.map(p => p[1]);
   const [W, H] = size(), a = H / W, pad = 60 / (W / 1);
   let x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
   let w = Math.max(x1 - x0, 200), h = Math.max(y1 - y0, 200);
@@ -1548,6 +1609,7 @@ function itemBody(l, x){
   if (x.key === 'ads') {
     let h = '';
     if (x.stats && x.day) h += `<div class="kpis"><div class="kpi"><b>${n(x.stats.impr)}</b><span>Times shown</span></div><div class="kpi"><b>${n(x.stats.reach)}</b><span>People reached</span></div><div class="kpi"><b>${n(x.stats.clicks)}</b><span>Clicks to the listing</span></div>${x.stats.enq ? `<div class="kpi"><b>${n(x.stats.enq)}</b><span>Buyer enquiries</span></div>` : ''}</div>${(() => { const T = CFG.tiers[l.spec.tier || 0], goal = +T.reach.replace(/\D/g, ''), pc = Math.min(100, Math.round(x.stats.impr / goal * 100)); return `<div class="goal"><div class="goal-t"><span>${n(x.stats.impr)} of at least ${T.reach} views</span><span>${pc >= 100 ? 'Target reached' : pc + '%'}</span></div><span class="goal-b"><i style="width:${pc}%"></i></span></div>`; })()}<div><p class="note" style="margin-bottom:8px">Times shown each day, ${x.status === 'ended' ? x.days + ' days' : `day ${x.day} of ${x.days}`}</p>${chart(x)}</div>`;
+    if (x.pending && x.at >= 2) h += `<p class="note">${x.day ? `Day ${x.day} of ${x.days}. ` : ''}Views, clicks and enquiries show here once the ads are connected to Meta.</p>`;
     if (x.at >= 1) h += `<div class="ads">${AD.slice(0, x.k > 6 ? 5 : x.k).map(a => `<div class="ad post"><div class="ph img"><img src="${photo(l, AD.indexOf(a))}" alt="" loading="lazy">${a[0] === 'Reel' ? `<span class="play">${glyph('play', 14)}</span>` : ''}</div><b>${esc(a[1])}</b><small>${esc(a[0])}</small></div>`).join('')}${x.k > 6 ? `<div class="ad post"><div class="ph more">+${x.k - 5}</div></div>` : ''}</div>`;
     return h;
   }
@@ -1925,16 +1987,16 @@ const A = {
   'b-day': e => { B.day = +e.i; if (taken(B.day, B.time)) B.time = CFG.times.findIndex((_, j) => !taken(B.day, j)); }, 'b-time': e => B.time = +e.i, 'b-mon': e => { const d = DAYS[B.day]; UI.cm_b = (UI.cm_b ?? d.getFullYear() * 12 + d.getMonth()) + +e.i; UI.calDir = +e.i; },
   onepager: () => toast('The vendor one-pager is still being written. It will download from here.', false),
   gallery: () => toast('This opens the listing folder in Drive.'),
-  'approve-one': e => { const l = byId(e.id), x = findItem(e); approve(l, x); toast(x.key === 'ads' ? 'Approved. The ads launch within 2 days.' : x.key === 'socialAuto' ? 'Approved. Posts are scheduled.' : `${x.name} approved.`); },
-  'approve-all': e => { const l = byId(e.id), W = l.items.filter(waiting); W.forEach(x => approve(l, x)); toast(`${W.length} approved.${W.some(x => x.key === 'ads') ? ' The ads launch within 2 days.' : ''}`); },
-  change: e => { const x = findItem(e); x.at = x.review - 1; x.changed = true; toast('Sent back to the edit. Tell us what to change and we will text you when it is ready.'); },
+  'approve-one': e => { const l = byId(e.id), x = findItem(e); approve(l, x); tell('approve', x.nid); toast(x.key === 'ads' ? 'Approved. The ads launch within 2 days.' : x.key === 'socialAuto' ? 'Approved. Posts are scheduled.' : `${x.name} approved.`); },
+  'approve-all': e => { const l = byId(e.id), W = l.items.filter(waiting); W.forEach(x => { approve(l, x); tell('approve', x.nid); }); toast(`${W.length} approved.${W.some(x => x.key === 'ads') ? ' The ads launch within 2 days.' : ''}`); },
+  change: e => { const x = findItem(e); x.at = x.review - 1; x.changed = true; tell('change', x.nid); toast('Sent back to the edit. Tell us what to change and we will text you when it is ready.'); },
   signin: () => { const e = document.getElementById('si-email'); if (!e.value.includes('@')) { e.focus(); toast('Enter your work email', false); return; } toast(`Sign-in link sent to ${e.value}`); location.hash = 'listings'; },
   'm-where': e => { MEET.where = e.v; }, 'm-day': e => { MEET.day = +e.v; MEET.time = null; }, 'm-time': e => { MEET.time = +e.v; },
   'm-send': () => { const M = MEET, miss = !M.name.trim() ? 'name' : !M.agency.trim() ? 'agency' : M.mobile.replace(/\D/g, '').length < 8 ? 'mobile' : null;
     if (miss) { toast(`Add your ${miss}`, false); document.getElementById('m-' + miss)?.focus(); return; }
     if (M.day == null || M.time == null) { toast('Pick a day and time', false); return; }
     M.done = true; },
-  sold: e => { const l = byId(e.id), a = adsOf(l); l.sold = true; l.sent = false; l.items.forEach(x => { if (x.key === 'socialAuto' && x.at >= 2) x.at = 3; }); if (a && a.at === 2) { a.at = 3; a.status = 'ended'; a.days = a.day; } toast('Marked as sold.' + (a && a.day ? ' The ads have stopped and the final report is ready.' : '')); },
+  sold: e => { const l = byId(e.id), a = adsOf(l); l.sold = true; if (l.notion) tell('sold', l.id); l.sent = false; l.items.forEach(x => { if (x.key === 'socialAuto' && x.at >= 2) x.at = 3; }); if (a && a.at === 2) { a.at = 3; a.status = 'ended'; a.days = a.day; } toast('Marked as sold.' + (a && a.day ? ' The ads have stopped and the final report is ready.' : '')); },
   'add-social': e => { const l = byId(e.id); l.spec.social = e.v; const s0 = wd(2, TODAY); addItem(l, 'social', 'socialAuto', 'Social suite', { posts: BASIC.map((p, i) => ({ type: p[0], n: p[1], d: p[1] === 'Just Sold' ? null : wd(i * 2, s0) })) }); toast('Socials added. They come to you to approve first.'); },
   'add-ads': e => { const l = byId(e.id); l.spec.ads = true; addItem(l, 'ads', 'ads', CFG.tiers[0].name + ' campaign', { k: 1 }); toast('Campaign added. The ads come to you to approve first.'); },
   'add-addon': e => { const l = byId(e.id), a = CFG.addons.find(x => x.id === e.v); l.spec.addons.push(a.id); addItem(l, 'addon', a.id, a.name); toast(`${a.name} added. Kyle will confirm the price and timing.`); },
