@@ -1290,6 +1290,8 @@ html.hi-on .hfeat{opacity:0;transform:translateY(24px)}html.hi-in .hfeat{opacity
 .hgrid{flex:1;align-items:stretch}
 .hc{justify-content:flex-start}
 @media (max-width:760px){.home{min-height:0}}
+
+.hdate{color:var(--text)}
 </style>
 </head>
 <body>
@@ -1858,7 +1860,7 @@ V.home = () => {
   const days = []; for (let d = new Date(TODAY); days.length < 15; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) if (d.getDay() % 6) days.push(d);
   const strip = `<div class="hstrip" role="img" aria-label="Shoots booked over the next three weeks">${days.map(d => { const k = up.filter(l => +new Date(l.shoot.d.getFullYear(), l.shoot.d.getMonth(), l.shoot.d.getDate()) === +d).length; return `<span class="hs${+d === +TODAY ? ' today' : ''}"><small>${'SMTWTFS'[d.getDay()]}</small>${Array.from({ length: 3 }, (_, j) => `<i class="${j < k ? 'on' : ''}"></i>`).join('')}</span>`; }).join('')}</div>`;
   return `<div class="home">
-    <header class="hhead"><div><h1 id="hello">Hello, ${esc(firstName())}.</h1><p class="sub">${DOWF[TODAY.getDay()]} ${TODAY.getDate()} ${MONF[TODAY.getMonth()]}. ${line}</p></div>
+    <header class="hhead"><div><h1 id="hello">Hello, ${esc(firstName())}.</h1><p class="sub"><span class="hdate">${DOWF[TODAY.getDay()]} ${TODAY.getDate()} ${MONF[TODAY.getMonth()]}.</span> ${line}</p></div>
       <a class="btn go" href="#book">${ic('plus', 16, 2)}Book a shoot</a></header>
     <div class="htop">
     <section class="card eco" aria-label="Where your listings are">
