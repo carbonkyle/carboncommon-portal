@@ -1,7 +1,7 @@
 import { type NextRequest } from 'next/server';
 import { getMe } from '@/lib/session';
 import { getPage, jobFromPage, agencyOf } from '@/lib/notion';
-import { metaReady, campaignIdOf, campaignStats, campaignRange } from '@/lib/meta';
+import { metaReady, campaignIdOf, campaignStats, campaignRange, readSnap } from '@/lib/meta';
 import { folderIdOf, mediaFor } from '@/lib/media';
 import { googleAccessToken } from '@/lib/google';
 import { buildReport } from '@/lib/report';
@@ -41,7 +41,7 @@ export async function GET(request: NextRequest) {
   if (!page || (me.role !== 'team' && agencyOf(page) !== me.agency?.name)) return new Response('Not found', { status: 404 });
   const j = jobFromPage(page), id = campaignIdOf(j.meta);
   if (!metaReady() || !id) return new Response('This listing has no campaign linked yet.', { status: 404 });
-  const st = await campaignStats(id);
+  const snap = readSnap(j.adsSnap), st = (await campaignStats(id)) || (snap && snap.campaign === id ? snap : null);
   if (!st || !st.daily.length) return new Response('The campaign numbers could not load just now. Try again in a minute.', { status: 503 });
 
   const days = [...st.daily].sort((a, b) => a.d.localeCompare(b.d)), first = days[0].d, last = days[days.length - 1].d;
@@ -56,9 +56,12 @@ export async function GET(request: NextRequest) {
     slice = days.slice((w - 1) * 7, w * 7);
     label = `Week ${w}${w === weeks && !ended && slice.length < 7 ? ' (so far)' : ''}`;
     const since = slice[0].d, until = slice[slice.length - 1].d;
+    // if Meta can't answer, add up the saved days (reach scaled so it never exceeds the campaign's true total)
+    const k = st.reach / Math.max(1, days.reduce((t, r) => t + r.reach, 0));
+    const sum = (a: typeof days) => ({ impr: a.reduce((t, r) => t + r.impr, 0), reach: Math.round(a.reduce((t, r) => t + r.reach, 0) * k), clicks: a.reduce((t, r) => t + r.clicks, 0), enq: 0 });
     [period, toDate] = await Promise.all([
-      campaignRange(id, since, until),
-      until === last ? Promise.resolve({ impr: st.impr, reach: st.reach, clicks: st.clicks, enq: st.enq }) : campaignRange(id, first, until),
+      campaignRange(id, since, until).catch(() => sum(slice)),
+      until === last ? Promise.resolve({ impr: st.impr, reach: st.reach, clicks: st.clicks, enq: st.enq }) : campaignRange(id, first, until).catch(() => sum(days.slice(0, days.indexOf(slice[slice.length - 1]) + 1))),
     ]);
   }
   const pdf = await buildReport({

@@ -3,8 +3,8 @@ import { DASHBOARD_HTML } from '@/lib/dashboard-html';
 import { getMe } from '@/lib/session';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { clientPrices } from '@/lib/prices';
-import { notionReady, listJobs, type Job } from '@/lib/notion';
-import { metaReady, campaignIdOf, campaignStats } from '@/lib/meta';
+import { notionReady, listJobs, patchPage, longText, type Job } from '@/lib/notion';
+import { metaReady, campaignIdOf, campaignStats, readSnap, snapText, lastError } from '@/lib/meta';
 
 export const dynamic = 'force-dynamic';
 
@@ -36,11 +36,20 @@ export async function GET(request: NextRequest) {
     try { jobs = await listJobs(me.agency?.name ?? null, me.role === 'team'); }
     catch (e) { console.error('notion listJobs failed', e); jobsError = true; jobs = []; }
   }
-  // Live Meta numbers for jobs that have a campaign linked in Notion (cached 15 min; a slow Meta never blocks the page for long).
+  // Live Meta numbers for jobs with a campaign linked in Notion (cached 15 min). If Meta doesn't answer, the last good
+  // numbers saved on the job in Notion are shown instead, so a listing's ads never disappear.
   if (jobs && metaReady()) {
     await Promise.all(jobs.map(async (j) => {
       const id = campaignIdOf(j.meta);
-      if (id) j.ads = await campaignStats(id);
+      if (!id) return;
+      const snap = readSnap(j.adsSnap), live = await campaignStats(id);
+      if (live) {
+        j.ads = live;
+        const old = snap && snap.campaign === id ? Date.parse(snap.at) : 0;
+        if (Date.now() - old > 30 * 60e3) await patchPage(j.id, { 'Ads snapshot': longText(snapText(live)) }).catch((e) => console.error('ads snapshot save failed', e));
+      } else if (snap && snap.campaign === id) {
+        j.ads = { ...snap, stale: true, err: me.role === 'team' ? lastError(id) : undefined };
+      }
     }));
   }
   const safe = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c');

@@ -1571,6 +1571,7 @@ button.ph:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .grid > .ph:not(.wide2),.grid > .ph.plan2{aspect-ratio:3/2;height:auto}
 .grid > .ph.img img{object-fit:cover;object-position:center}
 .grid > .ph.plan2.real img{object-fit:contain}
+.ad-asof{margin:0 0 10px;font-size:13px;color:var(--mute)}.ad-asof span{display:block;margin-top:2px;color:#B4533C}
 </style>
 </head>
 <body>
@@ -1863,7 +1864,7 @@ function fromNotion(j, i){
     Object.assign(ad, { status: l.sold || ad.at === 3 || over ? 'ended' : 'live', day, days, daily: [], stats: null, pending: true });
     if (M && M.impr > 0) {
       const daily = M.daily.map(r => r.impr);
-      Object.assign(ad, { daily, dayInfo: M.daily, day: Math.max(day, Math.min(days, daily.length)), days: Math.max(days, daily.length), stats: { impr: M.impr, reach: M.reach, clicks: M.clicks, enq: M.enq }, pending: false });
+      Object.assign(ad, { asOf: M.stale ? M.at : null, metaErr: M.err || '', daily, dayInfo: M.daily, day: Math.max(day, Math.min(days, daily.length)), days: Math.max(days, daily.length), stats: { impr: M.impr, reach: M.reach, clicks: M.clicks, enq: M.enq }, pending: false });
       if (ad.status === 'ended') ad.day = ad.days;
     }
   }
@@ -2081,7 +2082,8 @@ function adPanel(l, x){
   const tiles = ADM.map(([k, lab]) => `<button type="button" class="adt${k === m ? ' on' : ''}" data-a="adm" data-id="${l.id}" data-m="${k}" aria-pressed="${k === m}"><span>${lab}</span><b>${n(x.stats[k])}</b>${chg(k)}</button>`).join('') + (x.stats.enq ? `<div class="adt static"><span>Buyer enquiries</span><b>${n(x.stats.enq)}</b></div>` : '');
   const T = CFG.tiers[l.spec.tier || 0], goal = +T.reach.replace(/\D/g, ''), pc = Math.min(100, Math.round(x.stats.impr / goal * 100));
   const lab = ADM.find(a => a[0] === m);
-  return `<div class="adts">${tiles}</div>
+  const asOf = x.asOf ? (() => { const d = new Date(x.asOf); return d.toLocaleString('en-AU', { timeZone: 'Australia/Sydney', weekday: 'short', hour: 'numeric', minute: '2-digit' }); })() : '';
+  return `${asOf ? `<p class="ad-asof">Numbers as of ${asOf}. They refresh as soon as Meta answers.${x.metaErr ? ` <span title="Only the team sees this">Meta said: ${esc(x.metaErr)}</span>` : ''}</p>` : ''}<div class="adts">${tiles}</div>
     <div class="adc"><div class="adc-h"><div><b>${lab[1]} since the ads went live</b><small>${x.status === 'ended' ? `Over the whole campaign, ${ser.length} days` : `Day ${x.day} of ${x.days}`}</small></div>
       <div class="adseg" role="tablist">${ADM.map(([k, , s]) => `<button type="button" role="tab" class="${k === m ? 'on' : ''}" aria-selected="${k === m}" data-a="adm" data-id="${l.id}" data-m="${k}">${k === 'impr' ? 'Views' : k === 'reach' ? 'People' : 'Clicks'}</button>`).join('')}</div></div>
       ${lineChart(runTotals(ser, x.stats), m, lab[2])}</div>

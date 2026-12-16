@@ -45,7 +45,7 @@ const leadsOf = (actions?: { action_type: string; value: string }[]) => {
 const ymd = (s?: string) => (s ? s.slice(0, 10) : null);
 
 const cache = new Map<string, { at: number; v: AdStats | null; err?: string }>();
-const TTL = 15 * 60 * 1000, FAIL_TTL = 60 * 1000;   // a failed lookup is retried after a minute
+const TTL = 15 * 60 * 1000, FAIL_TTL = 2 * 60 * 1000;   // a failed lookup is retried after a minute
 export const lastError = (id: string) => cache.get(id)?.err || '';
 
 /** One campaign's totals and impressions per day. Cached for 15 minutes; null if Meta can't be reached. */
@@ -54,12 +54,12 @@ export async function campaignStats(id: string): Promise<AdStats | null> {
   if (hit && Date.now() - hit.at < (hit.v ? TTL : FAIL_TTL)) return hit.v;
   let v: AdStats | null = null, err = '';
   try {
-    const [c, tot, days] = await Promise.all([
-      get(id, { fields: 'name,effective_status,start_time,stop_time' }),
-      get(`${id}/insights`, { fields: 'impressions,reach,inline_link_clicks,actions', date_preset: 'maximum' }),
-      get(`${id}/insights`, { fields: 'impressions,reach,inline_link_clicks,date_start', date_preset: 'maximum', time_increment: '1', limit: '100' }),
+    // two calls: the campaign with its lifetime totals, and its days
+    const [c, days] = await Promise.all([
+      get(id, { fields: 'name,effective_status,start_time,stop_time,insights.date_preset(maximum){impressions,reach,inline_link_clicks,actions}' }),
+      get(`${id}/insights`, { fields: 'impressions,reach,inline_link_clicks', date_preset: 'maximum', time_increment: '1', limit: '200' }),
     ]);
-    const t = tot.data?.[0] || {};
+    const t = c.insights?.data?.[0] || {};
     v = {
       campaign: id, name: c.name || '', status: c.effective_status || '',
       start: ymd(c.start_time), end: ymd(c.stop_time),
@@ -70,8 +70,20 @@ export async function campaignStats(id: string): Promise<AdStats | null> {
     err = e instanceof Error ? e.message : String(e);
     console.error('meta campaignStats failed', id, err);
   }
+  // a failed lookup keeps serving the last good numbers this server had
+  if (!v && hit?.v) { cache.set(id, { at: Date.now(), v: hit.v, err }); return hit.v; }
   cache.set(id, { at: Date.now(), v, err });
   return v;
+}
+
+// The last good numbers are also saved on the job in Notion ("Ads snapshot"), so a Meta outage never empties a listing.
+export type Snap = AdStats & { at: string };
+export function readSnap(s: string): Snap | null {
+  try { const j = JSON.parse(s); return j && typeof j.impr === 'number' && Array.isArray(j.daily) ? j : null; } catch { return null; }
+}
+export function snapText(v: AdStats): string {
+  const slim = { ...v, daily: v.daily.map((r) => ({ d: r.d, impr: r.impr, reach: r.reach, clicks: r.clicks })), at: new Date().toISOString() };
+  return JSON.stringify(slim);
 }
 
 /** Ad accounts and pages the token can reach, for the team's settings check. */
