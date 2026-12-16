@@ -85,3 +85,10 @@ export async function metaCheck() {
     pages: (pages.data || []).map((p: { name: string }) => p.name),
   };
 }
+
+/** Totals for one stretch of days (YYYY-MM-DD, inclusive). Reach isn't additive across days, so it's asked for directly. */
+export async function campaignRange(id: string, since: string, until: string) {
+  const r = await get(`${id}/insights`, { fields: 'impressions,reach,inline_link_clicks,actions', time_range: JSON.stringify({ since, until }) });
+  const t = r.data?.[0] || {};
+  return { impr: +t.impressions || 0, reach: +t.reach || 0, clicks: +t.inline_link_clicks || 0, enq: leadsOf(t.actions) };
+}

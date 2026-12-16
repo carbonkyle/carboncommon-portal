@@ -1546,6 +1546,26 @@ button.ph:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .chart rect[data-tip]:not(.hit){transition:opacity .15s}.chart:hover rect[data-tip]:not(.hit){opacity:.55}.chart rect.on{opacity:1!important}
 .ctip{position:fixed;z-index:60;pointer-events:none;background:var(--card,#fff);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:9px 12px;box-shadow:0 10px 30px rgba(0,0,0,.12);font:400 13px/1.45 -apple-system,BlinkMacSystemFont,'SF Pro Text',Inter,system-ui,sans-serif;opacity:0;transform:translate(-50%,calc(-100% - 10px)) scale(.97);transition:opacity .12s,transform .18s cubic-bezier(.34,1.36,.64,1);white-space:nowrap}
 .ctip.show{opacity:1;transform:translate(-50%,calc(-100% - 12px)) scale(1)}.ctip b{display:block;font-weight:600;margin-bottom:2px}.ctip span{display:block;color:var(--mute);font-variant-numeric:tabular-nums}
+.rep{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column}
+.rep-r{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.rep-r:first-child{border-top:0}.rep-r b{display:block;font-weight:500;font-size:15px}.rep-r small{display:block;color:var(--mute);font-size:13px;margin-top:2px;font-variant-numeric:tabular-nums}
+.rep-r .btn.sm{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;font-size:13px;min-height:36px;text-decoration:none}
+.adts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.adt{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;padding:14px 16px;border:1px solid var(--line);border-radius:var(--r-md,16px);background:var(--solid);cursor:pointer;transition:border-color .2s,box-shadow .2s,transform .2s var(--spring,ease)}
+.adt span{font-size:13px;color:var(--mute)}.adt b{font:300 30px/1.05 var(--font);letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--text)}
+.adt em{font-style:normal;font-size:12px;color:var(--sage-dk,#5F7A4B);font-variant-numeric:tabular-nums}.adt em.dn{color:#B4533C}
+.adt.on{border-color:var(--sage,#9CAF88);box-shadow:0 0 0 3px color-mix(in srgb,var(--sage,#9CAF88) 22%,transparent)}.adt.static{cursor:default}
+.adt:focus-visible{outline:2px solid var(--sage,#9CAF88);outline-offset:2px}@media (hover:hover){.adt:not(.static):hover{transform:translateY(-1px)}}.adt:active{transform:scale(.98)}
+.adc{border:1px solid var(--line);border-radius:var(--r-md,16px);background:var(--solid);padding:16px 16px 8px;margin-bottom:14px}
+.adc-h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px}.adc-h b{display:block;font-weight:600;font-size:15px}.adc-h small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+.adseg{display:inline-flex;background:var(--soft);border-radius:999px;padding:3px;gap:2px}.adseg button{all:unset;cursor:pointer;padding:6px 14px;border-radius:999px;font-size:13px;color:var(--mute);transition:background .2s,color .2s}.adseg button.on{background:var(--ink);color:var(--on-ink)}
+.chart.lc .g{stroke:var(--line);stroke-width:1}.chart.lc .yl,.chart.lc .xl{fill:var(--mute);font:400 11px Arial,Helvetica,sans-serif}
+.chart.lc .lc-l{fill:none;stroke:var(--sage-dk,#5F7A4B);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.chart.lc .lc-x{stroke:var(--text);stroke-opacity:.25;stroke-dasharray:3 3;opacity:0;transition:opacity .15s}.chart.lc .lc-d{fill:var(--solid,#fff);stroke:var(--sage-dk,#5F7A4B);stroke-width:2.5;opacity:0;transition:opacity .15s}
+.chart.lc.hov .lc-x,.chart.lc.hov .lc-d{opacity:1}.chart.lc rect.hit{fill:transparent}
+#view.enter .chart.lc .lc-l{stroke-dasharray:2000;stroke-dashoffset:2000;animation:lcdraw 1s cubic-bezier(.22,.75,.25,1) .2s forwards}#view.enter .chart.lc .lc-a{opacity:0;animation:lcfade .6s ease .5s forwards}
+@keyframes lcdraw{to{stroke-dashoffset:0}}@keyframes lcfade{to{opacity:1}}
+@media (prefers-reduced-motion:reduce){#view.enter .chart.lc .lc-l,#view.enter .chart.lc .lc-a{animation:none;stroke-dashoffset:0;opacity:1}}
 </style>
 </head>
 <body>
@@ -2039,6 +2059,49 @@ function slotPickerOld(day, time, pre){
   return `<div class="opts tight days" role="group" aria-label="Day">${DAYS.map((d, i) => `<button type="button" class="opt" data-a="${pre}-day" data-i="${i}" aria-pressed="${i === day}"><small>${DOW[d.getDay()]}</small>${d.getDate()} ${MON[d.getMonth()]}</button>`).join('')}</div>
   <div class="opts tight times" role="group" aria-label="Time">${CFG.times.map((t, j) => { const x = taken(day, j); return `<button type="button" class="opt" data-a="${pre}-time" data-i="${j}" aria-pressed="${j === time && !x}" ${x ? 'disabled' : ''}>${t}<small>${x ? 'Booked' : 'Free'}</small></button>`; }).join('')}</div>`;
 }
+/* Ads: metric tiles and a line chart (times shown / people reached / clicks), from Meta for real listings */
+const ADM = [['impr', 'Times shown', 'times shown'], ['reach', 'People reached', 'people reached'], ['clicks', 'Clicks to the listing', 'clicks to the listing']];
+function adSeries(x){
+  const di = x.dayInfo;
+  if (di && di.length) return di.map(r => ({ d: r.d, impr: r.impr, reach: r.reach, clicks: r.clicks }));
+  return (x.daily || []).map((v, i) => ({ d: null, impr: v, reach: Math.round(v * .36), clicks: Math.round(v * .012) }));
+}
+function adPanel(l, x){
+  const ser = adSeries(x), m = (UI.adm && UI.adm[l.id]) || 'impr', live = x.status !== 'ended';
+  const chg = k => {
+    if (!live || !ser.length) return '';
+    if (ser.length >= 14) { const a = ser.slice(-7).reduce((t, r) => t + r[k], 0), b = ser.slice(-14, -7).reduce((t, r) => t + r[k], 0); if (!b) return ''; const p = Math.round((a - b) / b * 100); return `<em class="${p < 0 ? 'dn' : ''}">${p >= 0 ? '+' : ''}${p}% on last week</em>`; }
+    const t = ser[ser.length - 1][k]; return t ? `<em>+${n(t)} today</em>` : '';
+  };
+  const tiles = ADM.map(([k, lab]) => `<button type="button" class="adt${k === m ? ' on' : ''}" data-a="adm" data-id="${l.id}" data-m="${k}" aria-pressed="${k === m}"><span>${lab}</span><b>${n(x.stats[k])}</b>${chg(k)}</button>`).join('') + (x.stats.enq ? `<div class="adt static"><span>Buyer enquiries</span><b>${n(x.stats.enq)}</b></div>` : '');
+  const T = CFG.tiers[l.spec.tier || 0], goal = +T.reach.replace(/\D/g, ''), pc = Math.min(100, Math.round(x.stats.impr / goal * 100));
+  const lab = ADM.find(a => a[0] === m);
+  return `<div class="adts">${tiles}</div>
+    <div class="adc"><div class="adc-h"><div><b>${lab[1]} each day</b><small>${x.status === 'ended' ? `Over the whole campaign, ${ser.length} days` : `Day ${x.day} of ${x.days}`}</small></div>
+      <div class="adseg" role="tablist">${ADM.map(([k, , s]) => `<button type="button" role="tab" class="${k === m ? 'on' : ''}" aria-selected="${k === m}" data-a="adm" data-id="${l.id}" data-m="${k}">${k === 'impr' ? 'Views' : k === 'reach' ? 'People' : 'Clicks'}</button>`).join('')}</div></div>
+      ${lineChart(ser, m, lab[2])}</div>
+    <div class="goal"><div class="goal-t"><span>${n(x.stats.impr)} of at least ${T.reach} views</span><span>${pc >= 100 ? 'Target reached' : pc + '%'}</span></div><span class="goal-b"><i style="width:${pc}%"></i></span></div>`;
+}
+function lineChart(ser, k, word){
+  if (!ser.length) return '';
+  const W = 640, H = 210, L = 40, R = 8, Tp = 12, B = 28, iw = W - L - R, ih = H - Tp - B;
+  const vals = ser.map(r => r[k]), raw = Math.max(...vals, 1), step = (() => { const e = Math.pow(10, Math.floor(Math.log10(raw / 4))); return [1, 2, 2.5, 5, 10].map(f => f * e).find(s => s * 4 >= raw); })(), top = step * 4;
+  const X = i => L + (ser.length === 1 ? iw / 2 : i / (ser.length - 1) * iw), Y = v => Tp + ih - v / top * ih;
+  const pts = vals.map((v, i) => [X(i), Y(v)]);
+  const path = pts.map((p, i) => { if (!i) return `M${p[0]},${p[1]}`; const q = pts[i - 1], c = (p[0] - q[0]) / 2.4; return `C${q[0] + c},${q[1]} ${p[0] - c},${p[1]} ${p[0]},${p[1]}`; }).join('');
+  const area = `${path}L${pts[pts.length - 1][0]},${Tp + ih}L${pts[0][0]},${Tp + ih}Z`;
+  const short = v => v >= 1e6 ? +(v / 1e6).toFixed(1) + 'M' : v >= 1e4 ? Math.round(v / 1e3) + 'K' : v >= 1e3 ? +(v / 1e3).toFixed(1) + 'K' : String(v);
+  const grid = [0, 1, 2, 3, 4].map(g => { const y = Y(g * step); return `<line class="g" x1="${L}" x2="${W - R}" y1="${y}" y2="${y}"/><text class="yl" x="${L - 8}" y="${y + 4}" text-anchor="end">${short(g * step)}</text>`; }).join('');
+  const every = Math.max(1, Math.ceil(ser.length / 7));
+  const xl = ser.map((r, i) => (i % every && i !== ser.length - 1) ? '' : `<text class="xl" x="${X(i)}" y="${H - 8}" text-anchor="${i === 0 ? 'start' : i === ser.length - 1 ? 'end' : 'middle'}">${r.d ? (() => { const d = dayOf(r.d); return ser.length > 10 ? d.getDate() + ' ' + MON[d.getMonth()] : DOW[d.getDay()] + ' ' + d.getDate(); })() : 'Day ' + (i + 1)}</text>`).join('');
+  const hw = ser.length === 1 ? iw : iw / (ser.length - 1);
+  const hits = ser.map((r, i) => { const tip = [r.d ? fd(dayOf(r.d)) : 'Day ' + (i + 1), n(r[k]) + ' ' + word].join('|'); return `<rect class="hit lc-h" x="${Math.max(L, X(i) - hw / 2)}" y="${Tp}" width="${hw}" height="${ih}" data-tip="${esc(tip)}" data-cx="${X(i)}" data-cy="${Y(r[k])}" tabindex="0"/>`; }).join('');
+  const id = 'lg' + Math.random().toString(36).slice(2, 7);
+  return `<svg class="chart lc" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(word)} each day, peaking at ${n(raw)}" style="width:100%;height:auto;display:block">
+    <defs><linearGradient id="${id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--sage,#9CAF88)" stop-opacity=".32"/><stop offset="1" stop-color="var(--sage,#9CAF88)" stop-opacity="0"/></linearGradient></defs>
+    ${grid}<path class="lc-a" d="${area}" fill="url(#${id})"/><path class="lc-l" d="${path}"/>
+    <line class="lc-x" x1="0" x2="0" y1="${Tp}" y2="${Tp + ih}"/><circle class="lc-d" r="5" cx="-20" cy="-20"/>${xl}${hits}</svg>`;
+}
 function chart(x){
   const d = x.daily, all = Math.max(x.days || d.length, d.length), mxv = Math.max(...d), pk = d.indexOf(mxv), W = 640, w = W / all;
   return `<svg class="chart" viewBox="0 0 ${W} 112" role="img" aria-label="Daily reach, peaking at ${n(mxv)} on day ${pk + 1}" style="width:100%;height:auto;display:block">
@@ -2130,7 +2193,7 @@ function itemBody(l, x){
   if (x.posts && (x.at >= 1 || !l.shot)) return `<div class="posts">${x.posts.map(p => `<div class="post">${hasPic(l) ? `<div class="ph img"><img src="${photo(l, x.posts.indexOf(p))}" alt="" loading="lazy">` : '<div class="ph nopic">'}${p.type === 'Reel' ? `<span class="play">${glyph('play', 14)}</span>` : ''}</div><b>${esc(p.n)}</b><small>${p.type} · ${posted(l, x, p) ? 'Posted' : p.d ? (x.key === 'socialAuto' && x.at >= 2 ? 'Goes out ' : 'For ') + sd(p.d) : 'When it sells'}</small></div>`).join('')}</div>`;
   if (x.key === 'ads') {
     let h = '';
-    if (x.stats && x.day) h += `<div class="kpis"><div class="kpi"><b>${n(x.stats.impr)}</b><span>Times shown</span></div><div class="kpi"><b>${n(x.stats.reach)}</b><span>People reached</span></div><div class="kpi"><b>${n(x.stats.clicks)}</b><span>Clicks to the listing</span></div>${x.stats.enq ? `<div class="kpi"><b>${n(x.stats.enq)}</b><span>Buyer enquiries</span></div>` : ''}</div>${(() => { const T = CFG.tiers[l.spec.tier || 0], goal = +T.reach.replace(/\D/g, ''), pc = Math.min(100, Math.round(x.stats.impr / goal * 100)); return `<div class="goal"><div class="goal-t"><span>${n(x.stats.impr)} of at least ${T.reach} views</span><span>${pc >= 100 ? 'Target reached' : pc + '%'}</span></div><span class="goal-b"><i style="width:${pc}%"></i></span></div>`; })()}<div><p class="note" style="margin-bottom:8px">Times shown each day, ${x.status === 'ended' ? x.days + ' days' : `day ${x.day} of ${x.days}`}</p>${chart(x)}</div>`;
+    if (x.stats && x.day) h += adPanel(l, x);
     if (x.pending && x.at >= 2) h += `<p class="note">${x.day ? `Day ${x.day} of ${x.days}. ` : ''}Views, clicks and enquiries show here once the ads are connected to Meta.</p>`;
     if (x.at >= 1 && !l.notion) h += `<div class="ads">${AD.slice(0, x.k > 6 ? 5 : x.k).map(a => `<div class="ad post"><div class="ph img"><img src="${photo(l, AD.indexOf(a))}" alt="" loading="lazy">${a[0] === 'Reel' ? `<span class="play">${glyph('play', 14)}</span>` : ''}</div><b>${esc(a[1])}</b><small>${esc(a[0])}</small></div>`).join('')}${x.k > 6 ? `<div class="ad post"><div class="ph more">+${x.k - 5}</div></div>` : ''}</div>`;
     return h;
@@ -2255,7 +2318,13 @@ V.listing = id => {
   }
   const lines = priced(agencyPrices('name', l.agency), () => priceLines(l.spec, zoneIx(l.sub))), tot = lines.reduce((s, x) => s + (x[2] || 0), 0);
   const booked = `<section class="card"><div class="ch"><h2>What's booked</h2></div><ul class="sum">${lines.map(x => `<li><span>${esc(x[1])}<small class="note" style="display:block">${x[0]}</small></span><span class="num">${$$(x[2])}</span></li>`).join('')}<li class="tot"><span>Total incl. GST</span><span class="num">$${n(tot)}</span></li></ul></section>`;
-  const rep = a && a.stats && a.day ? `<section class="card"><div class="ch"><h2>${l.sold ? 'Final vendor report' : 'Vendor report'}</h2>${chip([l.sent ? 'done' : 'wait', l.sent ? 'Sent' : 'Ready to send'])}</div><p>Your home was shown ${n(a.stats.impr)} times to ${n(a.stats.reach)} people across Sydney. ${n(a.stats.clicks)} clicked through to the listing.${a.stats.enq ? ` ${n(a.stats.enq)} buyers sent an enquiry through the ad form.` : ''}</p><div><button class="btn ink" data-a="report" data-id="${l.id}">Copy vendor link</button></div><p class="note">${l.sold ? 'Covers the whole campaign.' : 'Updated every week the ads run.'}</p></section>` : '';
+  const rep = a && a.stats && a.day ? (() => {
+    const di = a.dayInfo || [], wks = di.length ? Math.ceil(di.length / 7) : 0, dd = iso => { const x = dayOf(iso); return x.getDate() + ' ' + MON[x.getMonth()]; };
+    const row = (lab, sub, href) => `<li class="rep-r"><span><b>${lab}</b><small>${sub}</small></span>${href ? `<a class="btn ghost sm" href="${href}" download>${ic('download', 15, 2)}PDF</a>` : `<button class="btn ghost sm" data-a="report" data-id="${l.id}">${ic('download', 15, 2)}PDF</button>`}</li>`;
+    const rows = l.notion && wks ? Array.from({ length: wks }, (_, i) => { const w = wks - i, sl = di.slice((w - 1) * 7, w * 7), live = w === wks && a.status !== 'ended' && sl.length < 7; return row(`Week ${w}${live ? ' so far' : ''}`, `${dd(sl[0].d)} – ${dd(sl[sl.length - 1].d)}`, `/api/report?job=${encodeURIComponent(l.id)}&week=${w}`); }).join('') + row(a.status === 'ended' ? 'Whole campaign' : 'Campaign so far', `${dd(di[0].d)} – ${dd(di[di.length - 1].d)}`, `/api/report?job=${encodeURIComponent(l.id)}&week=all`)
+      : row('This week', 'Sample report', '');
+    return `<section class="card"><div class="ch"><h2>${l.sold ? 'Final vendor report' : 'Vendor report'}</h2></div><p>Your home was shown ${n(a.stats.impr)} times to ${n(a.stats.reach)} people across Sydney. ${n(a.stats.clicks)} clicked through to the listing.${a.stats.enq ? ` ${n(a.stats.enq)} buyers sent an enquiry through the ad form.` : ''}</p><ul class="rep">${rows}</ul><p class="note">A one-page PDF for each week, ready to pass on to the vendor.</p></section>`;
+  })() : '';
   const ok = W.length ? `<section class="card"><div class="ch"><h2>Ready for your OK</h2>${chip(['wait', W.length + ' to approve'])}</div><p>${esc(and(W.map(x => x.name)))}. Look through each one below and ask for a change if anything is off.${W.some(x => x.key === 'ads') ? ' Ads launch within 2 days of your approval.' : ''}</p><div class="acts"><button class="btn go" data-a="approve-all" data-id="${l.id}">Approve all ${W.length}</button></div></section>` : '';
   const canSell = !l.sold && p === 3;
   return `<div><a class="back" href="#listings">${ic('back', 16, 2)}Listings</a></div>
@@ -2616,6 +2685,7 @@ function approve(l, x){
 }
 function addItem(l, track, key, name, extra){ const x = item(track, key, name, extra); if (l.shot && track !== 'ads' && track !== 'social' && key !== 'auction') x.at = 0; l.items.push(x); }
 const A = {
+  adm: e => { UI.adm = Object.assign(UI.adm || {}, { [e.id]: e.m }); },
   'b-media': e => { const was = B.media; B.media = e.v; if (CFG.media.find(m => m.id === e.v).premium && B.social === 'none') B.social = 'suite'; if (e.v === 'rental') { B.social = 'none'; B.ads = false; } else if (was === 'rental') { B.social = 'suite'; B.ads = true; } }, 'b-social': e => B.social = e.v, 'b-post': e => B.post = e.v, 'b-noads': () => B.ads = false, 'b-rooms': e => { B.rooms = Math.min(8, Math.max(1, B.rooms + +e.v)); }, 'b-tier': e => { B.ads = true; B.tier = +e.v; },
   'b-sale': e => { B.sale = e.v; if (e.v !== 'Auction') B.addons.delete('auction'); }, 'b-access': e => B.access = e.v,
   'b-addon': e => B.addons.has(e.v) ? B.addons.delete(e.v) : B.addons.add(e.v),
@@ -2636,7 +2706,7 @@ const A = {
   'add-ads': e => { const l = byId(e.id); l.spec.ads = true; addItem(l, 'ads', 'ads', CFG.tiers[0].name + ' campaign', { k: 1 }); toast('Campaign added. The ads come to you to approve first.'); },
   'add-addon': e => { const l = byId(e.id), a = CFG.addons.find(x => x.id === e.v); l.spec.addons.push(a.id); addItem(l, 'addon', a.id, a.name); toast(`${a.name} added. Kyle will confirm the price and timing.`); },
   'copy-iguide': e => { const l = byId(e.id), ig = l.items.find(x => x.key === 'iguide'), link = l.notion && ig && ig.files ? ig.files : `https://youriguide.com/${l.id}`; (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(() => toast('iGUIDE link copied.'), () => toast('iGUIDE link: ' + link)); },
-  report: e => { const l = byId(e.id), link = 'portal.carboncommon.com.au/r/' + l.id; l.sent = true; (navigator.clipboard ? navigator.clipboard.writeText('https://' + link) : Promise.reject()).then(() => toast('Vendor link copied.'), () => toast('Vendor link: ' + link)); },
+  report: () => toast('Reports download as PDFs once the campaign is live.'),
   'rs-open': e => { const l = byId(e.id); const d = Math.max(0, DAYS.findIndex(x => +x === +l.shoot.d)); UI.rs = { id: e.id, day: d, time: Math.max(0, CFG.times.indexOf(l.shoot.t)) }; },
   'rs-day': e => { UI.rs.day = +e.i; if (taken(UI.rs.day, UI.rs.time)) UI.rs.time = CFG.times.findIndex((_, j) => !taken(UI.rs.day, j)); }, 'rs-time': e => UI.rs.time = +e.i, 'rs-mon': e => { const d = DAYS[UI.rs.day]; UI.cm_rs = (UI.cm_rs ?? d.getFullYear() * 12 + d.getMonth()) + +e.i; UI.calDir = +e.i; }, 'rs-close': () => UI.rs = null,
   'rs-save': () => { const l = byId(UI.rs.id);
@@ -2930,12 +3000,19 @@ render();
     if (!tip) { tip = document.createElement('div'); tip.className = 'ctip'; tip.setAttribute('role', 'tooltip'); document.body.appendChild(tip); }
     const [t, ...rest] = r.dataset.tip.split('|');
     tip.innerHTML = `<b>${esc(t)}</b>${rest.map(x => `<span>${esc(x)}</span>`).join('')}`;
-    const bar = r.classList.contains('hit') ? r.previousElementSibling : r;
-    if (on) on.classList.remove('on'); on = bar; bar.classList.add('on');
-    const b = bar.getBoundingClientRect(); tip.style.left = Math.min(Math.max(b.left + b.width / 2, 90), innerWidth - 90) + 'px'; tip.style.top = b.top + 'px';
+    if (on) { on.classList.remove('on'); on = null; }
+    let b;
+    if (r.dataset.cx) {   // line chart: move the crosshair and dot, the tip sits above the point
+      const svg = r.ownerSVGElement, cx = r.dataset.cx, cy = r.dataset.cy, xl = svg.querySelector('.lc-x'), dt = svg.querySelector('.lc-d');
+      xl.setAttribute('x1', cx); xl.setAttribute('x2', cx); dt.setAttribute('cx', cx); dt.setAttribute('cy', cy); svg.classList.add('hov');
+      b = dt.getBoundingClientRect();
+    } else {
+      const bar = r.classList.contains('hit') ? r.previousElementSibling : r; on = bar; bar.classList.add('on'); b = bar.getBoundingClientRect();
+    }
+    tip.style.left = Math.min(Math.max(b.left + b.width / 2, 90), innerWidth - 90) + 'px'; tip.style.top = b.top + 'px';
     tip.classList.add('show');
   };
-  const hide = () => { if (tip) tip.classList.remove('show'); if (on) { on.classList.remove('on'); on = null; } };
+  const hide = () => { if (tip) tip.classList.remove('show'); if (on) { on.classList.remove('on'); on = null; } document.querySelectorAll('.chart.hov').forEach(c => c.classList.remove('hov')); };
   document.addEventListener('pointerover', e => { const r = e.target.closest && e.target.closest('.chart rect[data-tip]'); r ? show(r) : (e.target.closest && e.target.closest('.chart')) ? 0 : hide(); });
   document.addEventListener('pointerleave', hide);
   document.addEventListener('focusin', e => { const r = e.target.closest && e.target.closest('.chart rect[data-tip]'); r ? show(r) : hide(); });
