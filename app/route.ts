@@ -4,6 +4,7 @@ import { getMe } from '@/lib/session';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { clientPrices } from '@/lib/prices';
 import { notionReady, listJobs, type Job } from '@/lib/notion';
+import { metaReady, campaignIdOf, campaignStats } from '@/lib/meta';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,6 +35,13 @@ export async function GET(request: NextRequest) {
   if (notionReady()) {
     try { jobs = await listJobs(me.agency?.name ?? null, me.role === 'team'); }
     catch (e) { console.error('notion listJobs failed', e); jobsError = true; jobs = []; }
+  }
+  // Live Meta numbers for jobs that have a campaign linked in Notion (cached 15 min; a slow Meta never blocks the page for long).
+  if (jobs && metaReady()) {
+    await Promise.all(jobs.map(async (j) => {
+      const id = campaignIdOf(j.meta);
+      if (id) j.ads = await campaignStats(id);
+    }));
   }
   const safe = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c');
   const html = DASHBOARD_HTML.replace('<head>', `<head>\n<script>window.__ME=${safe(payload)};window.__JOBS=${safe(jobs)};window.__JOBS_ERR=${jobsError};</script>`);

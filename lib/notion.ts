@@ -56,6 +56,7 @@ export type Job = {
   pkg: string; addons: string[]; camp: string; stage: string; rooms: number | null;
   shoot: { start: string; end: string | null } | null; dusk: string | null; auction: string | null;
   adsStart: string | null; access: string; drive: string; lat: number | null; lng: number | null;
+  meta: string; ads?: import('./meta').AdStats | null;
   items: Deliverable[];
 };
 
@@ -68,7 +69,7 @@ function toJob(p: Page): Job {
     pkg: sel(P['Package']), addons: multi(P['Add-ons']), camp: sel(P['Ad campaign']), stage: sel(P['Stage']) || 'Booked',
     rooms: num(P['Staging rooms']), shoot: date(P['Shoot']), dusk: date(P['Dusk visit'])?.start || null,
     auction: date(P['Auction date'])?.start || null, adsStart: date(P['Ads start'])?.start || null,
-    access: text(P['Access notes']), drive: P['Drive folder']?.url || '', lat: num(P['Lat']), lng: num(P['Lng']), items: [],
+    access: text(P['Access notes']), drive: P['Drive folder']?.url || '', meta: P['Meta campaign']?.url || text(P['Meta campaign']), lat: num(P['Lat']), lng: num(P['Lng']), items: [],
   };
 }
 function toDeliverable(p: Page): Deliverable {

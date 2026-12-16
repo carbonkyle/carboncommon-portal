@@ -1812,11 +1812,18 @@ function fromNotion(j, i){
   });
   // Once the job has deliverables in Notion, show exactly those (an item missing there isn't being made).
   if (j.items.length) l.items = l.items.filter(x => x.nid);
-  const ad = l.items.find(x => x.key === 'ads');
+  const ad = l.items.find(x => x.key === 'ads'), M = j.ads;   // M: live numbers from Meta when a campaign is linked in Notion
+  if (ad && M && M.impr > 0 && ad.at < 2) ad.at = 2;          // the ads are running, so they were approved
   if (ad && ad.at >= 2) {
-    const days = CFG.tiers[l.spec.tier].days, start = j.adsStart ? dayOf(j.adsStart) : null;
-    const day = start ? Math.max(0, Math.min(days, Math.round((TODAY - start) / 864e5))) : 0;
-    Object.assign(ad, { status: l.sold || ad.at === 3 ? 'ended' : 'live', day, days, daily: [], stats: null, pending: true });
+    const days = CFG.tiers[l.spec.tier].days, st = j.adsStart || (M && M.start), start = st ? dayOf(st) : null;
+    const day = start ? Math.max(0, Math.min(days, Math.round((TODAY - start) / 864e5) + 1)) : 0;
+    const over = M && M.end && dayOf(M.end) < TODAY;
+    Object.assign(ad, { status: l.sold || ad.at === 3 || over ? 'ended' : 'live', day, days, daily: [], stats: null, pending: true });
+    if (M && M.impr > 0) {
+      const daily = M.daily.map(r => r.impr);
+      Object.assign(ad, { daily, day: Math.max(day, Math.min(days, daily.length)), days: Math.max(days, daily.length), stats: { impr: M.impr, reach: M.reach, clicks: M.clicks, enq: M.enq }, pending: false });
+      if (ad.status === 'ended') ad.day = ad.days;
+    }
   }
   return l;
 }
@@ -2172,7 +2179,8 @@ V.home = () => {
   const D = 28, R = 9, per = Array(D).fill(0);
   ads.forEach(([, a]) => (a.daily || []).forEach((v, i) => { const back = a.day - 1 - i; if (back >= 0 && back < D) per[D - 1 - back] += v; }));
   const mx = Math.max(...per), wkTot = per.slice(-7).reduce((x, y) => x + y, 0), prevTot = per.slice(-14, -7).reduce((x, y) => x + y, 0);
-  const chg = prevTot ? Math.round((wkTot - prevTot) / prevTot * 100) : 0;
+  const fullPrev = per.slice(-14, -7).every(v => v > 0);   // only compare against a full week of ads
+  const chg = prevTot && fullPrev ? Math.round((wkTot - prevTot) / prevTot * 100) : 0;
   const dots = mx ? `<svg class="hdots" viewBox="0 0 ${D * 10} ${R * 10}" preserveAspectRatio="none" role="img" aria-label="Times your ads were shown each day, last four weeks">${per.map((v, c) => { const h = Math.round(v / mx * R); return Array.from({ length: R }, (_, r) => { const on = R - r <= h; return on ? `<circle cx="${c * 10 + 5}" cy="${r * 10 + 5}" r="2.6" class="${c >= D - 7 ? 'n' : 'o'}" style="--c:${c};--r:${R - r}"></circle>` : ''; }).join('') + `<circle cx="${c * 10 + 5}" cy="${R * 10 - 5}" r="1.4" class="z"></circle>`; }).join('')}</svg>
     <div class="hdots-l"><span>Earlier</span><span class="on">This week ${n(wkTot)}</span></div>` : '';
   // coming up: a month calendar with back and forth; a dot under each day for every shoot booked
@@ -2210,7 +2218,7 @@ V.home = () => {
       <section class="card hc tray"><div class="tray-h"><h2>Coming up</h2>${up.length ? `<a href="#listings" data-a="go-filter" data-i="0">See all</a>` : ''}</div><div class="inset">
         ${strip}
         ${upMonth.length ? upMonth.slice(0, 3).map(l => `<a class="hr" href="#listing-${l.id}">${dateBox(l.shoot.d)}<span class="hr-a"><strong>${esc(l.addr)}</strong><span>${DOW[l.shoot.d.getDay()]} ${l.shoot.t} · ${esc(l.sub)}</span></span>${ic('chev', 16, 2)}</a>`).join('') : `<p class="hempty"><span>No shoots booked in ${MONF[cm]}. <a href="#book">Book one</a> and it shows here.</span></p>`}</div></section>
-      <section class="card hc hads tray"><div class="tray-h"><h2>Ads running now</h2>${mx && prevTot ? `<span class="hchg${chg < 0 ? ' dn' : ''}">${chg >= 0 ? '+' : ''}${chg}% on last week</span>` : ''}</div><div class="inset">
+      <section class="card hc hads tray"><div class="tray-h"><h2>Ads running now</h2>${mx && prevTot && fullPrev ? `<span class="hchg${chg < 0 ? ' dn' : ''}">${chg >= 0 ? '+' : ''}${chg}% on last week</span>` : ''}</div><div class="inset">
         <div class="hnums"><p><b data-count>${ads.length}</b><span>Campaigns live</span></p><p><b data-count>${n(sum('reach'))}</b><span>People reached</span></p><p><b data-count>${n(sum('clicks'))}</b><span>Clicks to listings</span></p></div>
         ${dots}
         ${ads.length ? ads.slice(0, 3).map(([l, a]) => `<a class="hbar" href="#listing-${l.id}"><span>${esc(l.addr)}</span><i><em style="width:${Math.min(100, Math.round(a.day / a.days * 100))}%"></em></i><small>Day ${a.day} of ${a.days}</small></a>`).join('') : `<p class="hempty">When a campaign goes live, its numbers show here.</p>`}</div></section>

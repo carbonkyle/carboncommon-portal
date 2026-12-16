@@ -1,6 +1,8 @@
 import { getGoogle, googleGet, googleReady } from '@/lib/google';
 import { saveGoogleSettings, disconnectGoogle } from './actions';
 import SmsTest from './SmsTest';
+import MetaCheck from './MetaCheck';
+import { metaReady } from '@/lib/meta';
 import { smsReady } from '@/lib/sms';
 
 export const dynamic = 'force-dynamic';
@@ -53,6 +55,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       )}
     </section>
     <SmsTest ready={smsReady()} from={process.env.SMS_FROM || ''} />
+    <MetaCheck ready={metaReady()} />
     </>
   );
 }
