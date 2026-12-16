@@ -28,5 +28,5 @@ export async function sendSms(to: string, content: string) {
 const first = (name: string) => (name || '').trim().split(/\s+/)[0] || 'there';
 export const timeOf = (iso: string) => new Date(iso).toLocaleTimeString('en-AU', { timeZone: 'Australia/Sydney', hour: 'numeric', minute: '2-digit' }).replace(' ', '').toLowerCase();
 export function morningText(agent: string, addr: string, startIso: string) {
-  return `Morning ${first(agent)}, Carbon Common here. We're shooting ${addr} today at ${timeOf(startIso)}. Any changes, call Kyle on 0478 107 244.`;
+  return `Morning ${first(agent)}, Carbon Common are shooting ${addr} today at ${timeOf(startIso)}.`;
 }
