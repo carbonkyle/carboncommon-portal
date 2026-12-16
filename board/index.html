@@ -94,10 +94,10 @@ button:focus-visible{outline:2px solid var(--g);outline-offset:2px}
   <div class="cell rev">
     <div class="tag" id="per" style="margin-bottom:14px">THIS MONTH</div>
     <div class="big" id="rev"><span>$</span>—</div>
-    <p id="revtxt">Loading revenue from Xero…</p>
+    <p id="revtxt">Loading bookings from the portal…</p>
   </div>
   <div class="cell gauge">
-    <h3><span>2027 goal</span><small>revenue ex GST</small></h3>
+    <h3><span>2027 goal</span><small>booked revenue ex GST</small></h3>
     <div class="gw">
       <svg viewBox="0 0 420 228">
         <defs><linearGradient id="gg" x1="0" x2="1"><stop offset="0" stop-color="#bff3cd"/><stop offset="1" stop-color="#2bd45f"/></linearGradient></defs>
@@ -113,7 +113,7 @@ button:focus-visible{outline:2px solid var(--g);outline-offset:2px}
   <div class="cell">
     <h3><span>Top agencies by spend</span><small id="toper">This month</small></h3>
     <ul class="top5" id="top5"></ul>
-    <div class="mute" id="topempty" hidden style="margin-top:20px">Nothing invoiced in this period yet.</div>
+    <div class="mute" id="topempty" hidden style="margin-top:20px">Nothing booked in this period yet.</div>
   </div>
 </section>
 
@@ -163,7 +163,7 @@ button:focus-visible{outline:2px solid var(--g);outline-offset:2px}
     <div class="goal"><div class="gt"><span>New agencies</span><span><b id="ga">—</b> <em>/ <span id="gat">—</span></em></span></div><div class="dots" id="gad"></div></div>
     <div class="goal"><div class="gt"><span>Listings</span><span><b id="gl">—</b> <em>/ <span id="glt">—</span></em></span></div><div class="dots" id="gld"></div></div>
     <div class="goal"><div class="gt"><span>Revenue ex GST</span><span><b id="gr">—</b> <em>/ <span id="grt">—</span></em></span></div><div class="dots" id="grd"></div></div>
-    <p id="gnote">Counts agencies whose first invoice is in 2027. Calls start 19 Jan.</p>
+    <p id="gnote">Counts agencies whose first portal booking is in 2027. Calls start 19 Jan.</p>
   </div>
 </section>
 
@@ -220,15 +220,12 @@ button:focus-visible{outline:2px solid var(--g);outline-offset:2px}
 
 <script>
 {
-const ORG = '5645d37a-8679-4a3a-8c5d-cf49bd49e8ad';
 const JOBS_DB = 'collection://43630dcc-d43e-815c-852d-000bd67457ed';
 const DELIV_DB = 'collection://43630dcc-d43e-81c4-98f9-000bcda5a026';
 const SHEET = {ref: {object: 'node', id: 'b7d70c42-4eb4'}, container: {kind: 'project', id: 'R8ycziDZkzbFGz28XVrwYR'}, engine: 'workbook'};
 const GOAL = 1000000, GOAL_YEAR = 2027;
 const REFRESH = 15 * 60 * 1000;
 const PERIODS = ['day', 'week', 'month', 'quarter', 'fy'];
-const CODE = {BM: 'Benchmark Moorebank', NG: 'NG Farah', ST: 'Stone Real Estate', SPM: 'Stone Real Estate', LJHDB: 'LJ Hooker Double Bay', BR: 'Bridge Realty', HILL: 'Hill Co'};
-const CONTACT = {'Benchmark Moorebank': 'Benchmark Moorebank', 'Life Property Group T/A Bridge Realty Group': 'Bridge Realty', 'LJ Hooker Double Bay Group': 'LJ Hooker Double Bay', 'NG Farah': 'NG Farah', 'AYRE Sales Pty Ltd t/as Gilbert + Younan': 'Gilbert + Younan', 'DiJones Eastern Suburbs': 'DiJones Eastern Suburbs'};
 const M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -245,7 +242,7 @@ const fit = () => { const s = Math.min(innerWidth / 1920, innerHeight / 1080); s
 addEventListener('resize', fit); fit();
 $('fs').addEventListener('click', () => { const d = document; (d.fullscreenElement ? d.exitFullscreen() : d.documentElement.requestFullscreen()).catch(() => {}); });
 
-const S = {xero: {}, xeroTotal: null, jobs: null, deliv: null, planM: null, errors: {}, updated: null};
+const S = {jobs: null, deliv: null, planM: null, errors: {}, updated: null};
 let period = 'month', cycleOn = false;
 try { const p = localStorage.getItem('ccb-period'); if (PERIODS.includes(p)) period = p; cycleOn = localStorage.getItem('ccb-cycle') === '1'; } catch (e) {}
 
@@ -259,23 +256,12 @@ const unwrap = (p) => {
 };
 const num = (c) => c == null ? null : typeof c === 'number' ? c : typeof c === 'object' ? (typeof c.number === 'number' ? c.number : num(c.value)) : (isNaN(Number(c)) ? null : Number(c));
 const idOf = (s) => (String(s == null ? '' : s).replace(/-/g, '').match(/[0-9a-f]{32}/i) || [''])[0].toLowerCase();
-const ADDR = /^\s*[A-Za-z]?\d+[A-Za-z]?(?:\s*[\/-]\s*\d+[A-Za-z]?)*\s+[A-Za-z]/;
 
 function buildLines() {
-  const rows = [];
-  for (const k of Object.keys(S.xero)) for (const inv of S.xero[k]) {
-    if (inv.status !== 'AUTHORISED' && inv.status !== 'PAID') continue;
-    (inv.line_items || []).forEach((li) => rows.push({date: inv.invoice_date, contact: (inv.contact && inv.contact.name) || '', item_code: li.item_code || '', description: li.description || '', net: Number(li.line_amount_net_base_currency) || 0}));
-  }
-  const codeAgency = (c) => CODE[String(c || '').split(/[-\s(]/)[0].toUpperCase()] || null;
-  const votes = {};
-  for (const r of rows) { const a = codeAgency(r.item_code); if (a) { votes[r.contact] = votes[r.contact] || {}; votes[r.contact][a] = (votes[r.contact][a] || 0) + 1; } }
-  const contactAgency = (c) => CONTACT[c] || (votes[c] ? Object.entries(votes[c]).sort((a, b) => b[1] - a[1])[0][0] : c);
-  return rows.map((r) => {
-    const seg = String(r.description).split(':').map((s) => s.trim()).find((s) => ADDR.test(s));
-    const property = seg ? seg.split(',')[0].toLowerCase().replace(/\s+/g, ' ').trim() : null;
-    return Object.assign(r, {agency: codeAgency(r.item_code) || contactAgency(r.contact), property, is_listing: !!property && r.net > 0});
-  });
+  // Revenue = listings booked in the portal: each job's invoice total (incl GST) shown ex GST, on its shoot date. Cancelled jobs are left out.
+  return buildJobs().filter((j) => j.stage !== 'Cancelled' && j.date).map((j) => ({
+    date: j.date, agency: j.agency || 'No agency', property: (j.address || j.suburb || j.id).toLowerCase(), is_listing: true, net: (Number(j.total) || 0) / 1.1
+  }));
 }
 function buildJobs() {
   const fD = new Intl.DateTimeFormat('en-CA', {timeZone: 'Australia/Sydney'});
@@ -283,7 +269,7 @@ function buildJobs() {
   return (S.jobs || []).map((j) => {
     const raw = j.shoot_start ? String(j.shoot_start) : ''; const ts = raw ? new Date(raw.replace(' ', 'T')) : null;
     const ok = ts && !isNaN(ts); const timed = Number(j.shoot_is_time) === 1;
-    return {id: idOf(j.id), address: j.address || '', suburb: j.suburb || '', agency: j.agency || '', package: j.package || '', stage: j.stage || 'Booked',
+    return {id: idOf(j.id), total: Number(j.invoice_total) || 0, address: j.address || '', suburb: j.suburb || '', agency: j.agency || '', package: j.package || '', stage: j.stage || 'Booked',
       date: ok ? (timed ? fD.format(ts) : raw.slice(0, 10)) : null, time: ok && timed ? fT.format(ts).replace(' ', '') : '', ts: ok ? ts.toISOString() : ''};
   });
 }
@@ -383,7 +369,7 @@ function drawChart(R, ready) {
 const dots = (id, a, b, pace) => { const n = 40; const on = b ? Math.min(n, Math.round(a / b * n)) : 0; const pc = b && pace != null ? Math.min(n, Math.round(pace / b * n)) : 0; $(id).innerHTML = Array.from({length: n}, (_, i) => `<i class="${i < on ? 'on' : i < pc ? 'pace' : ''}"></i>`).join(''); };
 
 function render() {
-  const ready = S.xeroTotal != null && Object.keys(S.xero).length >= Math.min(S.xeroTotal, 25);
+  const ready = S.jobs != null;
   document.querySelectorAll('nav button').forEach((b) => { const on = b.dataset.p === period; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   $('cycle').setAttribute('aria-pressed', cycleOn);
   const R = compute(); const P = R.P;
@@ -391,7 +377,7 @@ function render() {
   // revenue
   const rc = pct(R.c.rev, R.p.rev);
   $('rev').innerHTML = '<span>$</span>' + (ready ? esc(Math.round(R.c.rev).toLocaleString('en-AU')) : '—');
-  $('revtxt').innerHTML = !ready ? (S.errors.xero ? esc(S.errors.xero) + '. Revenue, agencies and the $1M chart appear once Xero is connected.' : 'Loading revenue from Xero…') : `Revenue ${esc(P.phrase)}, ex GST. ` + (rc == null ? `<span class="chip">first period on record</span>` : `<span class="chip ${rc >= 0 ? 'up' : 'down'}">${rc >= 0 ? '↑' : '↓'} ${Math.abs(rc)}%</span> on the same point ${esc(P.vs)} (${esc(money(R.p.rev))})`);
+  $('revtxt').innerHTML = !ready ? (S.errors.notion ? esc(S.errors.notion) : 'Loading bookings from the portal…') : `Booked revenue ${esc(P.phrase)}, ex GST. ` + (rc == null ? `<span class="chip">first period on record</span>` : `<span class="chip ${rc >= 0 ? 'up' : 'down'}">${rc >= 0 ? '↑' : '↓'} ${Math.abs(rc)}%</span> on the same point ${esc(P.vs)} (${esc(money(R.p.rev))})`);
   // gauge
   const inYear = R.today.startsWith(String(GOAL_YEAR)); const share = Math.min(100, R.ytd / GOAL * 100);
   $('garc').setAttribute('stroke-dasharray', (ready ? share : 0).toFixed(2) + ' 100'); $('garc').style.opacity = ready && share > 0 ? 1 : 0;
@@ -408,7 +394,7 @@ function render() {
   $('top5').innerHTML = ready ? R.top.map((t) => `<li><span class="av">${esc(ini(t.agency))}</span><span class="n">${esc(t.agency)}<small>${t.listings} listing${t.listings === 1 ? '' : 's'}</small></span><span class="s">${t.share}%</span><span class="a">${esc(money(t.revenue))}</span><span class="arw ${t.move == null ? 'n' : t.move > 0 ? 'u' : t.move < 0 ? 'd' : 'n'}">${t.move == null ? '●' : t.move > 0 ? '▲' : t.move < 0 ? '▼' : '–'}</span></li>`).join('') : '';
   $('topempty').hidden = !(ready && R.top.length === 0);
   // routes
-  const routes = [['Listings', R.c.listings, R.p.listings, 'invoiced'], ['Active agencies', R.c.ags, R.p.ags, 'billed'], ['New agencies', R.fresh[0], R.fresh[1], 'first invoice']];
+  const routes = [['Listings', R.c.listings, R.p.listings, 'booked'], ['Active agencies', R.c.ags, R.p.ags, 'booking'], ['New agencies', R.fresh[0], R.fresh[1], 'first booking']];
   $('routes').innerHTML = routes.map(([name, a, b, note]) => {
     const mx = Math.max(a, b, 1); const posA = a / mx * 100; const d = b > 0 ? pct(a, b) : null;
     const ch = !ready ? '' : name === 'New agencies' ? `<span class="chip ${a > b ? 'up' : a < b ? 'down' : ''}">${a - b >= 0 ? '+' : ''}${a - b} vs ${esc(P.vs)}</span>` : d == null ? '<span class="chip">new</span>' : `<span class="chip ${d >= 0 ? 'up' : 'down'}">${d >= 0 ? '↑' : '↓'} ${Math.abs(d)}%</span>`;
@@ -426,7 +412,7 @@ function render() {
   $('ga').textContent = ready ? pl.ag : '—'; $('gat').textContent = pr ? pl.agT : '—'; dots('gad', pl.ag, pl.agT, paceTo('agencies'));
   $('gl').textContent = ready ? pl.li.toLocaleString('en-AU') : '—'; $('glt').textContent = pr ? pl.liT.toLocaleString('en-AU') : '—'; dots('gld', pl.li, pl.liT, paceTo('listings'));
   $('gr').textContent = ready ? short(pl.rv) : '—'; $('grt').textContent = pr ? short(pl.rvT) : '—'; dots('grd', pl.rv, pl.rvT, paceTo('rev'));
-  $('gnote').innerHTML = pl.pm ? `${esc(pl.pm.label)} target: <b>${Math.round(pl.pm.listings || 0)} listings</b> and <b>${esc(short(pl.pm.rev || 0))}</b>. Pale squares show where the plan says you should be.` : 'Counts agencies whose first invoice is in 2027. Calls start 19 Jan.';
+  $('gnote').innerHTML = pl.pm ? `${esc(pl.pm.label)} target: <b>${Math.round(pl.pm.listings || 0)} listings</b> and <b>${esc(short(pl.pm.rev || 0))}</b>. Pale squares show where the plan says you should be.` : 'Counts agencies whose first portal booking is in 2027. Calls start 19 Jan.';
   // ruler
   $('n14').textContent = S.jobs ? R.up.length : '—';
   const dayAt = (i) => new Date(R.T.getTime() + i * DAY);
@@ -462,14 +448,13 @@ let lastDay = sydToday(); setInterval(() => { const t = sydToday(); if (t !== la
 const ro = new ResizeObserver(() => render()); ro.observe($('tc'));
 applyCycle();
 
-// Live data from the portal (team only). The server keeps Xero and Notion answers for 10 minutes.
+// Live data from the portal (team only). The server keeps Notion answers for 5 minutes.
 const load = async () => {
   try {
     const r = await fetch('/api/board', {cache: 'no-store', credentials: 'same-origin'});
     if (r.status === 401 || r.status === 403) { S.errors = {auth: 'Sign in as Carbon Common team'}; render(); return; }
     const d = await r.json();
     S.errors = d.errors || {};
-    if (d.invoices) { S.xero = {1: d.invoices}; S.xeroTotal = 1; }
     if (d.jobs) S.jobs = d.jobs;
     if (d.deliv) S.deliv = d.deliv;
     if (d.plan) S.planM = d.plan;
