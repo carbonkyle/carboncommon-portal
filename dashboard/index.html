@@ -1811,7 +1811,12 @@ function fromNotion(j, i){
     if (x.key === 'iguide' && d.files) x.at = 2;   // a pasted link means the tour is ready
   });
   // Once the job has deliverables in Notion, show exactly those (an item missing there isn't being made).
-  if (j.items.length) l.items = l.items.filter(x => x.nid);
+  if (j.items.length) l.items = l.items.filter(x => x.nid || (x.key === 'ads' && j.ads));
+  if (j.ads && j.ads.impr > 0 && !l.items.some(x => x.key === 'ads')) {   // a linked Meta campaign shows even without an Ads card or tier set
+    if (!l.spec.ads) { l.spec.ads = true; l.spec.tier = 0; }
+    l.items.push(item('ads', 'ads', CFG.tiers[l.spec.tier].name + ' campaign', { k: [1, 3, 6][l.spec.tier] }));
+  }
+  { const a = l.items.find(x => x.key === 'ads'); if (a && j.ads && j.ads.impr > 0 && !a.nid) a.at = 2; }
   const ad = l.items.find(x => x.key === 'ads'), M = j.ads;   // M: live numbers from Meta when a campaign is linked in Notion
   if (ad && M && M.impr > 0 && ad.at < 2) ad.at = 2;          // the ads are running, so they were approved
   if (ad && ad.at >= 2) {
