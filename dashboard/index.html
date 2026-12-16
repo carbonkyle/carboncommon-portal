@@ -1759,11 +1759,13 @@ function fromNotion(j, i){
   const used = new Set();
   j.items.forEach(d => {
     const k = N_KEY[d.type] || null;
+    if (k === 'dusk') return;   // dusk is edited into the photos and video: no card of its own
     let x = l.items.find(x => !used.has(x) && (x.key === k || (k === 'social' && x.track === 'social')));
     if (!x && k && T[k] && k !== 'social') { x = item('addon', k, d.name || d.type); l.items.push(x); }
     if (!x) return;
     if (d.type === 'Photos & drone') x.name = 'Photos and drone';
-    used.add(x); x.nid = d.id; x.files = d.files; x.at = atFor(x, d.status, l); if (x.key === 'iguide' && d.files) x.at = 2;   // a pasted link means the tour is ready x.changed = d.status === 'Fix needed'; x.feedback = d.feedback;
+    used.add(x); x.nid = d.id; x.files = d.files; x.at = atFor(x, d.status, l); x.changed = d.status === 'Fix needed'; x.feedback = d.feedback;
+    if (x.key === 'iguide' && d.files) x.at = 2;   // a pasted link means the tour is ready
   });
   // Once the job has deliverables in Notion, show exactly those (an item missing there isn't being made).
   if (j.items.length) l.items = l.items.filter(x => x.nid);

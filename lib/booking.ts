@@ -185,7 +185,7 @@ export function cards(spec: Spec, shootIso: string, auctionIso: string | null): 
   if (spec.sx.includes('agentpics')) out.push({ name: 'Agent photos', type: 'Agent photos', due: bd(1), folder: '4 Social suite' });
   if (spec.addons.includes('staging')) out.push({ name: `Virtual staging (${Math.max(1, spec.rooms || 1)} rooms)`, type: 'Virtual staging', due: bd(2), folder: '1 Photos & drone' });
   if (spec.addons.includes('auction')) out.push({ name: 'Auction video', type: 'Auction video', due: auctionIso ? businessDays(auctionIso, 1) : null, folder: '3 Video' });
-  if (spec.ads) { const T = TIER[spec.tier] || TIER[0]; out.push({ name: `${T.name} ads (${T.len})`, type: 'Ads', due: bd(2), folder: '5 Ads' }); }
+  if (spec.ads) { const T = TIER[spec.tier] || TIER[0]; out.push({ name: `${T.name} ads (${T.len})`, type: 'Ads', due: bd(2) }); }   // built and run in Meta, nothing in Drive
   return out;
 }
 
