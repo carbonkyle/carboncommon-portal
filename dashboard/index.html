@@ -1455,6 +1455,14 @@ a.btn[href="#book"] svg{color:#1D1D1F}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--park:#232B1F}}
 
 .eco-l b span{font:inherit;letter-spacing:inherit;text-transform:none;color:inherit}
+
+/* Before the shoot: no photos anywhere, just the shoot date */
+.th.gone{display:none}
+.th.nopic{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;background:var(--tray);box-shadow:inset 0 0 0 1px var(--line)}
+.th.nopic small{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}.th.nopic b{font-size:19px;font-weight:500;margin-top:3px}
+.hero.nopic{background:radial-gradient(800px 400px at 85% 0%,rgba(255,255,255,.08),transparent 60%),linear-gradient(160deg,#2A2A2C,#141415);min-height:260px}
+.hero-np{position:absolute;right:24px;top:22px;font-size:13px;color:rgba(243,241,235,.6)}
+.ph.nopic{background:repeating-linear-gradient(135deg,var(--tray) 0 10px,color-mix(in srgb,var(--text) 4%,var(--tray)) 10px 20px);box-shadow:inset 0 0 0 1px var(--line)}
 </style>
 </head>
 <body>
@@ -1892,7 +1900,7 @@ function bindMap(el){
 
 /* ---------- Views ---------- */
 const V = {};
-const lrow = l => { const p = phase(l); return `<a class="lr" id="row-${l.id}" data-pin="${l.id}" href="#listing-${l.id}"><img class="th" src="/app/img/${cover(l)}-s.jpg" style="view-transition-name:ph-${l.id}" alt="" loading="lazy"><span class="a"><strong>${esc(l.addr)}</strong><span>${esc(l.sub)} · ${esc(nextLine(l))}</span></span><span class="stg" title="${PH[p]}"><span class="bar" role="img" aria-label="Step ${p + 1} of 5, ${PH[p]}">${PH.map((_, i) => `<i class="${i <= p ? 'on' : ''}"></i>`).join('')}</span></span><span>${chip(status(l))}</span>${ic('chev', 16, 2)}</a>`; };
+const lrow = l => { const p = phase(l); return `<a class="lr" id="row-${l.id}" data-pin="${l.id}" href="#listing-${l.id}">${shotDone(l) ? '' : noPic(l)}<img class="th${shotDone(l) ? '' : ' gone'}" src="/app/img/${cover(l)}-s.jpg" style="view-transition-name:ph-${l.id}" alt="" loading="lazy"><span class="a"><strong>${esc(l.addr)}</strong><span>${esc(l.sub)} · ${esc(nextLine(l))}</span></span><span class="stg" title="${PH[p]}"><span class="bar" role="img" aria-label="Step ${p + 1} of 5, ${PH[p]}">${PH.map((_, i) => `<i class="${i <= p ? 'on' : ''}"></i>`).join('')}</span></span><span>${chip(status(l))}</span>${ic('chev', 16, 2)}</a>`; };
 
 V.listings = () => {
   const L = S.listings, F = UI.filter, shown = sorted(F < 0 ? L : L.filter(l => phase(l) === F)), need = L.filter(l => phase(l) === 2).length;
@@ -1952,7 +1960,7 @@ function itemBody(l, x){
   if (['video', 'auction', 'agent'].includes(x.key) && show) return `<div class="grid"><div class="ph wide2 img"><img src="/app/img/${cover(l)}.jpg" alt="" loading="lazy"><span class="play">${glyph('play', 14)}</span></div></div>`;
   if (['dusk', 'drone', 'lifestyle', 'staging'].includes(x.key) && show) { const src = { drone: ['drone', 'harbour'], lifestyle: ['harbour', 'drone'], dusk: ['dusk', 'facade'], staging: ['living', 'lounge'] }[x.key]; return `<div class="grid">${Array.from({ length: 4 }, (_, i) => `<div class="ph img${x.key === 'dusk' ? ' dusk' : ''}"><img src="/app/img/${src[i % 2]}-s.jpg" alt="" loading="lazy"></div>`).join('')}</div>`; }
   if (x.key === 'iguide' && final(x)) return `<div class="link">${ic('link', 16)}<code>youriguide.com/${l.id}_${l.sub.toLowerCase().replace(/ /g, '_')}_nsw</code><button class="btn ink sm" data-a="copy-iguide" data-id="${l.id}">Copy link</button></div><p class="note">Paste it into your realestate.com.au listing as the virtual tour.</p>`;
-  if (x.posts && (x.at >= 1 || !l.shot)) return `<div class="posts">${x.posts.map(p => `<div class="post"><div class="ph img"><img src="${photo(l, x.posts.indexOf(p))}" alt="" loading="lazy">${p.type === 'Reel' ? `<span class="play">${glyph('play', 14)}</span>` : ''}</div><b>${esc(p.n)}</b><small>${p.type} · ${posted(l, x, p) ? 'Posted' : p.d ? (x.key === 'socialAuto' && x.at >= 2 ? 'Goes out ' : 'For ') + sd(p.d) : 'When it sells'}</small></div>`).join('')}</div>`;
+  if (x.posts && (x.at >= 1 || !l.shot)) return `<div class="posts">${x.posts.map(p => `<div class="post">${shotDone(l) ? `<div class="ph img"><img src="${photo(l, x.posts.indexOf(p))}" alt="" loading="lazy">` : '<div class="ph nopic">'}${p.type === 'Reel' ? `<span class="play">${glyph('play', 14)}</span>` : ''}</div><b>${esc(p.n)}</b><small>${p.type} · ${posted(l, x, p) ? 'Posted' : p.d ? (x.key === 'socialAuto' && x.at >= 2 ? 'Goes out ' : 'For ') + sd(p.d) : 'When it sells'}</small></div>`).join('')}</div>`;
   if (x.key === 'ads') {
     let h = '';
     if (x.stats && x.day) h += `<div class="kpis"><div class="kpi"><b>${n(x.stats.impr)}</b><span>Times shown</span></div><div class="kpi"><b>${n(x.stats.reach)}</b><span>People reached</span></div><div class="kpi"><b>${n(x.stats.clicks)}</b><span>Clicks to the listing</span></div>${x.stats.enq ? `<div class="kpi"><b>${n(x.stats.enq)}</b><span>Buyer enquiries</span></div>` : ''}</div>${(() => { const T = CFG.tiers[l.spec.tier || 0], goal = +T.reach.replace(/\D/g, ''), pc = Math.min(100, Math.round(x.stats.impr / goal * 100)); return `<div class="goal"><div class="goal-t"><span>${n(x.stats.impr)} of at least ${T.reach} views</span><span>${pc >= 100 ? 'Target reached' : pc + '%'}</span></div><span class="goal-b"><i style="width:${pc}%"></i></span></div>`; })()}<div><p class="note" style="margin-bottom:8px">Times shown each day, ${x.status === 'ended' ? x.days + ' days' : `day ${x.day} of ${x.days}`}</p>${chart(x)}</div>`;
@@ -2009,10 +2017,10 @@ V.home = () => {
   const line = [need.length ? `${need.length} ${need.length === 1 ? 'listing needs' : 'listings need'} your approval` : 'Nothing needs you right now', thisWeek ? `${thisWeek} ${thisWeek === 1 ? 'shoot' : 'shoots'} this week` : ''].filter(Boolean).join('. ') + '.';
   // the matrix grows with the busiest stage: a few listings get a short grid, lots get a tall one (fills from the bottom up)
   const ecoMax = Math.max(0, ...PH.map((_, k) => by(k).length)), ecoRows = Math.min(6, Math.max(2, Math.ceil(ecoMax / 6) + 1)), ecoCap = ecoRows * 6;
-  const row = (l, right) => `<a class="hr" href="#listing-${l.id}"><img src="/app/img/${cover(l)}-s.jpg" alt="" loading="lazy"><span class="hr-a"><strong>${esc(l.addr)}</strong><span>${esc(l.sub)} · ${esc(nextLine(l))}</span></span>${right}</a>`;
+  const row = (l, right) => `<a class="hr" href="#listing-${l.id}">${shotDone(l) ? `<img src="/app/img/${cover(l)}-s.jpg" alt="" loading="lazy">` : `<span class="hd8"><small>${MON[l.shoot.d.getMonth()]}</small><b>${l.shoot.d.getDate()}</b></span>`}<span class="hr-a"><strong>${esc(l.addr)}</strong><span>${esc(l.sub)} · ${esc(nextLine(l))}</span></span>${right}</a>`;
   const dateBox = d => `<span class="hd8"><small>${MON[d.getMonth()]}</small><b>${d.getDate()}</b></span>`;
   // feature photo: the first listing waiting on them, else the newest live one
-  const feat = need[0] || live[live.length - 1] || L[0];
+  const feat = need[0] || live[live.length - 1] || L.filter(shotDone).pop();
   const featCard = feat ? `<a class="card hfeat" href="#listing-${feat.id}"><img src="/app/img/${cover(feat)}.jpg" alt=""><span class="hf-k glass">${need[0] ? 'Ready for you' : 'Latest delivered'}</span><span class="hf-b glass"><span><strong>${esc(feat.addr)}</strong><small>${esc(feat.sub)} · ${esc(nextLine(feat))}</small></span><span class="hf-go">${ic('chev', 16, 2)}</span></span></a>` : '';
   // ads: impressions per day across every live campaign, last 28 days, as a dot matrix
   const D = 28, R = 9, per = Array(D).fill(0);
@@ -2080,7 +2088,7 @@ V.listing = id => {
   const ok = W.length ? `<section class="card"><div class="ch"><h2>Ready for your OK</h2>${chip(['wait', W.length + ' to approve'])}</div><p>${esc(and(W.map(x => x.name)))}. Look through each one below and ask for a change if anything is off.${W.some(x => x.key === 'ads') ? ' Ads launch within 2 days of your approval.' : ''}</p><div class="acts"><button class="btn go" data-a="approve-all" data-id="${l.id}">Approve all ${W.length}</button></div></section>` : '';
   const canSell = !l.sold && p === 3;
   return `<div><a class="back" href="#listings">${ic('back', 16, 2)}Listings</a></div>
-  <section class="hero"><img src="/app/img/${cover(l)}.jpg" alt="" style="view-transition-name:ph-${l.id}"><div class="hero-in"><div><h1>${addrH(l.addr)}</h1><p class="sub">${esc(l.sub)} · ${l.sale.method}${l.sale.d ? ' ' + fd(l.sale.d) : ''}</p></div><div class="acts">${chip(status(l))}${canSell ? `<button class="btn sm" data-a="ask-sold" data-id="${l.id}">Mark as sold</button>` : ''}</div></div></section>
+  <section class="hero${shotDone(l) ? '' : ' nopic'}">${shotDone(l) ? `<img src="/app/img/${cover(l)}.jpg" alt="" style="view-transition-name:ph-${l.id}">` : `<span class="hero-np">Photos arrive here after the shoot on ${fd(l.shoot.d)}</span>`}<div class="hero-in"><div><h1>${addrH(l.addr)}</h1><p class="sub">${esc(l.sub)} · ${l.sale.method}${l.sale.d ? ' ' + fd(l.sale.d) : ''}</p></div><div class="acts">${chip(status(l))}${canSell ? `<button class="btn sm" data-a="ask-sold" data-id="${l.id}">Mark as sold</button>` : ''}</div></div></section>
   <section class="card" aria-label="Where this listing is up to"><ol class="steps">${PH.map((s, i) => `<li class="${i < p ? 'on' : i === p ? 'now' : ''}"${i === p ? ' aria-current="step"' : ''}><i class="nd">${i < p ? ic('check', 14, 2.6) : ''}</i><b>${s}</b><span>${esc(stepNote(l, i))}</span></li>`).join('')}</ol></section>
   <section class="card plan" aria-label="Campaign plan"><div class="ch"><h2>Campaign plan</h2><span class="note">From the shoot on ${fd(l.shoot.d)}</span></div><div class="tl" data-tl="${l.id}"></div></section>
   ${ok}
@@ -2301,6 +2309,8 @@ function patch(box, list){
 const ROOMS = ['facade', 'kitchen', 'living', 'lounge', 'bedroom', 'bath', 'studio', 'dusk'];
 const COVERS = ['facade', 'dusk', 'kitchen', 'living', 'lounge', 'bedroom', 'studio'];
 const hsh = s => [...String(s)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+const shotDone = l => phase(l) > 0;   // no photos exist before the shoot, so never show any
+const noPic = l => `<span class="th nopic" aria-hidden="true"><small>${MON[l.shoot.d.getMonth()]}</small><b>${l.shoot.d.getDate()}</b></span>`;
 const cover = l => COVERS[(l.seed ? l.seed / 7 - 1 : hsh(l.id)) % COVERS.length];
 
 const photo = (l, i, small = true) => `/app/img/${ROOMS[((l.seed ? l.seed / 7 - 1 : hsh(l.id)) * 3 + i) % ROOMS.length]}${small ? '-s' : ''}.jpg`;
