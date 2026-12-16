@@ -25,7 +25,7 @@ export default function MetaCheck({ ready }: { ready: boolean }) {
           <button className="btn go" disabled={busy} style={{ alignSelf: 'flex-start' }}>{busy ? 'Checking…' : 'Check connection'}</button>
           {out?.error && <p className="err">{out.error}</p>}
           {out?.accounts && <p className="ok">Connected. Ad accounts: {out.accounts.length ? out.accounts.map((a) => a.name).join(', ') : 'none yet'}.{out.pages?.length ? ` Pages: ${out.pages.join(', ')}.` : ''}</p>}
-          {out?.campaign && <p>{out.campaign.name} ({out.campaign.status.toLowerCase()}): {n(out.campaign.impr)} views, {n(out.campaign.reach)} people, {n(out.campaign.clicks)} clicks{out.campaign.enq ? `, ${n(out.campaign.enq)} enquiries` : ''}.</p>}
+          {out?.campaign && out.campaign.impr > 0 && <p>{out.campaign.name} ({out.campaign.status.toLowerCase()}): {n(out.campaign.impr)} views, {n(out.campaign.reach)} people, {n(out.campaign.clicks)} clicks{out.campaign.enq ? `, ${n(out.campaign.enq)} enquiries` : ''}.</p>}
           {out?.campaignError && <p className="err">{out.campaignError}</p>}
         </form>
       )}

@@ -1645,7 +1645,7 @@ const SAMPLE_ZONE = AGENCY.zone;
 const zoneIx = sub => AGENCY.zone;   // the client's zone, not the listing's suburb
 const zoneNote = sub => 'Sample prices shown at our lowest tier.';
 const pr = (x, z = SAMPLE_ZONE) => Array.isArray(x) ? x[z] : x;
-const $$ = x => x == null ? 'Quoted' : x === 0 ? 'Included' : '$' + n(x);
+const $$ = x => x == null ? 'Quoted' : x === 0 ? 'Included' : x < 0 ? '−$' + n(-x) : '$' + n(x);
 const TODAY = (() => { const d = new Date(); d.setHours(0,0,0,0); return d; })();
 function wd(k, from){ const d = new Date(from || TODAY); const s = k > 0 ? 1 : -1; let c = Math.abs(k); while (c) { d.setDate(d.getDate() + s); if (d.getDay() % 6) c--; } return d; }
 const fd = d => `${DOW[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]}`;
@@ -1795,7 +1795,7 @@ function fromNotion(j, i){
     spec: { media: N_PKG[j.pkg] || 'pm', social: j.addons.includes('Social suite') ? 'suite' : 'none', post: 'drive', sx, ads: !!j.camp, tier: N_TIER[j.camp] ?? 0,
       addons: j.addons.map(a => N_ADDON[a]).filter(Boolean), rooms: j.rooms || 0 },
     shoot: { d: s0 ? dayOf(j.shoot.start) : TODAY, t: s0 && j.shoot.start.length > 10 ? hm(s0) : '9:00am' },
-    access: j.access || '', photos: 0, sent: true, drive: j.drive || '' };
+    access: j.access || '', photos: 0, sent: true, drive: j.drive || '', invoice: j.invoice ?? null };
   l.sale = j.auction ? { method: 'Auction', d: dayOf(j.auction) } : { method: 'Private treaty' };
   // Start from what the package says, then put each item where Notion has it.
   l.items = buildItems(l);
@@ -2241,7 +2241,9 @@ V.listing = id => {
     else if (canChange(l.shoot)) shoot += `<div class="acts"><button class="btn sm" data-a="rs-open" data-id="${l.id}">Change time</button>${UI.cancel === l.id ? `<button class="btn ink sm" data-a="cancel-yes" data-id="${l.id}">Yes, cancel</button><button class="btn sm" data-a="cancel-no">Keep it</button>` : `<button class="btn sm" data-a="cancel-now" data-id="${l.id}">Cancel shoot</button>`}</div><p class="note">Change or cancel here until 24 hours before. You get a text on shoot day.</p>`;
     else shoot += `<p class="note">Inside 24 hours. Call Kyle on 0478 107 244 to change it.</p>`;
   }
-  const lines = priceLines(l.spec, zoneIx(l.sub)), tot = lines.reduce((s, x) => s + (x[2] || 0), 0);
+  const lines = priceLines(l.spec, zoneIx(l.sub));
+  let tot = lines.reduce((s, x) => s + (x[2] || 0), 0);
+  if (l.invoice != null && l.invoice !== tot) { lines.push(['Agreed with Carbon Common', 'Adjustment', l.invoice - tot]); tot = l.invoice; }   // Notion's Invoice total is what gets invoiced
   const booked = `<section class="card"><div class="ch"><h2>What's booked</h2></div><ul class="sum">${lines.map(x => `<li><span>${esc(x[1])}<small class="note" style="display:block">${x[0]}</small></span><span class="num">${$$(x[2])}</span></li>`).join('')}<li class="tot"><span>Total incl. GST</span><span class="num">$${n(tot)}</span></li></ul></section>`;
   const rep = a && a.stats && a.day ? `<section class="card"><div class="ch"><h2>${l.sold ? 'Final vendor report' : 'Vendor report'}</h2>${chip([l.sent ? 'done' : 'wait', l.sent ? 'Sent' : 'Ready to send'])}</div><p>Your home was shown ${n(a.stats.impr)} times to ${n(a.stats.reach)} people across Sydney. ${n(a.stats.clicks)} clicked through to the listing.${a.stats.enq ? ` ${n(a.stats.enq)} buyers sent an enquiry through the ad form.` : ''}</p><div><button class="btn ink" data-a="report" data-id="${l.id}">Copy vendor link</button></div><p class="note">${l.sold ? 'Covers the whole campaign.' : 'Updated every week the ads run.'}</p></section>` : '';
   const ok = W.length ? `<section class="card"><div class="ch"><h2>Ready for your OK</h2>${chip(['wait', W.length + ' to approve'])}</div><p>${esc(and(W.map(x => x.name)))}. Look through each one below and ask for a change if anything is off.${W.some(x => x.key === 'ads') ? ' Ads launch within 2 days of your approval.' : ''}</p><div class="acts"><button class="btn go" data-a="approve-all" data-id="${l.id}">Approve all ${W.length}</button></div></section>` : '';

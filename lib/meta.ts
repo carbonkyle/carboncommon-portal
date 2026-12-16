@@ -44,14 +44,15 @@ const leadsOf = (actions?: { action_type: string; value: string }[]) => {
 };
 const ymd = (s?: string) => (s ? s.slice(0, 10) : null);
 
-const cache = new Map<string, { at: number; v: AdStats | null }>();
-const TTL = 15 * 60 * 1000;
+const cache = new Map<string, { at: number; v: AdStats | null; err?: string }>();
+const TTL = 15 * 60 * 1000, FAIL_TTL = 60 * 1000;   // a failed lookup is retried after a minute
+export const lastError = (id: string) => cache.get(id)?.err || '';
 
 /** One campaign's totals and impressions per day. Cached for 15 minutes; null if Meta can't be reached. */
 export async function campaignStats(id: string): Promise<AdStats | null> {
   const hit = cache.get(id);
-  if (hit && Date.now() - hit.at < TTL) return hit.v;
-  let v: AdStats | null = null;
+  if (hit && Date.now() - hit.at < (hit.v ? TTL : FAIL_TTL)) return hit.v;
+  let v: AdStats | null = null, err = '';
   try {
     const [c, tot, days] = await Promise.all([
       get(id, { fields: 'name,effective_status,start_time,stop_time' }),
@@ -66,9 +67,10 @@ export async function campaignStats(id: string): Promise<AdStats | null> {
       daily: (days.data || []).map((r: { date_start: string; impressions: string }) => ({ d: r.date_start, impr: +r.impressions || 0 })),
     };
   } catch (e) {
-    console.error('meta campaignStats failed', id, e instanceof Error ? e.message : e);
+    err = e instanceof Error ? e.message : String(e);
+    console.error('meta campaignStats failed', id, err);
   }
-  cache.set(id, { at: Date.now(), v });
+  cache.set(id, { at: Date.now(), v, err });
   return v;
 }
 
