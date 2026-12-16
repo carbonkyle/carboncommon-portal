@@ -2,15 +2,27 @@
 import { useState } from 'react';
 import { supabaseBrowser } from '@/lib/supabase/client';
 
+// Email + password by default. The emailed link is there for first time in, or a forgotten password.
 export default function SignInForm({ initialError }: { initialError?: string }) {
+  const [mode, setMode] = useState<'password' | 'link'>('password');
   const [email, setEmail] = useState('');
-  const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle');
+  const [password, setPassword] = useState('');
+  const [state, setState] = useState<'idle' | 'busy' | 'sent'>('idle');
   const [error, setError] = useState(initialError || '');
 
-  async function send(e: React.FormEvent) {
+  async function signIn(e: React.FormEvent) {
     e.preventDefault();
     if (!email.includes('@')) { setError('Enter your work email.'); return; }
-    setState('sending'); setError('');
+    if (!password) { setError('Enter your password.'); return; }
+    setState('busy'); setError('');
+    const { error } = await supabaseBrowser().auth.signInWithPassword({ email: email.trim(), password });
+    if (error) { setState('idle'); setError("That email and password don't match. No password yet? Use the emailed link below."); return; }
+    location.href = '/';
+  }
+  async function sendLink(e: React.FormEvent) {
+    e.preventDefault();
+    if (!email.includes('@')) { setError('Enter your work email.'); return; }
+    setState('busy'); setError('');
     const { error } = await supabaseBrowser().auth.signInWithOtp({
       email: email.trim(),
       options: { shouldCreateUser: false, emailRedirectTo: `${location.origin}/auth/callback` },   // invite-only
@@ -23,13 +35,22 @@ export default function SignInForm({ initialError }: { initialError?: string }) 
     setState('sent');
   }
 
-  if (state === 'sent') return <p className="ok">Check {email} for your sign-in link. It works once, on this device.</p>;
-  return (
-    <form onSubmit={send} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+  if (state === 'sent') return <p className="ok">Check {email} for your sign-in link. Once you&apos;re in, set a password and you won&apos;t need the email again.</p>;
+  const swap = (m: 'password' | 'link') => () => { setMode(m); setError(''); };
+  return mode === 'password' ? (
+    <form onSubmit={signIn} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <label className="f">Work email<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@agency.com.au" autoComplete="username" required /></label>
+      <label className="f">Password<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required /></label>
+      {error && <p className="err">{error}</p>}
+      <button className="btn go wide" disabled={state === 'busy'}>{state === 'busy' ? 'Signing in…' : 'Sign in'}</button>
+      <p className="note">First time, or forgot your password? <button type="button" className="linkish" onClick={swap('link')}>Email me a sign-in link</button></p>
+    </form>
+  ) : (
+    <form onSubmit={sendLink} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       <label className="f">Work email<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@agency.com.au" autoComplete="email" required /></label>
       {error && <p className="err">{error}</p>}
-      <button className="btn go wide" disabled={state === 'sending'}>{state === 'sending' ? 'Sending…' : 'Email me a sign-in link'}</button>
-      <p className="note">No password. We email you a link that signs you in on this device.</p>
+      <button className="btn go wide" disabled={state === 'busy'}>{state === 'busy' ? 'Sending…' : 'Email me a sign-in link'}</button>
+      <p className="note">We email you a link that signs you in. <button type="button" className="linkish" onClick={swap('password')}>Use my password instead</button></p>
     </form>
   );
 }

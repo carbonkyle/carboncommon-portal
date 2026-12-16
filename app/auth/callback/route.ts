@@ -7,8 +7,9 @@ export async function GET(request: NextRequest) {
   const code = searchParams.get('code');
   if (code) {
     const sb = await supabaseServer();
-    const { error } = await sb.auth.exchangeCodeForSession(code);
-    if (!error) return NextResponse.redirect(new URL('/', origin));
+    const { data, error } = await sb.auth.exchangeCodeForSession(code);
+    // First time in (or never set one): offer a password so next time is just email + password
+    if (!error) return NextResponse.redirect(new URL(data.user?.user_metadata?.pw_set ? '/' : '/set-password', origin));
   }
   return NextResponse.redirect(new URL('/signin?error=link', origin));
 }
