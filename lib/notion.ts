@@ -186,3 +186,9 @@ export async function allJobs(): Promise<TeamJob[]> {
     created: (p as unknown as { created_time?: string }).created_time || '',
   }));
 }
+
+/** Every job (cancelled ones too) and every deliverable, read only, for the office growth board. */
+export async function boardData(): Promise<{ jobs: Job[]; deliverables: Deliverable[] }> {
+  const [jobPages, delPages] = await Promise.all([queryAll(JOBS_DB), queryAll(DELIVERABLES_DB)]);
+  return { jobs: jobPages.map(toJob), deliverables: delPages.map(toDeliverable) };
+}

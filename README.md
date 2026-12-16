@@ -39,3 +39,11 @@ The portal uses **Project Tracker (Portal)** under CARBON COMMON, not the old Pr
 - Jobs data source: collection://43630dcc-d43e-815c-852d-000bd67457ed (Stage: Booked, Shot, Editing, With agent, Delivered, Sold, Cancelled. Invoice: blank, Sent, Paid)
 - Deliverables data source: collection://43630dcc-d43e-81c4-98f9-000bcda5a026 (Status: To do, Editing, With agent, Fix needed, Done. Staff only move To do → Editing → With agent; the portal sets Fix needed / Done), related to Jobs
 - Both have a "Portal ID" column the portal sets. Env: NOTION_TOKEN (integration connected to this page only)
+
+## Office growth board (17 Dec)
+`/team/board` is a full-screen board for the office TV or projector, for the Carbon Common team only (the **Growth board** link in the back end). It's drawn at 1920×1080 and scales to any screen. Press the full-screen button or **F**.
+- Shows revenue for the period, ex GST, with its change; 2027 revenue against the $1M goal; the top 5 agencies by spend; listings, active agencies and new agencies against last period; the 2027 running total against the $1M pace line, with 2026 for comparison; the 2027 plan; shoots in the next 14 days; and production, including which addresses are in production.
+- The page is `board/index.html`, embedded into `lib/board-html.ts` at build. Its data comes from `/api/board`, which the server keeps for 10 minutes. The page asks for fresh data every 5 minutes.
+- **Xero**: create a **Custom connection** at developer.xero.com, give it read access to invoices and authorise it for Carbon Common Pty Ltd. Then add `XERO_CLIENT_ID` and `XERO_CLIENT_SECRET` in Vercel. Until then the board shows "Xero not connected", and the Notion parts still work.
+- **Plan numbers** (2027 base case) are in `lib/board-plan.ts`, copied from the projection sheet. Update them there if the projection changes. The $1M goal is also there.
+- **Agency names** come from Xero item codes (BM, NG, ST/SPM, LJHDB, BR, HILL) and a few contact names, set in `board/index.html` (`CODE` and `CONTACT`). Add new agencies' item codes there.
