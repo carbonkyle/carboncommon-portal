@@ -1,5 +1,7 @@
 import { getGoogle, googleGet, googleReady } from '@/lib/google';
 import { saveGoogleSettings, disconnectGoogle } from './actions';
+import SmsTest from './SmsTest';
+import { smsReady } from '@/lib/sms';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,6 +20,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
     : null;
   const msg = q ? MSG[q] : null;
   return (
+    <>
     <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div>
         <h2>Google</h2>
@@ -49,5 +52,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         </>
       )}
     </section>
+    <SmsTest ready={smsReady()} from={process.env.SMS_FROM || ''} />
+    </>
   );
 }

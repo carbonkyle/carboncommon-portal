@@ -1,0 +1,6 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "crons": [
+    { "path": "/api/cron/shoot-texts", "schedule": "0 19,20,21 * * 0-4" }
+  ]
+}

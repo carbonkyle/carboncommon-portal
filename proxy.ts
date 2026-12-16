@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 
-const OPEN = ['/signin', '/auth/'];
+const OPEN = ['/signin', '/auth/', '/api/cron/'];   // cron routes check CRON_SECRET themselves
 
 // Keeps the Supabase session fresh and sends anyone not signed in to /signin.
 export async function proxy(request: NextRequest) {

@@ -156,3 +156,19 @@ export const N = {
   rel: (ids: string[]) => ({ relation: ids.map((id) => ({ id })) }),
 };
 export { toJob as jobFromPage };
+
+/* ---------- Shoot-morning texts ---------- */
+export type ShootToday = { id: string; addr: string; sub: string; agent: string; phone: string; start: string; access: string; texted: string | null };
+export async function jobsShootingOn(isoDate: string): Promise<ShootToday[]> {
+  const next = new Date(isoDate + 'T12:00:00Z'); next.setUTCDate(next.getUTCDate() + 1);
+  const pages = await queryAll(JOBS_DB, { and: [
+    { property: 'Shoot', date: { on_or_after: isoDate } },
+    { property: 'Shoot', date: { before: next.toISOString().slice(0, 10) } },
+    { property: 'Stage', status: { does_not_equal: 'Cancelled' } },
+  ] });
+  return pages.map((p) => {
+    const P = p.properties, title = text(P['Address']);
+    return { id: p.id, addr: title.split(',')[0].trim(), sub: text(P['Suburb']), agent: text(P['Agent']), phone: P['Agent phone']?.phone_number || '',
+      start: P['Shoot']?.date?.start || '', access: text(P['Access notes']), texted: P['Morning text']?.date?.start || null };
+  });
+}
