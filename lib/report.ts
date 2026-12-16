@@ -159,11 +159,15 @@ export async function buildReport(d: ReportData): Promise<Uint8Array> {
     p.drawText(s, { x: M, y: y - 10, size: 9.5, font: reg, color: MUTE });
   }
 
-  // footer
+  // footer: contact line, then the disclaimer in small grey type
+  const DISC = 'Figures are supplied by Meta (Facebook and Instagram) and reported as received. They are Meta\'s estimates, may be revised, and are not a guarantee of buyer interest or sale outcome. This report is general information only. To the extent permitted by law, Carbon Common is not liable for reliance on it. Prepared for the vendor and their agent only.';
+  const ds = 6.5, dl = wrap(reg, DISC, ds, CW), dh = dl.length * 8.6, base = 26;
+  dl.forEach((l, i) => p.drawText(l, { x: M, y: base + dh - 8.6 * (i + 1) + 2, size: ds, font: reg, color: hex('#9A9A93') }));
+  const fy = base + dh + 10;
   const f1 = `Prepared for ${d.agent || d.agency} by Carbon Common`, f2 = 'hello@carboncommon.com.au  ·  0478 107 244  ·  carboncommon.com.au';
-  p.drawLine({ start: { x: M, y: M + 26 }, end: { x: W - M, y: M + 26 }, thickness: 0.6, color: LINE });
-  p.drawText(f1, { x: M, y: M + 10, size: 8.5, font: reg, color: MUTE });
-  p.drawText(f2, { x: W - M - reg.widthOfTextAtSize(f2, 8.5), y: M + 10, size: 8.5, font: reg, color: MUTE });
+  p.drawLine({ start: { x: M, y: fy + 16 }, end: { x: W - M, y: fy + 16 }, thickness: 0.6, color: LINE });
+  p.drawText(f1, { x: M, y: fy, size: 8.5, font: reg, color: MUTE });
+  p.drawText(f2, { x: W - M - reg.widthOfTextAtSize(f2, 8.5), y: fy, size: 8.5, font: reg, color: MUTE });
 
   return pdf.save();
 }
