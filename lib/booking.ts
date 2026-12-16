@@ -179,7 +179,7 @@ export function cards(spec: Spec, shootIso: string, auctionIso: string | null): 
   out.push(spec.media === 'rental' ? { name: 'Photos', type: 'Photos', due: bd(1), folder: '1 Photos' } : { name: 'Photos & drone', type: 'Photos & drone', due: bd(1), folder: '1 Photos & drone' });
   if (spec.media !== 'rental') out.push({ name: 'Floor plan', type: 'Floor plan', due: bd(1), folder: '2 Floor plan' });
   if (spec.media === 'sm' || spec.media === 'premium') out.push({ name: 'Video', type: 'Video', due: bd(spec.media === 'premium' ? 3 : 2), folder: '3 Video' });
-  if (dusk) out.push({ name: 'Dusk', type: 'Dusk', due: bd(1), folder: '1 Photos & drone' });
+  // Dusk has no card: it's shot on the day and edited into the photos and video
   if (spec.media === 'premium' || spec.addons.includes('iguide')) out.push({ name: 'iGUIDE', type: 'iGUIDE', due: bd(1) });
   if (spec.social === 'suite' || spec.media === 'premium') out.push({ name: 'Social suite', type: 'Social suite', due: bd(2), folder: '4 Social suite' });
   if (spec.sx.includes('agentpics')) out.push({ name: 'Agent photos', type: 'Agent photos', due: bd(1), folder: '4 Social suite' });
