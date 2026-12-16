@@ -13,7 +13,7 @@ html,body{margin:0;height:100%;background:var(--out);overflow:hidden}
 body{color:var(--ink);font:17px/1.4 Manrope,system-ui,sans-serif;font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0;padding:26px 30px;display:grid;grid-template-rows:58px 1fr;gap:20px}
-.panel{background:var(--bg);border-radius:34px;box-shadow:0 30px 70px -40px rgba(20,40,25,.35);display:grid;grid-template-rows:268px 100px minmax(0,1fr) 192px;overflow:hidden;position:relative}
+.panel{background:var(--bg);border-radius:34px;box-shadow:0 30px 70px -40px rgba(20,40,25,.35);display:grid;grid-template-rows:300px minmax(0,1fr) 210px;overflow:hidden;position:relative}
 .panel::after{content:"";position:absolute;inset:auto -10% -40% 50%;height:70%;background:radial-gradient(closest-side,rgba(43,212,95,.10),transparent);pointer-events:none}
 .row{display:grid;border-bottom:1px solid var(--line)}
 .row:last-child{border-bottom:0}
@@ -68,19 +68,19 @@ button:focus-visible{outline:2px solid var(--g);outline-offset:2px}
 <style>
 .r1{grid-template-columns:1.05fr 1fr 1.15fr}
 .rev{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
-.rev .big{font-size:104px;font-weight:300;letter-spacing:-.04em;line-height:1;color:#2a2f2b}
+.rev .big{font-size:118px;font-weight:300;letter-spacing:-.04em;line-height:1;color:#2a2f2b}
 .rev .big span{font-size:64px;vertical-align:.62em;margin-right:4px;color:var(--mute)}
 .rev p{margin:18px 0 0;font-size:19px;max-width:440px}
 .gauge{display:flex;flex-direction:column;align-items:center}
 .gauge h3{align-self:stretch}
-.gw{position:relative;width:360px;height:196px;margin-top:2px}
+.gw{position:relative;width:400px;height:218px;margin-top:6px}
 .gw svg{position:absolute;inset:0;overflow:visible}
 .gw .tag{position:absolute;left:18px;top:26px}
 .gc{position:absolute;left:0;right:0;bottom:8px;text-align:center}
-.gc b{font-size:46px;font-weight:500;letter-spacing:-.02em}
+.gc b{font-size:52px;font-weight:500;letter-spacing:-.02em}
 .gc div{color:var(--mute);font-size:16px}
-.top5{list-style:none;margin:8px 0 0;padding:0}
-.top5 li{display:grid;grid-template-columns:44px minmax(0,1fr) 64px 110px 22px;gap:14px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.top5{list-style:none;margin:14px 0 0;padding:0}
+.top5 li{display:grid;grid-template-columns:44px minmax(0,1fr) 64px 110px 22px;gap:14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .top5 li:last-child{border-bottom:0}
 .av{width:40px;height:40px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-weight:700;font-size:14px}
 .top5 li:first-child .av{background:var(--g);color:#fff}
@@ -131,7 +131,7 @@ button:focus-visible{outline:2px solid var(--g);outline-offset:2px}
 .route .track em{position:absolute;top:1px;width:12px;height:12px;border-radius:50%;background:var(--g);box-shadow:0 0 0 4px var(--g2);transform:translateX(-6px);transition:left .8s}
 .route .track svg{position:absolute;right:0;top:0}
 </style>
-<section class="row r2" id="routes"></section>
+
 
 <style>
 .r3{grid-template-columns:1.32fr .78fr 1fr}
@@ -419,16 +419,6 @@ function render() {
   const ini = (n) => n.split(/\s+/).filter((w) => /^[A-Za-z]/.test(w)).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
   $('top5').innerHTML = ready ? R.top.map((t) => `<li><span class="av">${esc(ini(t.agency))}</span><span class="n">${esc(t.agency)}<small>${t.listings} listing${t.listings === 1 ? '' : 's'}</small></span><span class="s">${t.share}%</span><span class="a">${esc(money(t.revenue))}</span><span class="arw ${t.move == null ? 'n' : t.move > 0 ? 'u' : t.move < 0 ? 'd' : 'n'}">${t.move == null ? '●' : t.move > 0 ? '▲' : t.move < 0 ? '▼' : '–'}</span></li>`).join('') : '';
   $('topempty').hidden = !(ready && R.top.length === 0);
-  // routes
-  const routes = [['Listings', R.c.listings, R.p.listings, 'booked'], ['Active agencies', R.c.ags, R.p.ags, 'booking'], ['New agencies', R.fresh[0], R.fresh[1], 'first booking']];
-  $('routes').innerHTML = routes.map(([name, a, b, note]) => {
-    const mx = Math.max(a, b, 1); const posA = a / mx * 100; const d = b > 0 ? pct(a, b) : null;
-    const ch = !ready ? '' : name === 'New agencies' ? `<span class="chip ${a > b ? 'up' : a < b ? 'down' : ''}">${a - b >= 0 ? '+' : ''}${a - b} vs ${esc(P.vs)}</span>` : d == null ? '<span class="chip">new</span>' : `<span class="chip ${d >= 0 ? 'up' : 'down'}">${d >= 0 ? '↑' : '↓'} ${Math.abs(d)}%</span>`;
-    return `<div class="cell route"><div class="top"><span>${esc(name)} <span class="mute" style="font-weight:500;font-size:14px">${esc(note)}</span></span>${ch}</div>
-      <div class="line"><b style="font-size:44px;font-weight:500;color:var(--ink);letter-spacing:-.02em;line-height:1">${ready ? a : '—'}</b>
-      <div class="track"><i style="width:${ready ? posA * .96 : 0}%"></i>${ready ? `<u style="left:${b / mx * 96}%"></u>` : ''}<em style="left:${ready ? posA * .96 : 0}%"></em><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 7h10M8 3l4 4-4 4" stroke="#cfd5cd" stroke-width="2" fill="none"/></svg></div>
-      <span>○ ${ready ? esc(P.vs) + ': ' + b : ''}</span></div></div>`;
-  }).join('');
   // chart
   drawChart(R, ready);
   // plan
@@ -484,7 +474,7 @@ function renderCalls(today) {
   const follow = C.rows.filter((r) => r.followUp && r.followUp <= today && !['Client', 'Not interested'].includes(r.stage)).sort((a, b) => a.followUp.localeCompare(b.followUp));
   const fresh = rows.filter((r) => r.stage === 'Not started').sort((a, b) => a.priority - b.priority);
   const retry = rows.filter((r) => !DONE.includes(r.stage) && r.stage !== 'Not started').sort((a, b) => a.priority - b.priority);
-  const seen = new Set(); const list = [...follow.map((r) => [r, 'f']), ...fresh.map((r) => [r, '']), ...retry.map((r) => [r, 'r'])].filter(([r]) => !seen.has(r.agency + r.list) && seen.add(r.agency + r.list)).slice(0, 5);
+  const seen = new Set(); const list = [...follow.map((r) => [r, 'f']), ...fresh.map((r) => [r, '']), ...retry.map((r) => [r, 'r'])].filter(([r]) => !seen.has(r.agency + r.list) && seen.add(r.agency + r.list)).slice(0, 7);
   $('clist').innerHTML = list.length ? list.map(([r, k], i) => `<li><span class="ix">${i + 1}</span><span class="ag">${k === 'f' ? '<em>Follow up</em>' : k === 'r' ? `<em class="re">${esc(r.stage === 'Left message' ? 'Left msg' : 'Retry')}</em>` : ''}${esc(r.agency)}<small>${esc(r.suburb)}</small></span><span class="ph">${esc(r.phone)}</span></li>`).join('') : '<li><span></span><span class="ag" style="color:var(--mute);font-weight:500">Everyone on this week\'s list has been called.</span><span></span></li>';
   $('cnext').textContent = N ? `Next week: ${N.area} · ${N.calls} calls (${N.list.toLowerCase()})` : '';
 }
