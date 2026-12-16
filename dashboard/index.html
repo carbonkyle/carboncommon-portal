@@ -1537,6 +1537,11 @@ button.ph:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .htop,.hgrid,.home{gap:20px}
 .tray{padding:7px!important}.inset{border-radius:calc(var(--r-lg) - 7px)}
 @media (hover:hover){.tauto,.lcard{transition:box-shadow .4s var(--settle),transform .4s var(--settle)}}
+
+.b-sel{font:inherit;font-size:16px;color:var(--text);background:var(--inset);border:0;border-radius:var(--r-sm);padding:12px 40px 12px 14px;width:100%;min-height:46px;appearance:none;box-shadow:inset 0 0 0 1px var(--line);background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 20px) 50%,calc(100% - 15px) 50%;background-size:5px 5px;background-repeat:no-repeat}
+.b-sel:disabled{opacity:.5}
+
+#b-agency.b-sel{font-size:16px;padding:12px 40px 12px 14px}
 </style>
 </head>
 <body>
@@ -2279,9 +2284,11 @@ function bookCol(){
       <label class="f" for="b-sub">Suburb<input type="text" id="b-sub" data-b="sub" value="${esc(B.sub)}" placeholder="North Bondi" autocomplete="off" list="subs"></label></div><datalist id="subs">${ZL.flat().sort().map(s => `<option value="${esc(s)}"></option>`).join('')}</datalist>
       <div class="picks row3" role="group" aria-label="Sale method">${['Auction', 'Private treaty', 'Expressions of interest'].map(m => pick('b-sale', m, B.sale === m, m)).join('')}</div>
       ${B.sale === 'Auction' ? `<label class="f" for="b-auction">Auction date<input type="text" id="b-auction" data-b="auction" value="${esc(B.auction)}" placeholder="Sat 17 Jan" autocomplete="off"></label>` : ''}
+      ${ME && ME.agencies ? (() => { const ag = ME.agencies.find(a => a.id === B.agencyId), pp = ag ? ag.people || [] : []; return `<div class="two"><label class="f" for="b-agency">Booking for<select id="b-agency" class="b-sel"><option value="">Pick the agency</option>${ME.agencies.map(a => `<option value="${esc(a.id)}"${B.agencyId === a.id ? ' selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>
+        <label class="f" for="b-who">Agent<select id="b-who" class="b-sel" ${ag ? '' : 'disabled'}><option value="">${ag ? (pp.length ? 'Pick the agent' : 'No agents added yet') : 'Pick the agency first'}</option>${pp.map((p, i) => `<option value="${i}"${B.agentEmail === p.email ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}<option value="other"${ag && B.agentEmail === '' && B.agent ? ' selected' : ''}>Someone else (type below)</option></select></label></div>`; })() : ''}
       <div class="two"><label class="f" for="b-agent">Agent name<input type="text" id="b-agent" data-b="agent" value="${esc(B.agent)}" placeholder="Who we contact on shoot day" autocomplete="name"></label>
       <label class="f" for="b-mobile">Agent phone<input type="tel" id="b-mobile" data-b="mobile" value="${esc(B.mobile)}" placeholder="04xx xxx xxx" autocomplete="tel"></label></div>
-      ${ME && ME.agencies ? `<label class="f" for="b-agency">Agency<select id="b-agency" data-b="agencyId"><option value="">Pick the agency</option>${ME.agencies.map(a => `<option value="${esc(a.id)}"${B.agencyId === a.id ? ' selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>` : ''}
+
       ${B.err ? `<p class="err" role="alert">${B.err}</p>` : ''}
     </section>
     <section class="card">${q(2, 'When', 'Pick a time that suits.', 'calendar')}${slotPicker(B.day, B.time, 'b')}${help(`Our free times, Monday to Friday.${B.addons.has('dusk') ? ' Dusk photos are a second visit at sunset that we book with you.' : ''}`)}</section>
@@ -2775,7 +2782,7 @@ async function bookReal(){
   if (taken(B.day, B.time)) { B.err = 'That time is not free. Pick another one.'; render(true); return; }
   B.busy = true; B.err = ''; document.querySelectorAll('#bookf [type=submit], .pv-book').forEach(b => { b.disabled = true; b.dataset.was = b.textContent; b.textContent = 'Booking…'; });
   const body = { addr: B.addr.trim(), sub: B.sub.trim(), agent: B.agent.trim(), mobile: B.mobile.trim(), auction: B.sale === 'Auction' ? B.auction : '', media: B.media, social: B.social, sx: [...B.sx],
-    post: B.post, ads: B.ads, tier: B.tier, addons: [...B.addons], rooms: B.rooms, date: isoD(DAYS[B.day]), time: CFG.times[B.time], access: B.access || '', notes: B.notes || '', agencyId: B.agencyId || '' };
+    post: B.post, ads: B.ads, tier: B.tier, addons: [...B.addons], rooms: B.rooms, date: isoD(DAYS[B.day]), time: CFG.times[B.time], access: B.access || '', notes: B.notes || '', agencyId: B.agencyId || '', agentEmail: B.agentEmail || '' };
   try {
     const r = await fetch('/api/booking', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const j = await r.json().catch(() => ({}));
@@ -2795,6 +2802,12 @@ async function cancelReal(id){
   const r = await fetch('/api/booking', { method: 'DELETE', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
   const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Could not cancel.');
 }
+document.addEventListener('change', e => {   // team booking: pick the agency, then the agent fills name, phone and email
+  if (e.target.id === 'b-agency') { B.agencyId = e.target.value; B.agentEmail = ''; B.agent = ''; B.mobile = ''; B.err = ''; refreshBook(); }
+  else if (e.target.id === 'b-who') { const ag = ME.agencies.find(a => a.id === B.agencyId), v = e.target.value;
+    if (v === 'other' || v === '') { B.agentEmail = ''; B.agent = ''; B.mobile = ''; } else { const p = ag.people[+v]; B.agent = p.name; B.mobile = p.phone; B.agentEmail = p.email; }
+    refreshBook(); }
+});
 addEventListener('DOMContentLoaded', () => { try { const t = sessionStorage.getItem('cc_toast'); if (t) { sessionStorage.removeItem('cc_toast'); setTimeout(() => toast(t), 300); } } catch (e) {} });
 addEventListener('hashchange', () => { UI.rs = UI.cancel = null; UI.ask = null;
   const go = () => render(), [v] = route();

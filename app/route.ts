@@ -13,7 +13,16 @@ export async function GET(request: NextRequest) {
   if (!me) return NextResponse.redirect(new URL('/signin?error=access', request.nextUrl.origin));
   const zone = me.agency?.zone ?? 0;
   // The team books on behalf of an agency, so they get the list of agencies (names only, never zones).
-  const agencies = me.role === 'team' ? ((await supabaseAdmin().from('agencies').select('id, name').order('name')).data || []) : undefined;
+  // The team books on behalf of an agency and its agents, so they get the agencies with their agents (names and contact only, never zones or prices).
+  let agencies: { id: string; name: string; people: { name: string; phone: string; email: string }[] }[] | undefined;
+  if (me.role === 'team') {
+    const db = supabaseAdmin();
+    const [{ data: ag }, { data: pp }] = await Promise.all([
+      db.from('agencies').select('id, name').order('name'),
+      db.from('profiles').select('full_name, phone, email, agency_id').not('agency_id', 'is', null).order('full_name'),
+    ]);
+    agencies = (ag || []).map((a) => ({ id: a.id, name: a.name, people: (pp || []).filter((p) => p.agency_id === a.id).map((p) => ({ name: p.full_name || p.email, phone: p.phone || '', email: p.email })) }));
+  }
   const payload = {
     agencies,
     name: me.name, email: me.email, phone: me.phone, role: me.role,

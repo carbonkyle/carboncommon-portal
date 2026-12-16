@@ -105,7 +105,7 @@ export async function POST(request: NextRequest) {
     // 1. The job in Notion
     const job = await createPage(JOBS_DB, {
       Address: N.title(title), Suburb: N.text(sub), Agency: N.text(agency.name), Agent: N.text(agentName),
-      'Agent phone': N.phone(agentPhone), 'Agent email': N.email(me.role !== 'team' ? me.email : ''),
+      'Agent phone': N.phone(agentPhone), 'Agent email': N.email(me.role !== 'team' ? me.email : String(b.agentEmail || '').trim().slice(0, 120)),
       Package: N.select(PKG_NAME[spec.media]), 'Add-ons': N.multi(addonNames), 'Ad campaign': N.select(spec.ads ? TIER[spec.tier].name : null),
       'Staging rooms': N.num(spec.addons.includes('staging') ? spec.rooms : null),
       Shoot: N.date(at(date, startMin), at(date, endMin)), 'Dusk visit': N.date(duskMin != null ? at(date, duskMin) : null, duskMin != null ? at(date, duskMin + 45) : null),
