@@ -13,7 +13,7 @@ html,body{margin:0;height:100%;background:var(--out);overflow:hidden}
 body{color:var(--ink);font:17px/1.4 Manrope,system-ui,sans-serif;font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0;padding:26px 30px;display:grid;grid-template-rows:58px 1fr;gap:20px}
-.panel{background:var(--bg);border-radius:34px;box-shadow:0 30px 70px -40px rgba(20,40,25,.35);display:grid;grid-template-rows:296px 108px minmax(0,1fr) 210px;overflow:hidden;position:relative}
+.panel{background:var(--bg);border-radius:34px;box-shadow:0 30px 70px -40px rgba(20,40,25,.35);display:grid;grid-template-rows:268px 100px minmax(0,1fr) 192px;overflow:hidden;position:relative}
 .panel::after{content:"";position:absolute;inset:auto -10% -40% 50%;height:70%;background:radial-gradient(closest-side,rgba(43,212,95,.10),transparent);pointer-events:none}
 .row{display:grid;border-bottom:1px solid var(--line)}
 .row:last-child{border-bottom:0}
@@ -68,19 +68,19 @@ button:focus-visible{outline:2px solid var(--g);outline-offset:2px}
 <style>
 .r1{grid-template-columns:1.05fr 1fr 1.15fr}
 .rev{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
-.rev .big{font-size:118px;font-weight:300;letter-spacing:-.04em;line-height:1;color:#2a2f2b}
+.rev .big{font-size:104px;font-weight:300;letter-spacing:-.04em;line-height:1;color:#2a2f2b}
 .rev .big span{font-size:64px;vertical-align:.62em;margin-right:4px;color:var(--mute)}
 .rev p{margin:18px 0 0;font-size:19px;max-width:440px}
 .gauge{display:flex;flex-direction:column;align-items:center}
 .gauge h3{align-self:stretch}
-.gw{position:relative;width:400px;height:218px;margin-top:6px}
+.gw{position:relative;width:360px;height:196px;margin-top:2px}
 .gw svg{position:absolute;inset:0;overflow:visible}
 .gw .tag{position:absolute;left:18px;top:26px}
 .gc{position:absolute;left:0;right:0;bottom:8px;text-align:center}
-.gc b{font-size:52px;font-weight:500;letter-spacing:-.02em}
+.gc b{font-size:46px;font-weight:500;letter-spacing:-.02em}
 .gc div{color:var(--mute);font-size:16px}
-.top5{list-style:none;margin:14px 0 0;padding:0}
-.top5 li{display:grid;grid-template-columns:44px minmax(0,1fr) 64px 110px 22px;gap:14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.top5{list-style:none;margin:8px 0 0;padding:0}
+.top5 li{display:grid;grid-template-columns:44px minmax(0,1fr) 64px 110px 22px;gap:14px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
 .top5 li:last-child{border-bottom:0}
 .av{width:40px;height:40px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-weight:700;font-size:14px}
 .top5 li:first-child .av{background:var(--g);color:#fff}
@@ -134,7 +134,7 @@ button:focus-visible{outline:2px solid var(--g);outline-offset:2px}
 <section class="row r2" id="routes"></section>
 
 <style>
-.r3{grid-template-columns:1.9fr 1fr}
+.r3{grid-template-columns:1.32fr .78fr 1fr}
 .chart{display:flex;flex-direction:column}
 .legend{display:flex;gap:18px;font-size:14px;color:var(--mute)}
 .legend i{display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
@@ -146,7 +146,7 @@ button:focus-visible{outline:2px solid var(--g);outline-offset:2px}
 .goal .gt span{font-weight:600}
 .goal .gt b{font-size:26px;font-weight:500}
 .goal .gt em{font-style:normal;color:var(--mute);font-size:17px}
-.dots{display:grid;grid-template-columns:repeat(40,1fr);gap:4px;margin-top:10px}
+.dots{display:grid;grid-template-columns:repeat(28,1fr);gap:4px;margin-top:10px}
 .dots i{height:12px;border-radius:4px;background:var(--soft)}
 .dots i.on{background:var(--g)}
 .dots i.pace{background:var(--g2)}
@@ -155,7 +155,7 @@ button:focus-visible{outline:2px solid var(--g);outline-offset:2px}
 </style>
 <section class="row r3">
   <div class="cell chart">
-    <h3><span>Revenue toward $1M · 2027</span><span class="legend"><span><i style="background:var(--g)"></i>2027 running total</span><span><i style="background:#cfd5cd"></i>2026 running total</span><span><i style="background:repeating-linear-gradient(90deg,#121513 0 4px,transparent 4px 7px)"></i>Pace to $1M</span></span></h3>
+    <h3><span>Revenue toward $1M · 2027</span><span class="legend"><span><i style="background:var(--g)"></i>2027</span><span><i style="background:#cfd5cd"></i>2026</span><span><i style="background:repeating-linear-gradient(90deg,#121513 0 4px,transparent 4px 7px)"></i>Pace</span></span></h3>
     <div id="tc"></div>
   </div>
   <div class="cell goals">
@@ -163,9 +163,35 @@ button:focus-visible{outline:2px solid var(--g);outline-offset:2px}
     <div class="goal"><div class="gt"><span>New agencies</span><span><b id="ga">—</b> <em>/ <span id="gat">—</span></em></span></div><div class="dots" id="gad"></div></div>
     <div class="goal"><div class="gt"><span>Listings</span><span><b id="gl">—</b> <em>/ <span id="glt">—</span></em></span></div><div class="dots" id="gld"></div></div>
     <div class="goal"><div class="gt"><span>Revenue ex GST</span><span><b id="gr">—</b> <em>/ <span id="grt">—</span></em></span></div><div class="dots" id="grd"></div></div>
-    <p id="gnote">Counts agencies whose first portal booking is in 2027. Calls start 19 Jan.</p>
+    <p id="gnote">New agencies = first portal booking in 2027.</p>
+  </div>
+  <div class="cell calls">
+    <h3><span>Calls this week</span><span class="tag" id="cwk">—</span></h3>
+    <div class="cstat" id="cstat"></div>
+    <div class="cbar"><i id="cbar"></i></div>
+    <div class="clbl">Call next</div>
+    <ol class="clist" id="clist"></ol>
+    <p class="cnext" id="cnext"></p>
   </div>
 </section>
+<style>
+.calls{display:flex;flex-direction:column}
+.cstat{display:flex;gap:18px;margin-top:10px;font-size:14px;color:var(--mute)}
+.cstat b{display:block;font-size:26px;font-weight:500;color:var(--ink);line-height:1.1}
+.cbar{height:6px;border-radius:9px;background:var(--soft);margin-top:10px;overflow:hidden}.cbar i{display:block;height:100%;background:var(--g);border-radius:9px;transition:width .8s}
+.clbl{font-size:13px;color:var(--mute);margin-top:12px;font-weight:600}
+.clist{list-style:none;margin:4px 0 0;padding:0}
+.clist li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
+.clist li:last-child{border-bottom:0}
+.clist .ix{width:22px;height:22px;border-radius:50%;background:var(--soft);font-size:12px;font-weight:700;display:grid;place-items:center}
+.clist li:first-child .ix{background:var(--ink);color:#fff}
+.clist .ag{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.clist .ag small{color:var(--mute);font-weight:500;margin-left:6px}
+.clist .ag em{font-style:normal;font-size:12px;font-weight:600;border-radius:99px;padding:1px 8px;margin-right:6px;background:var(--g2);color:var(--gd)}
+.clist .ag em.re{background:var(--soft);color:var(--mute)}
+.clist .ph{color:var(--mute);font-size:14px;white-space:nowrap}
+.cnext{margin:auto 0 0;font-size:13px;color:var(--mute)}
+</style>
 
 <style>
 .r4{grid-template-columns:1.25fr 1.65fr}
@@ -242,7 +268,7 @@ const fit = () => { const s = Math.min(innerWidth / 1920, innerHeight / 1080); s
 addEventListener('resize', fit); fit();
 $('fs').addEventListener('click', () => { const d = document; (d.fullscreenElement ? d.exitFullscreen() : d.documentElement.requestFullscreen()).catch(() => {}); });
 
-const S = {jobs: null, deliv: null, planM: null, errors: {}, updated: null};
+const S = {calls: null, jobs: null, deliv: null, planM: null, errors: {}, updated: null};
 let period = 'month', cycleOn = false;
 try { const p = localStorage.getItem('ccb-period'); if (PERIODS.includes(p)) period = p; cycleOn = localStorage.getItem('ccb-cycle') === '1'; } catch (e) {}
 
@@ -366,7 +392,7 @@ function drawChart(R, ready) {
   el.innerHTML = `<svg width="${W}" height="${H}" role="img" aria-label="2027 revenue running total against a straight pace line to one million dollars, with 2026 for comparison">${s}</svg>`;
 }
 
-const dots = (id, a, b, pace) => { const n = 40; const on = b ? Math.min(n, Math.round(a / b * n)) : 0; const pc = b && pace != null ? Math.min(n, Math.round(pace / b * n)) : 0; $(id).innerHTML = Array.from({length: n}, (_, i) => `<i class="${i < on ? 'on' : i < pc ? 'pace' : ''}"></i>`).join(''); };
+const dots = (id, a, b, pace) => { const n = 28; const on = b ? Math.min(n, Math.round(a / b * n)) : 0; const pc = b && pace != null ? Math.min(n, Math.round(pace / b * n)) : 0; $(id).innerHTML = Array.from({length: n}, (_, i) => `<i class="${i < on ? 'on' : i < pc ? 'pace' : ''}"></i>`).join(''); };
 
 function render() {
   const ready = S.jobs != null;
@@ -412,7 +438,7 @@ function render() {
   $('ga').textContent = ready ? pl.ag : '—'; $('gat').textContent = pr ? pl.agT : '—'; dots('gad', pl.ag, pl.agT, paceTo('agencies'));
   $('gl').textContent = ready ? pl.li.toLocaleString('en-AU') : '—'; $('glt').textContent = pr ? pl.liT.toLocaleString('en-AU') : '—'; dots('gld', pl.li, pl.liT, paceTo('listings'));
   $('gr').textContent = ready ? short(pl.rv) : '—'; $('grt').textContent = pr ? short(pl.rvT) : '—'; dots('grd', pl.rv, pl.rvT, paceTo('rev'));
-  $('gnote').innerHTML = pl.pm ? `${esc(pl.pm.label)} target: <b>${Math.round(pl.pm.listings || 0)} listings</b> and <b>${esc(short(pl.pm.rev || 0))}</b>. Pale squares show where the plan says you should be.` : 'Counts agencies whose first portal booking is in 2027. Calls start 19 Jan.';
+  $('gnote').innerHTML = pl.pm ? `${esc(pl.pm.label)} target: <b>${Math.round(pl.pm.listings || 0)} listings</b> and <b>${esc(short(pl.pm.rev || 0))}</b>. Pale squares show where the plan says you should be.` : 'New agencies = first portal booking in 2027.';
   // ruler
   $('n14').textContent = S.jobs ? R.up.length : '—';
   const dayAt = (i) => new Date(R.T.getTime() + i * DAY);
@@ -431,12 +457,37 @@ function render() {
   $('plist').innerHTML = shown.map((j) => `<li class="${j.late ? 'late' : ''}"><span class="dt"></span><span class="ad">${esc(j.address)}<small>${esc(j.agency)}</small></span><span class="st ${j.fix ? 'fx' : j.stage === 'With agent' ? 'wa' : ''}">${esc(j.fix ? 'Fix needed' : j.stage)}</span><span class="pg"><u><b style="width:${j.total ? j.done / j.total * 100 : 0}%"></b></u>${j.done}/${j.total}</span></li>`).join('');
   $('pmore').textContent = PJ.length > 4 ? '+ ' + (PJ.length - 4) + ' more in production' : (S.jobs && !PJ.length ? 'Nothing in production right now.' : '');
   const ov = $('ovchip'); ov.textContent = (S.deliv ? R.prod.overdue : '—') + ' overdue'; ov.className = 'chip ' + (S.deliv && R.prod.overdue ? 'down' : 'up');
+  // calls
+  renderCalls(R.today);
   // status
   const errs = Object.values(S.errors); const live = $('live');
   live.classList.toggle('ok', !errs.length && ready); live.classList.toggle('bad', errs.length > 0);
   $('livetxt').textContent = errs.length ? errs.join(' · ') : ready ? 'Live · ' + new Intl.DateTimeFormat('en-AU', {timeZone: 'Australia/Sydney', hour: 'numeric', minute: '2-digit'}).format(S.updated || new Date()) : 'Loading';
 }
 
+function renderCalls(today) {
+  const C = S.calls; if (!C) { $('cwk').textContent = S.errors.calls ? 'NOT CONNECTED' : '—'; $('cstat').innerHTML = ''; $('clist').innerHTML = `<li><span></span><span class="ag" style="color:var(--mute);font-weight:500">${esc(S.errors.calls || 'Loading the call list…')}</span><span></span></li>`; $('cnext').textContent = ''; return; }
+  const maxW = Math.max(1, ...C.weeks.map((w) => w.week));
+  const days = C.firstDay ? Math.floor((new Date(today + 'T00:00:00Z') - new Date(C.firstDay + 'T00:00:00Z')) / DAY) : 0;
+  const before = days < 0; const wk = before ? 1 : ((Math.floor(days / 7)) % maxW) + 1;
+  const W = C.weeks.find((w) => w.week === wk) || {area: '', calls: 0};
+  const N = C.weeks.find((w) => w.week === (wk % maxW) + 1);
+  const DONE = ['Spoke to agent', 'Presentation booked', 'Presentation held', 'Trial shoot', 'Client', 'Not interested'];
+  const PRES = ['Presentation booked', 'Presentation held', 'Trial shoot', 'Client'];
+  const rows = C.rows.filter((r) => r.week === wk);
+  const called = rows.filter((r) => r.stage !== 'Not started').length;
+  const pres = rows.filter((r) => PRES.includes(r.stage)).length, won = rows.filter((r) => r.stage === 'Client').length;
+  const startD = C.firstDay ? new Date(C.firstDay + 'T00:00:00Z') : null;
+  $('cwk').textContent = before && startD ? 'STARTS ' + new Intl.DateTimeFormat('en-AU', {timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short'}).format(startD).toUpperCase() : ('WEEK ' + wk + ' · ' + String(W.area).toUpperCase());
+  $('cstat').innerHTML = `<span><b>${called}<span style="font-size:16px;color:var(--mute)"> / ${rows.length}</span></b>called</span><span><b>${pres}</b>presentations</span><span><b>${won}</b>clients</span>${before ? `<span><b style="font-size:18px;padding-top:6px">${esc(W.area)}</b>first area</span>` : ''}`;
+  $('cbar').style.width = (rows.length ? called / rows.length * 100 : 0) + '%';
+  const follow = C.rows.filter((r) => r.followUp && r.followUp <= today && !['Client', 'Not interested'].includes(r.stage)).sort((a, b) => a.followUp.localeCompare(b.followUp));
+  const fresh = rows.filter((r) => r.stage === 'Not started').sort((a, b) => a.priority - b.priority);
+  const retry = rows.filter((r) => !DONE.includes(r.stage) && r.stage !== 'Not started').sort((a, b) => a.priority - b.priority);
+  const seen = new Set(); const list = [...follow.map((r) => [r, 'f']), ...fresh.map((r) => [r, '']), ...retry.map((r) => [r, 'r'])].filter(([r]) => !seen.has(r.agency + r.list) && seen.add(r.agency + r.list)).slice(0, 5);
+  $('clist').innerHTML = list.length ? list.map(([r, k], i) => `<li><span class="ix">${i + 1}</span><span class="ag">${k === 'f' ? '<em>Follow up</em>' : k === 'r' ? `<em class="re">${esc(r.stage === 'Left message' ? 'Left msg' : 'Retry')}</em>` : ''}${esc(r.agency)}<small>${esc(r.suburb)}</small></span><span class="ph">${esc(r.phone)}</span></li>`).join('') : '<li><span></span><span class="ag" style="color:var(--mute);font-weight:500">Everyone on this week\'s list has been called.</span><span></span></li>';
+  $('cnext').textContent = N ? `Next week: ${N.area} · ${N.calls} calls (${N.list.toLowerCase()})` : '';
+}
 const setPeriod = (p) => { period = p; try { localStorage.setItem('ccb-period', p); } catch (e) {} render(); };
 document.querySelectorAll('nav button').forEach((b) => b.addEventListener('click', () => setPeriod(b.dataset.p)));
 let timer = null;
@@ -458,6 +509,7 @@ const load = async () => {
     if (d.jobs) S.jobs = d.jobs;
     if (d.deliv) S.deliv = d.deliv;
     if (d.plan) S.planM = d.plan;
+    if (d.calls) S.calls = d.calls;
     S.updated = new Date();
   } catch (e) { S.errors = {net: 'Portal unreachable, retrying'}; }
   render();
