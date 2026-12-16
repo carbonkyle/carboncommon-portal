@@ -1560,12 +1560,17 @@ button.ph:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .adc-h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px}.adc-h b{display:block;font-weight:600;font-size:15px}.adc-h small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
 .adseg{display:inline-flex;background:var(--soft);border-radius:999px;padding:3px;gap:2px}.adseg button{all:unset;cursor:pointer;padding:6px 14px;border-radius:999px;font-size:13px;color:var(--mute);transition:background .2s,color .2s}.adseg button.on{background:var(--ink);color:var(--on-ink)}
 .chart.lc .g{stroke:var(--line);stroke-width:1}.chart.lc .yl,.chart.lc .xl{fill:var(--mute);font:400 11px Arial,Helvetica,sans-serif}
-.chart.lc .lc-l{fill:none;stroke:var(--sage-dk,#5F7A4B);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.chart.lc .lc-l{fill:none;stroke:var(--sage-dk,#5F7A4B);stroke-width:1.75;stroke-linecap:round;stroke-linejoin:miter}
 .chart.lc .lc-x{stroke:var(--text);stroke-opacity:.25;stroke-dasharray:3 3;opacity:0;transition:opacity .15s}.chart.lc .lc-d{fill:var(--solid,#fff);stroke:var(--sage-dk,#5F7A4B);stroke-width:2.5;opacity:0;transition:opacity .15s}
 .chart.lc.hov .lc-x,.chart.lc.hov .lc-d{opacity:1}.chart.lc rect.hit{fill:transparent}
 #view.enter .chart.lc .lc-l{stroke-dasharray:2000;stroke-dashoffset:2000;animation:lcdraw 1s cubic-bezier(.22,.75,.25,1) .2s forwards}#view.enter .chart.lc .lc-a{opacity:0;animation:lcfade .6s ease .5s forwards}
 @keyframes lcdraw{to{stroke-dashoffset:0}}@keyframes lcfade{to{opacity:1}}
 @media (prefers-reduced-motion:reduce){#view.enter .chart.lc .lc-l,#view.enter .chart.lc .lc-a{animation:none;stroke-dashoffset:0;opacity:1}}
+#lb .lb-img{transition:filter .25s ease}#lb .lb-img.soft{filter:blur(6px);transform:scale(1.005)}
+/* photos and plans sit in 3:2 frames (the shape they're shot and drawn in), before and after the preview loads */
+.grid > .ph:not(.wide2),.grid > .ph.plan2{aspect-ratio:3/2;height:auto}
+.grid > .ph.img img{object-fit:cover;object-position:center}
+.grid > .ph.plan2.real img{object-fit:contain}
 </style>
 </head>
 <body>
@@ -2088,7 +2093,7 @@ function lineChart(ser, k, word){
   const vals = ser.map(r => r[k]), raw = Math.max(...vals, 1), step = (() => { const e = Math.pow(10, Math.floor(Math.log10(raw / 4))); return [1, 2, 2.5, 5, 10].map(f => f * e).find(s => s * 4 >= raw); })(), top = step * 4;
   const X = i => L + (ser.length === 1 ? iw / 2 : i / (ser.length - 1) * iw), Y = v => Tp + ih - v / top * ih;
   const pts = vals.map((v, i) => [X(i), Y(v)]);
-  const path = pts.map((p, i) => { if (!i) return `M${p[0]},${p[1]}`; const q = pts[i - 1], c = (p[0] - q[0]) / 2.4; return `C${q[0] + c},${q[1]} ${p[0] - c},${p[1]} ${p[0]},${p[1]}`; }).join('');
+  const path = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join('');   // straight lines day to day
   const area = `${path}L${pts[pts.length - 1][0]},${Tp + ih}L${pts[0][0]},${Tp + ih}Z`;
   const short = v => v >= 1e6 ? +(v / 1e6).toFixed(1) + 'M' : v >= 1e4 ? Math.round(v / 1e3) + 'K' : v >= 1e3 ? +(v / 1e3).toFixed(1) + 'K' : String(v);
   const grid = [0, 1, 2, 3, 4].map(g => { const y = Y(g * step); return `<line class="g" x1="${L}" x2="${W - R}" y1="${y}" y2="${y}"/><text class="yl" x="${L - 8}" y="${y + 4}" text-anchor="end">${short(g * step)}</text>`; }).join('');
@@ -2127,15 +2132,21 @@ const LB = { l: null, x: null, list: [], i: 0 };
 try { UI.notes = JSON.parse(localStorage.getItem('cc-notes') || '{}'); } catch (e) { UI.notes = {}; }   // unsent notes survive a reload on this device
 const saveNotes = () => { try { localStorage.setItem('cc-notes', JSON.stringify(UI.notes)); } catch (e) {} };
 const notesOf = x => UI.notes[x.nid] || (UI.notes[x.nid] = []);
-function lbOpen(l, x, list, i){ Object.assign(LB, { l, x, list, i }); lbDraw(); document.documentElement.classList.add('lb-on'); }
+function lbOpen(l, x, list, i, plan){ Object.assign(LB, { l, x, list, i, plan: !!plan }); lbDraw(); document.documentElement.classList.add('lb-on'); }
 function lbClose(){ const el = document.getElementById('lb'); if (el) el.remove(); document.documentElement.classList.remove('lb-on'); render(true); }
+// Lightbox images: the grid's small preview shows straight away (already cached), then a 1600px version from the low-res file swaps in.
+const lbSmall = f => fileUrl(LB.l, f.lo || f.id, LB.plan ? 'm' : 's');
+const lbBig = f => fileUrl(LB.l, f.lo || f.id, 'm');
 function lbDraw(){
   const { l, x, list, i } = LB, f = list[i], mine = notesOf(x).find(n => n.f === f.id);
   let el = document.getElementById('lb'); if (!el) { el = document.createElement('div'); el.id = 'lb'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); document.body.append(el); }
   el.innerHTML = `<div class="lb-top"><span>${esc(x.name)} · ${i + 1} of ${list.length}</span><span class="lb-n">${esc(f.name)}</span><span class="lb-acts"><a class="lb-b" href="${fileUrl(l, f.hi || f.id, 'dl')}" download aria-label="Download">${ic('download', 18, 2)}</a><button class="lb-b" data-lb="close" aria-label="Close">${ic('x', 18, 2)}</button></span></div>
-    <div class="lb-stage"><button class="lb-nav" data-lb="prev" aria-label="Previous" ${i ? '' : 'disabled'}>${ic('back', 22, 2)}</button><img src="${fileUrl(l, f.hi || f.id, 'l')}" alt="${esc(f.name)}"><button class="lb-nav" data-lb="next" aria-label="Next" ${i < list.length - 1 ? '' : 'disabled'}>${ic('chev', 22, 2)}</button></div>
+    <div class="lb-stage"><button class="lb-nav" data-lb="prev" aria-label="Previous" ${i ? '' : 'disabled'}>${ic('back', 22, 2)}</button><img class="lb-img" src="${lbSmall(f)}" data-big="${lbBig(f)}" alt="${esc(f.name)}"><button class="lb-nav" data-lb="next" aria-label="Next" ${i < list.length - 1 ? '' : 'disabled'}>${ic('chev', 22, 2)}</button></div>
     ${waiting(x) ? `<form class="lb-note" data-lb-form><label for="lb-t">${mine ? 'Your note on this one' : 'Anything to change on this one?'}</label><div><textarea id="lb-t" rows="2" placeholder="e.g. Brighten the kitchen, remove the bin by the door">${mine ? esc(mine.t) : ''}</textarea><button class="btn sm go" type="submit">${mine ? 'Update note' : 'Add note'}</button>${mine ? '<button class="btn sm" type="button" data-lb="del">Remove</button>' : ''}</div><p class="note">${notesOf(x).length ? `${notesOf(x).length} ${notesOf(x).length === 1 ? 'note' : 'notes'} so far. Send them from the page when you're done.` : 'Notes are sent to us together when you press Send changes.'}</p></form>` : ''}`;
-  if (i + 1 < list.length) { const pre = new Image(); pre.src = fileUrl(l, list[i + 1].hi || list[i + 1].id, 'l'); }
+  const img = el.querySelector('.lb-img'), big = img.dataset.big;
+  if (LB.ready && LB.ready.has(big)) img.src = big;
+  else { img.classList.add('soft'); const b = new Image(); b.onload = () => { (LB.ready = LB.ready || new Set()).add(big); if (img.isConnected && img.dataset.big === big) { img.src = big; img.classList.remove('soft'); } }; b.src = big; }
+  [i + 1, i - 1, i + 2].forEach(k => { const g = list[k]; if (!g) return; const u = lbBig(g); if (LB.ready && LB.ready.has(u)) return; const p = new Image(); p.onload = () => (LB.ready = LB.ready || new Set()).add(u); p.src = u; });
 }
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-lb]'); if (!t || !document.getElementById('lb')) return;
@@ -2175,7 +2186,7 @@ function realBody(l, x, show){
   }
   if (x.key === 'plan' || x.key === 'siteplan') {
     if (!M.plan.length) return '<p class="note">The floor plan is not in the Drive folder yet.</p>';
-    return `<div class="grid">${M.plan.slice(0, 4).map(f => `<button type="button" class="ph wide2 plan2 real${notesOf(x).some(n => n.f === f.id) ? ' noted' : ''}" data-a="lb" data-id="${l.id}" data-v="${x.nid}" data-i="${M.plan.indexOf(f)}" data-s="plan"><img src="${fileUrl(l, f.id, 'l')}" alt="${esc(f.name)}" loading="lazy"></button>`).join('')}</div>
+    return `<div class="grid">${M.plan.slice(0, 4).map(f => `<button type="button" class="ph wide2 plan2 real${notesOf(x).some(n => n.f === f.id) ? ' noted' : ''}" data-a="lb" data-id="${l.id}" data-v="${x.nid}" data-i="${M.plan.indexOf(f)}" data-s="plan"><img src="${fileUrl(l, f.id, 'm')}" alt="${esc(f.name)}" loading="lazy"></button>`).join('')}</div>
       <div class="dlrow">${M.plan.map(f => dl(fileUrl(l, f.id, 'dl'), esc(f.name))).join('')}</div>${noteTray(l, x)}`;
   }
   if (!M.video.length) return '<p class="note">The video is not in the Drive folder yet.</p>';
@@ -2720,7 +2731,7 @@ const A = {
   'cancel-now': e => { if (byId(e.id).notion) return A['cancel-yes'](e); const i = S.listings.findIndex(l => l.id === e.id), l = S.listings[i]; S.listings.splice(i, 1); UI.undo = () => { S.listings.splice(i, 0, l); location.hash = 'listing-' + l.id; toast('Shoot restored.'); }; toast('Shoot cancelled.', true, true); location.hash = 'listings'; },
   undo: () => { const u = UI.undo; UI.undo = null; document.getElementById('toast').innerHTML = ''; if (u) u(); },
   'cancel-yes': e => { if (byId(e.id) && byId(e.id).notion) { cancelReal(e.id).then(() => { S.listings = S.listings.filter(l => l.id !== e.id); UI.cancel = null; AV.key = ''; toast('Shoot cancelled. It is off the calendar.'); location.hash = 'listings'; render(true); }).catch(x => toast(x.message)); return; } S.listings = S.listings.filter(l => l.id !== e.id); UI.cancel = null; toast('Shoot cancelled.'); location.hash = 'listings'; },
-  lb: e => { const l = byId(e.id), x = l.items.find(y => y.nid === e.v), list = e.s === 'plan' ? l.media.plan : l.media.photos; lbOpen(l, x, list, +e.i); },
+  lb: e => { const l = byId(e.id), x = l.items.find(y => y.nid === e.v), list = e.s === 'plan' ? l.media.plan : l.media.photos; lbOpen(l, x, list, +e.i, e.s === 'plan'); },
   'send-notes': e => { const l = byId(e.id), x = l.items.find(y => y.nid === e.v), ns = notesOf(x); if (!ns.length) return;
     const text = ns.map(n => `${x.name} ${n.n} (${n.name}): ${n.t}`).join('\n');
     tell('change', x.nid, text); x.changed = true; x.feedback = text; UI.notes[x.nid] = []; saveNotes(); toast(`Sent ${ns.length} ${ns.length === 1 ? 'note' : 'notes'}. We'll fix and send it back.`); },
