@@ -1763,7 +1763,7 @@ function fromNotion(j, i){
     if (!x && k && T[k] && k !== 'social') { x = item('addon', k, d.name || d.type); l.items.push(x); }
     if (!x) return;
     if (d.type === 'Photos & drone') x.name = 'Photos and drone';
-    used.add(x); x.nid = d.id; x.files = d.files; x.at = atFor(x, d.status, l); x.changed = d.status === 'Fix needed'; x.feedback = d.feedback;
+    used.add(x); x.nid = d.id; x.files = d.files; x.at = atFor(x, d.status, l); if (x.key === 'iguide' && d.files) x.at = 2;   // a pasted link means the tour is ready x.changed = d.status === 'Fix needed'; x.feedback = d.feedback;
   });
   // Once the job has deliverables in Notion, show exactly those (an item missing there isn't being made).
   if (j.items.length) l.items = l.items.filter(x => x.nid);
@@ -2026,6 +2026,11 @@ document.addEventListener('keydown', e => {
 });
 const noteTray = (l, x) => { const ns = notesOf(x); return ns.length ? `<div class="ntray"><p><b>${ns.length} ${ns.length === 1 ? 'note' : 'notes'}</b> ${ns.map(n => `<span>${n.n}. ${esc(n.t.length > 40 ? n.t.slice(0, 40) + '…' : n.t)}</span>`).join('')}</p><button class="btn sm go" data-a="send-notes" data-id="${l.id}" data-v="${x.nid}">Send changes</button></div>` : ''; };
 function realBody(l, x, show){
+  if (x.key === 'iguide') {   // the link comes from the iGUIDE card's Files field in Notion
+    if (!x.files) return `<p class="note">${l.shot ? 'Your 3D tour link shows here as soon as iGUIDE has processed the scan.' : 'Scanned on the day of the shoot.'}</p>`;
+    const short = x.files.replace(/^https?:\/\/(www\.)?/, '');
+    return `<div class="link">${ic('link', 16)}<code>${esc(short)}</code><a class="btn sm" href="${esc(x.files)}" target="_blank" rel="noopener">Open</a><button class="btn ink sm" data-a="copy-iguide" data-id="${l.id}">Copy link</button></div><p class="note">Paste it into your realestate.com.au and domain.com.au listings as the virtual tour.</p>`;
+  }
   const M = l.media, dl = (href, label) => `<a class="btn sm dlb" href="${href}" download>${ic('download', 15, 2)}${label}</a>`;
   if (!['photos', 'plan', 'siteplan', 'video', 'auction', 'agent', 'dusk', 'drone'].includes(x.key) || !show) return null;
   if (M === undefined) return '<p class="note">Loading from the Drive folder…</p>';
@@ -2558,7 +2563,7 @@ const A = {
   'add-social': e => { const l = byId(e.id); l.spec.social = e.v; const s0 = wd(2, TODAY); addItem(l, 'social', 'socialAuto', 'Social suite', { posts: BASIC.map((p, i) => ({ type: p[0], n: p[1], d: p[1] === 'Just Sold' ? null : wd(i * 2, s0) })) }); toast('Socials added. They come to you to approve first.'); },
   'add-ads': e => { const l = byId(e.id); l.spec.ads = true; addItem(l, 'ads', 'ads', CFG.tiers[0].name + ' campaign', { k: 1 }); toast('Campaign added. The ads come to you to approve first.'); },
   'add-addon': e => { const l = byId(e.id), a = CFG.addons.find(x => x.id === e.v); l.spec.addons.push(a.id); addItem(l, 'addon', a.id, a.name); toast(`${a.name} added. Kyle will confirm the price and timing.`); },
-  'copy-iguide': e => { const l = byId(e.id), link = `https://youriguide.com/${l.id}`; (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(() => toast('iGUIDE link copied.'), () => toast('iGUIDE link: ' + link)); },
+  'copy-iguide': e => { const l = byId(e.id), ig = l.items.find(x => x.key === 'iguide'), link = l.notion && ig && ig.files ? ig.files : `https://youriguide.com/${l.id}`; (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(() => toast('iGUIDE link copied.'), () => toast('iGUIDE link: ' + link)); },
   report: e => { const l = byId(e.id), link = 'portal.carboncommon.com.au/r/' + l.id; l.sent = true; (navigator.clipboard ? navigator.clipboard.writeText('https://' + link) : Promise.reject()).then(() => toast('Vendor link copied.'), () => toast('Vendor link: ' + link)); },
   'rs-open': e => { const l = byId(e.id); const d = Math.max(0, DAYS.findIndex(x => +x === +l.shoot.d)); UI.rs = { id: e.id, day: d, time: Math.max(0, CFG.times.indexOf(l.shoot.t)) }; },
   'rs-day': e => { UI.rs.day = +e.i; if (taken(UI.rs.day, UI.rs.time)) UI.rs.time = CFG.times.findIndex((_, j) => !taken(UI.rs.day, j)); }, 'rs-time': e => UI.rs.time = +e.i, 'rs-mon': e => { const d = DAYS[UI.rs.day]; UI.cm_rs = (UI.cm_rs ?? d.getFullYear() * 12 + d.getMonth()) + +e.i; UI.calDir = +e.i; }, 'rs-close': () => UI.rs = null,
