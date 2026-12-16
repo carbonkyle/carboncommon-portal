@@ -1499,6 +1499,20 @@ button.ph:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .ntray p{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:14px;margin:0}.ntray span{color:var(--mute)}
 .dusk-inc .ih{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
 @media (max-width:700px){.lb-stage img{max-width:100%}.lb-nav{position:absolute;bottom:50%;}.lb-nav[data-lb=prev]{left:8px}.lb-nav[data-lb=next]{right:8px}}
+
+/* Progress in light sage; delivered in dark sage */
+:root{--sage-lt:#C5D3B6;--sage-dk:#5F7A4B}
+.pipe li.on,.pipe li.now,.pipe li.wait{border-color:var(--sage-lt)}
+.pipe li.wait{border-color:var(--accent)}
+.pipe.done li,.pipe.done li.on{border-color:var(--sage-dk);color:var(--text)}
+.steps li.on::before{background:var(--sage-lt)}.steps li.on .nd{background:var(--sage-lt);border-color:var(--sage-lt);color:#1D1D1F}
+.steps li.now .nd{border-color:var(--sage-lt)}
+.steps.done li.on::before{background:var(--sage-dk)}.steps.done li.on .nd{background:var(--sage-dk);border-color:var(--sage-dk);color:#F3F1EB}
+.tl-r.done{--c:var(--sage-dk);--ci:var(--sage-dk)}
+.tl-r.done .tl-s:not(.ext):not(.hollow):not(.tlab) .tl-t b,.tl-r.done .tl-s:not(.ext):not(.hollow):not(.tlab) .tl-t small{color:#F3F1EB}
+.chip:has(.dot.done){background:var(--sage-dk);color:#F3F1EB}
+.chip .dot.done{box-shadow:inset 0 0 0 1.5px #F3F1EB!important;background:transparent}
+.hero-in .chip:has(.dot.done){background:var(--sage-dk)}
 </style>
 </head>
 <body>
@@ -1980,7 +1994,7 @@ function chart(x){
   <text class="pk" x="${Math.min(Math.max(pk * w + w / 2, 20), W - 20)}" y="14" text-anchor="middle">${n(mxv)}</text>
   <text x="2" y="106">Day 1</text>${d.length < all ? `<text x="${(d.length - .5) * w}" y="106" text-anchor="middle">Today</text>` : ''}<text x="${W - 2}" y="106" text-anchor="end">Day ${all}</text></svg>`;
 }
-const pipe = x => `<ol class="pipe" style="grid-template-columns:repeat(${x.steps.length},minmax(0,1fr))" aria-label="${esc(x.name)} progress">${x.steps.map((s, i) => `<li class="${i < x.at || final(x) ? 'on' : i === x.at ? (waiting(x) ? 'wait' : 'now') : ''}"${i === x.at ? ' aria-current="step"' : ''}>${s}</li>`).join('')}</ol>`;
+const pipe = x => `<ol class="pipe${final(x) ? ' done' : ''}" style="grid-template-columns:repeat(${x.steps.length},minmax(0,1fr))" aria-label="${esc(x.name)} progress">${x.steps.map((s, i) => `<li class="${i < x.at || final(x) ? 'on' : i === x.at ? (waiting(x) ? 'wait' : 'now') : ''}"${i === x.at ? ' aria-current="step"' : ''}>${s}</li>`).join('')}</ol>`;
 const tiles = (k, label, cls = '') => Array.from({ length: k }, (_, i) => `<div class="ph ${cls}">${label(i)}</div>`).join('');
 function itemMeta(l, x){
   return {
@@ -2073,7 +2087,7 @@ function itemBody(l, x){
 function itemRow(l, x){
   const acts = waiting(x) ? `<div class="acts"><button class="btn ink sm" data-a="approve-one" data-id="${l.id}" data-k="${x.key}">Approve</button><button class="btn sm" data-a="change" data-id="${l.id}" data-k="${x.key}">Ask for a change</button></div>`
     : '';
-  return `<div class="it"><div class="ih"><div><strong>${esc(x.name)}</strong><span>${esc(itemMeta(l, x))}${x.changed ? ' · change requested' : ''}</span></div>${chip(itemStatus(l, x))}</div>${final(x) || !l.shot ? '' : pipe(x)}${itemBody(l, x)}${acts}</div>`;
+  return `<div class="it"><div class="ih"><div><strong>${esc(x.name)}</strong><span>${esc(itemMeta(l, x))}${x.changed ? ' · change requested' : ''}</span></div>${chip(itemStatus(l, x))}</div>${!l.shot ? '' : pipe(x)}${itemBody(l, x)}${acts}</div>`;
 }
 function trackCard(l, key, title, icon){
   const X = l.items.filter(x => x.track === key);
@@ -2192,7 +2206,7 @@ V.listing = id => {
   const canSell = !l.sold && p === 3;
   return `<div><a class="back" href="#listings">${ic('back', 16, 2)}Listings</a></div>
   <section class="hero${hasPic(l) ? '' : ' nopic'}">${hasPic(l) ? `<img src="${coverUrl(l)}" alt="">` : `<span class="hero-np">${shotDone(l) ? (l.notion && !l.media ? 'Loading photos…' : 'Photos show here once they are in') : 'Photos arrive here after the shoot on ' + fd(l.shoot.d)}</span>`}<div class="hero-in"><div><h1>${addrH(l.addr)}</h1><p class="sub">${esc(l.sub)} · ${l.sale.method}${l.sale.d ? ' ' + fd(l.sale.d) : ''}</p></div><div class="acts">${chip(status(l))}${canSell ? `<button class="btn sm" data-a="ask-sold" data-id="${l.id}">Mark as sold</button>` : ''}</div></div></section>
-  <section class="card" aria-label="Where this listing is up to"><ol class="steps">${PH.map((s, i) => `<li class="${i < p ? 'on' : i === p ? 'now' : ''}"${i === p ? ' aria-current="step"' : ''}><i class="nd">${i < p ? ic('check', 14, 2.6) : ''}</i><b>${s}</b><span>${esc(stepNote(l, i))}</span></li>`).join('')}</ol></section>
+  <section class="card" aria-label="Where this listing is up to"><ol class="steps${p >= 3 ? ' done' : ''}">${PH.map((s, i) => `<li class="${i < p ? 'on' : i === p ? 'now' : ''}"${i === p ? ' aria-current="step"' : ''}><i class="nd">${i < p ? ic('check', 14, 2.6) : ''}</i><b>${s}</b><span>${esc(stepNote(l, i))}</span></li>`).join('')}</ol></section>
   <section class="card plan" aria-label="Campaign plan"><div class="ch"><h2>Campaign plan</h2><span class="note">From the shoot on ${fd(l.shoot.d)}</span></div><div class="tl" data-tl="${l.id}"></div></section>
   ${ok}
   <div class="cols">
@@ -2479,7 +2493,7 @@ function render(keep){
   view.classList.remove('enter'); if (!keep && !UI.vt) { void view.offsetWidth; view.classList.add('enter'); }   // frequent moves (opening a listing) skip the staggered entrance
   const ls2 = view.querySelector('.lcard .list'); if (ls2 && keep) ls2.scrollTop = ly;
   placeThumb();
-  view.querySelectorAll('[data-tl]').forEach(e => { const l = byId(e.dataset.tl); tlUpdate(e, campaign(l.spec, l.shoot.d, l.sale.d || null, (adsOf(l) || {}).days), dayDiff(l.shoot.d, TODAY)); });
+  view.querySelectorAll('[data-tl]').forEach(e => { const l = byId(e.dataset.tl); tlUpdate(e, campaign(l.spec, l.shoot.d, l.sale.d || null, (adsOf(l) || {}).days), dayDiff(l.shoot.d, TODAY)); e.querySelectorAll('.tl-r').forEach(r => { const k = r.dataset.k, x = l.items.find(i => i.key === k || (k === 'social' && i.track === 'social')); r.classList.toggle('done', k === 'shoot' ? !!l.shot : !!(x && final(x))); }); });
   const pvs = document.getElementById('pvslot'); if (pvs) { pvs.replaceWith(pvEl()); updatePV(); }
   if (v === 'book') { UI.agk = undefined; agAnim(); }
   const slot = document.getElementById('mapslot');
