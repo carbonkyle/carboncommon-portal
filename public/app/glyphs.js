@@ -346,7 +346,7 @@ window.glyph = function (k, size, style) {
 
 /* Line icons: the original portal set, back as the default (Kyle, 9 Dec). The dot glyphs above stay here, unused; set GLYPH_STYLE to 'dot' or 'square' to bring them back. */
 window.LINE24 = {
-  list: 'M4 6h16M4 12h16M4 18h16', home: 'M4 10.5L12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z', chev: 'M9 6l6 6-6 6', back: 'M15 6l-6 6 6 6', up: 'M6 15l6-6 6 6', check: 'M5 12.5l4.5 4.5L19 7.5',
+  list: 'M4 6h16M4 12h16M4 18h16', download: 'M12 4v11M7 10l5 5 5-5M5 20h14', home: 'M4 10.5L12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z', chev: 'M9 6l6 6-6 6', back: 'M15 6l-6 6 6 6', up: 'M6 15l6-6 6 6', check: 'M5 12.5l4.5 4.5L19 7.5',
   plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
   image: 'M4 5h16v14H4zM4 16l4.5-4.5 4 4 2.5-2.5 5 5', megaphone: 'M4 10v4h3l8 4V6l-8 4zM18.5 9a4 4 0 0 1 0 6',
   share: 'M7 11l10-5M7 13l10 5M6 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM18 8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM18 20.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
