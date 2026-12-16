@@ -173,3 +173,15 @@ export async function jobsShootingOn(isoDate: string): Promise<ShootToday[]> {
       start: P['Shoot']?.date?.start || '', access: text(P['Access notes']), texted: P['Morning text']?.date?.start || null };
   });
 }
+
+/** Every job, cancelled ones included, for the team's Listings page. */
+export type TeamJob = Job & { agentEmail: string; agentPhone: string; url: string; created: string };
+export async function allJobs(): Promise<TeamJob[]> {
+  const pages = await queryAll(JOBS_DB);
+  return pages.map((p) => ({
+    ...toJob(p),
+    agentEmail: p.properties['Agent email']?.email || '', agentPhone: p.properties['Agent phone']?.phone_number || '',
+    url: (p as unknown as { url?: string }).url || `https://www.notion.so/${p.id.replace(/-/g, '')}`,
+    created: (p as unknown as { created_time?: string }).created_time || '',
+  }));
+}

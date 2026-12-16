@@ -129,3 +129,23 @@ input:focus,select:focus,textarea:focus{outline:0;box-shadow:0 0 0 1px var(--acc
 .door-img::after{background:linear-gradient(180deg,rgba(20,20,18,.28),rgba(20,20,18,0) 30%,rgba(20,20,18,0) 70%,rgba(20,20,18,.35))}
 .door-q{align-self:flex-end;text-align:right}
 .door-img img{height:128%!important;top:0;bottom:auto}
+
+/* Team: Listings */
+.tl-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:6px}
+.tl-bar input[type=search]{flex:2;min-width:220px}.tl-bar select{flex:1;min-width:150px}
+.tl-bar input,.tl-bar select{font-size:16px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--solid);color:var(--text)}
+.tl-list{list-style:none;margin:0;padding:0}
+.tl-row{border-top:1px solid var(--line);padding:14px 0}.tl-row:first-child{border-top:0}
+.tl-row.off .tl-what b{color:var(--mute);text-decoration:line-through;text-decoration-thickness:1px}
+.tl-main{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.tl-what{flex:1;min-width:240px;display:flex;flex-direction:column;gap:2px}.tl-what b{font-weight:500;font-size:16px}.tl-what small{color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums}
+.tl-stage{font-size:12px;padding:5px 10px;border-radius:999px;background:var(--soft);color:var(--text);white-space:nowrap}
+.tl-stage.s-delivered,.tl-stage.s-sold{background:#5F7A4B;color:#fff}.tl-stage.s-withagent,.tl-stage.s-editing,.tl-stage.s-shot{background:#DCE4D3}.tl-stage.s-cancelled{background:transparent;box-shadow:inset 0 0 0 1px var(--line);color:var(--mute)}
+.tl-acts{display:flex;gap:6px;flex-wrap:wrap}
+.tl-acts .btn.sm,.tl-foot .btn{font-size:13px;padding:8px 14px;min-height:36px;text-decoration:none;display:inline-flex;align-items:center}
+.tl-edit{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:14px;padding:16px;border-radius:16px;background:var(--soft)}
+.tl-edit input,.tl-edit select{font-size:16px}
+.tl-foot{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn.danger{color:#B4533C}.btn.danger.solid{background:#B4533C;color:#fff;border-color:#B4533C}
+.tl-confirm{grid-column:1/-1;display:flex;flex-direction:column;gap:10px;padding:14px 16px;border-radius:14px;background:var(--solid);box-shadow:inset 0 0 0 1px #E8C9C0}
+.tl-confirm p{margin:0;font-size:14px;line-height:1.5}.tl-confirm .chk{display:flex;gap:8px;align-items:center;font-size:14px}
