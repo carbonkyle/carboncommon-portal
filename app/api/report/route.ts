@@ -66,6 +66,7 @@ export async function GET(request: NextRequest) {
     tier: { name: j.camp || 'Listing', target: TARGET[j.camp] || 0 },
     label, range: range(slice[0].d, slice[slice.length - 1].d),
     period, toDate, days: slice.map((x) => ({ d: x.d, impr: x.impr })),
+    trend: days.slice(0, days.indexOf(slice[slice.length - 1]) + 1).map((x) => ({ d: x.d, impr: x.impr })),
     photo: await coverPhoto(j.drive), ended,
   });
   const name = `Vendor report - ${j.addr} - ${label.replace(/[()]/g, '')}.pdf`.replace(/[^\w .,-]/g, '');

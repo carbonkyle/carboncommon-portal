@@ -1,4 +1,4 @@
-import { PDFDocument, StandardFonts, rgb, pushGraphicsState, popGraphicsState, rectangle, clip, endPath, type PDFFont, type PDFPage } from 'pdf-lib';
+import { PDFDocument, StandardFonts, LineCapStyle, rgb, pushGraphicsState, popGraphicsState, rectangle, clip, endPath, type PDFFont, type PDFPage } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import { RODNEY_TTF } from './font-rodney';
 
@@ -12,6 +12,7 @@ export type ReportData = {
   period: { impr: number; reach: number; clicks: number; enq: number };
   toDate: { impr: number; reach: number; clicks: number; enq: number } | null;   // null on the whole-campaign report
   days: { d: string; impr: number }[];
+  trend?: { d: string; impr: number }[];   // every day from the first day of ads to the end of this period, for the running total
   photo?: Uint8Array | null;   // a JPEG of the home
   ended: boolean;
 };
@@ -97,19 +98,48 @@ export async function buildReport(d: ReportData): Promise<Uint8Array> {
   for (const l of wrap(reg, line, 11.5, CW)) { p.drawText(l, { x: M, y: y - 12, size: 11.5, font: reg, color: INK }); y -= 17; }
   y -= 16;
 
-  // daily chart
-  if (d.days.length) {
-    p.drawText('Times shown each day', { x: M, y: y - 10, size: 9.5, font: bold, color: INK });
+  // running total from the first day of ads, each day adding to the last; this period's days are the darker stretch
+  const tr = d.trend && d.trend.length ? d.trend : d.days;
+  if (tr.length) {
+    let run = 0; const cum = tr.map((x) => (run += x.impr)), from = Math.max(0, tr.length - d.days.length);
+    p.drawText('Total times shown since the ads went live', { x: M, y: y - 10, size: 9.5, font: bold, color: INK });
     y -= 24;
-    const chH = 92, slots = Math.max(d.days.length, 7), sw = CW / slots, mx = Math.max(...d.days.map((x) => x.impr), 1);
-    p.drawLine({ start: { x: M, y: y - chH }, end: { x: M + CW, y: y - chH }, thickness: 0.6, color: LINE });
-    d.days.forEach((x, i) => {
-      const h = Math.max(4, (x.impr / mx) * (chH - 22)), bx = M + i * sw + sw * 0.18, bwid = sw * 0.64;
-      rrect(p, bx, y - chH, bwid, h, Math.min(5, bwid / 2), x.impr === mx ? SAGE : SAGE_LT);
-      const v = n(x.impr), vs = 8;
-      p.drawText(v, { x: bx + bwid / 2 - reg.widthOfTextAtSize(v, vs) / 2, y: y - chH + h + 4, size: vs, font: reg, color: x.impr === mx ? INK : MUTE });
-      const dt = new Date(x.d + 'T00:00:00'), dl = slots > 10 ? String(dt.getDate()) : `${DOW[dt.getDay()]} ${dt.getDate()}`;
-      p.drawText(dl, { x: bx + bwid / 2 - reg.widthOfTextAtSize(dl, 8) / 2, y: y - chH - 13, size: 8, font: reg, color: MUTE });
+    const chH = 112, L = M, iw = CW, last = cum[cum.length - 1];
+    const tgt = d.tier.target && last >= d.tier.target * 0.4 ? d.tier.target : 0;   // the target line, once it's within reach
+    const top = Math.max(last, tgt) * 1.14 || 1, bottom = y - chH;
+    const X = (i: number) => L + 14 + (cum.length === 1 ? (iw - 28) / 2 : (i / (cum.length - 1)) * (iw - 28));
+    const Y = (v: number) => bottom + (v / top) * (chH - 16);
+    [0.25, 0.5, 0.75].forEach((g) => p.drawLine({ start: { x: L, y: bottom + g * (chH - 16) }, end: { x: L + iw, y: bottom + g * (chH - 16) }, thickness: 0.4, color: hex('#EFEDE8') }));
+    p.drawLine({ start: { x: L, y: bottom }, end: { x: L + iw, y: bottom }, thickness: 0.6, color: LINE });
+    if (tgt) {
+      const ty = Y(tgt);
+      p.drawLine({ start: { x: L, y: ty }, end: { x: L + iw, y: ty }, thickness: 0.7, color: SAGE_DK, dashArray: [3, 3], opacity: 0.6 });
+      p.drawText(`${n(tgt)} target`, { x: L, y: ty + 4, size: 7.5, font: reg, color: SAGE_DK });
+    }
+    const pts = cum.map((v, i) => [X(i), Y(v)] as [number, number]);
+    const sv = (px: number, py: number) => `${(px - L).toFixed(2)} ${(bottom + chH - py).toFixed(2)}`;
+    const pathOf = (a: number, z: number) => pts.slice(a, z + 1).map(([px, py], i) => `${i ? 'L' : 'M'} ${sv(px, py)}`).join(' ');
+    const areaOf = (a: number, z: number) => `${pathOf(a, z)} L ${sv(pts[z][0], bottom)} L ${sv(pts[a][0], bottom)} Z`;
+    const end = pts.length - 1, opt = { x: L, y: bottom + chH };
+    if (from > 0) {
+      p.drawSvgPath(areaOf(0, from), { ...opt, color: SAGE, opacity: 0.08 });
+      p.drawSvgPath(pathOf(0, from), { ...opt, borderColor: SAGE, borderWidth: 1.4, borderLineCap: LineCapStyle.Round });
+    }
+    p.drawSvgPath(areaOf(from, end), { ...opt, color: SAGE, opacity: 0.2 });
+    p.drawSvgPath(pathOf(from, end), { ...opt, borderColor: SAGE_DK, borderWidth: 1.8, borderLineCap: LineCapStyle.Round });
+    const every = Math.ceil(cum.length / 8), labelVals = cum.length <= 8;
+    pts.forEach(([px, py], i) => {
+      const mine = i >= from, isEnd = i === end;
+      if (mine || cum.length <= 14) p.drawCircle({ x: px, y: py, size: isEnd ? 3.4 : mine ? 2.4 : 1.8, color: rgb(1, 1, 1), borderColor: mine ? SAGE_DK : SAGE, borderWidth: mine ? 1.4 : 1 });
+      if (isEnd || (labelVals && mine) || (i === from && from > 0)) {
+        const v = n(cum[i]), vs = isEnd ? 9 : 7.5, f = isEnd ? bold : reg, w = f.widthOfTextAtSize(v, vs);
+        p.drawText(v, { x: Math.min(Math.max(px - w / 2, L), L + iw - w), y: py + 7, size: vs, font: f, color: isEnd ? INK : MUTE });
+      }
+      if (i % every === 0 || isEnd) {
+        const dt = new Date(tr[i].d + 'T00:00:00'), dl = cum.length > 10 ? `${dt.getDate()}/${dt.getMonth() + 1}` : `${DOW[dt.getDay()]} ${dt.getDate()}`;
+        const w = reg.widthOfTextAtSize(dl, 8);
+        p.drawText(dl, { x: Math.min(Math.max(px - w / 2, L), L + iw - w), y: bottom - 13, size: 8, font: reg, color: i >= from ? INK : MUTE });
+      }
     });
     y -= chH + 30;
   }

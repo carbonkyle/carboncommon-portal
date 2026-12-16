@@ -2082,10 +2082,16 @@ function adPanel(l, x){
   const T = CFG.tiers[l.spec.tier || 0], goal = +T.reach.replace(/\D/g, ''), pc = Math.min(100, Math.round(x.stats.impr / goal * 100));
   const lab = ADM.find(a => a[0] === m);
   return `<div class="adts">${tiles}</div>
-    <div class="adc"><div class="adc-h"><div><b>${lab[1]} each day</b><small>${x.status === 'ended' ? `Over the whole campaign, ${ser.length} days` : `Day ${x.day} of ${x.days}`}</small></div>
+    <div class="adc"><div class="adc-h"><div><b>${lab[1]} since the ads went live</b><small>${x.status === 'ended' ? `Over the whole campaign, ${ser.length} days` : `Day ${x.day} of ${x.days}`}</small></div>
       <div class="adseg" role="tablist">${ADM.map(([k, , s]) => `<button type="button" role="tab" class="${k === m ? 'on' : ''}" aria-selected="${k === m}" data-a="adm" data-id="${l.id}" data-m="${k}">${k === 'impr' ? 'Views' : k === 'reach' ? 'People' : 'Clicks'}</button>`).join('')}</div></div>
-      ${lineChart(ser, m, lab[2])}</div>
+      ${lineChart(runTotals(ser, x.stats), m, lab[2])}</div>
     <div class="goal"><div class="goal-t"><span>${n(x.stats.impr)} of at least ${T.reach} views</span><span>${pc >= 100 ? 'Target reached' : pc + '%'}</span></div><span class="goal-b"><i style="width:${pc}%"></i></span></div>`;
+}
+// Running totals: each day adds to the ones before. Reach isn't additive (the same person can see the ad on two days),
+// so its line is scaled to finish at Meta's true total.
+function runTotals(ser, st){
+  const tot = { impr: 0, reach: 0, clicks: 0 }, sumReach = ser.reduce((t, r) => t + r.reach, 0) || 1, k = st && st.reach ? st.reach / sumReach : 1;
+  return ser.map(r => { tot.impr += r.impr; tot.clicks += r.clicks; tot.reach += r.reach * k; return { d: r.d, impr: tot.impr, reach: Math.round(tot.reach), clicks: tot.clicks, day: r }; });
 }
 function lineChart(ser, k, word){
   if (!ser.length) return '';
@@ -2100,9 +2106,9 @@ function lineChart(ser, k, word){
   const every = Math.max(1, Math.ceil(ser.length / 7));
   const xl = ser.map((r, i) => (i % every && i !== ser.length - 1) ? '' : `<text class="xl" x="${X(i)}" y="${H - 8}" text-anchor="${i === 0 ? 'start' : i === ser.length - 1 ? 'end' : 'middle'}">${r.d ? (() => { const d = dayOf(r.d); return ser.length > 10 ? d.getDate() + ' ' + MON[d.getMonth()] : DOW[d.getDay()] + ' ' + d.getDate(); })() : 'Day ' + (i + 1)}</text>`).join('');
   const hw = ser.length === 1 ? iw : iw / (ser.length - 1);
-  const hits = ser.map((r, i) => { const tip = [r.d ? fd(dayOf(r.d)) : 'Day ' + (i + 1), n(r[k]) + ' ' + word].join('|'); return `<rect class="hit lc-h" x="${Math.max(L, X(i) - hw / 2)}" y="${Tp}" width="${hw}" height="${ih}" data-tip="${esc(tip)}" data-cx="${X(i)}" data-cy="${Y(r[k])}" tabindex="0"/>`; }).join('');
+  const hits = ser.map((r, i) => { const tip = [r.d ? fd(dayOf(r.d)) : 'Day ' + (i + 1), n(r[k]) + ' ' + word + ' so far', r.day && k !== 'reach' ? '+' + n(r.day[k]) + ' that day' : ''].filter(Boolean).join('|'); return `<rect class="hit lc-h" x="${Math.max(L, X(i) - hw / 2)}" y="${Tp}" width="${hw}" height="${ih}" data-tip="${esc(tip)}" data-cx="${X(i)}" data-cy="${Y(r[k])}" tabindex="0"/>`; }).join('');
   const id = 'lg' + Math.random().toString(36).slice(2, 7);
-  return `<svg class="chart lc" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(word)} each day, peaking at ${n(raw)}" style="width:100%;height:auto;display:block">
+  return `<svg class="chart lc" viewBox="0 0 ${W} ${H}" role="img" aria-label="Total ${esc(word)} since the ads went live, now ${n(vals[vals.length - 1])}" style="width:100%;height:auto;display:block">
     <defs><linearGradient id="${id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--sage,#9CAF88)" stop-opacity=".32"/><stop offset="1" stop-color="var(--sage,#9CAF88)" stop-opacity="0"/></linearGradient></defs>
     ${grid}<path class="lc-a" d="${area}" fill="url(#${id})"/><path class="lc-l" d="${path}"/>
     <line class="lc-x" x1="0" x2="0" y1="${Tp}" y2="${Tp + ih}"/><circle class="lc-d" r="5" cx="-20" cy="-20"/>${xl}${hits}</svg>`;
