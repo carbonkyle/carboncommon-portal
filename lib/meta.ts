@@ -10,7 +10,7 @@ export type AdStats = {
   campaign: string; name: string; status: string;
   start: string | null; end: string | null;       // YYYY-MM-DD
   impr: number; reach: number; clicks: number; enq: number;
-  daily: { d: string; impr: number }[];
+  daily: { d: string; impr: number; reach: number; clicks: number }[];
 };
 
 /** The campaign id from whatever was pasted in Notion: an Ads Manager link or the bare number. */
@@ -57,14 +57,14 @@ export async function campaignStats(id: string): Promise<AdStats | null> {
     const [c, tot, days] = await Promise.all([
       get(id, { fields: 'name,effective_status,start_time,stop_time' }),
       get(`${id}/insights`, { fields: 'impressions,reach,inline_link_clicks,actions', date_preset: 'maximum' }),
-      get(`${id}/insights`, { fields: 'impressions,date_start', date_preset: 'maximum', time_increment: '1', limit: '100' }),
+      get(`${id}/insights`, { fields: 'impressions,reach,inline_link_clicks,date_start', date_preset: 'maximum', time_increment: '1', limit: '100' }),
     ]);
     const t = tot.data?.[0] || {};
     v = {
       campaign: id, name: c.name || '', status: c.effective_status || '',
       start: ymd(c.start_time), end: ymd(c.stop_time),
       impr: +t.impressions || 0, reach: +t.reach || 0, clicks: +t.inline_link_clicks || 0, enq: leadsOf(t.actions),
-      daily: (days.data || []).map((r: { date_start: string; impressions: string }) => ({ d: r.date_start, impr: +r.impressions || 0 })),
+      daily: (days.data || []).map((r: { date_start: string; impressions: string; reach?: string; inline_link_clicks?: string }) => ({ d: r.date_start, impr: +r.impressions || 0, reach: +(r.reach || 0), clicks: +(r.inline_link_clicks || 0) })),
     };
   } catch (e) {
     err = e instanceof Error ? e.message : String(e);

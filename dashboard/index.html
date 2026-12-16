@@ -1542,6 +1542,10 @@ button.ph:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .b-sel:disabled{opacity:.5}
 
 #b-agency.b-sel{font-size:16px;padding:12px 40px 12px 14px}
+.chart rect.hit{fill:transparent;cursor:default}
+.chart rect[data-tip]:not(.hit){transition:opacity .15s}.chart:hover rect[data-tip]:not(.hit){opacity:.55}.chart rect.on{opacity:1!important}
+.ctip{position:fixed;z-index:60;pointer-events:none;background:var(--card,#fff);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:9px 12px;box-shadow:0 10px 30px rgba(0,0,0,.12);font:400 13px/1.45 -apple-system,BlinkMacSystemFont,'SF Pro Text',Inter,system-ui,sans-serif;opacity:0;transform:translate(-50%,calc(-100% - 10px)) scale(.97);transition:opacity .12s,transform .18s cubic-bezier(.34,1.36,.64,1);white-space:nowrap}
+.ctip.show{opacity:1;transform:translate(-50%,calc(-100% - 12px)) scale(1)}.ctip b{display:block;font-weight:600;margin-bottom:2px}.ctip span{display:block;color:var(--mute);font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -1641,6 +1645,14 @@ const zoneAt = sub => { const i = SUBZ.get(String(sub).trim().toLowerCase()); re
 const ME = window.__ME || null;   // set by the server: { name, email, role, agency: { name }, prices: { itemId: price } }
 const AGENCY = { name: ME?.agency?.name || 'Harbour & Co', zone: 0, rates: ME?.prices || {} };   // prices already resolved for this client; the zone itself never reaches the browser
 [...CFG.media, ...CFG.socials, ...CFG.socialAddons, ...CFG.addons, ...CFG.tiers].forEach(x => { const id = x.id || x.name.toLowerCase(); if (AGENCY.rates[id] != null) x.price = AGENCY.rates[id]; });
+// The team sees every agency's listings, so prices for a listing (or a booking) come from that agency's own rates.
+const agencyPrices = (by, v) => ME && ME.agencies ? (ME.agencies.find(a => a[by] === v) || {}).prices || null : null;
+function priced(prices, fn){
+  if (!prices) return fn();
+  const all = [...CFG.media, ...CFG.socials, ...CFG.socialAddons, ...CFG.addons, ...CFG.tiers], saved = all.map(x => x.price);
+  all.forEach(x => { const id = x.id || x.name.toLowerCase(); if (prices[id] != null) x.price = prices[id]; });
+  try { return fn(); } finally { all.forEach((x, i) => { x.price = saved[i]; }); }
+}
 const SAMPLE_ZONE = AGENCY.zone;
 const zoneIx = sub => AGENCY.zone;   // the client's zone, not the listing's suburb
 const zoneNote = sub => 'Sample prices shown at our lowest tier.';
@@ -1795,7 +1807,7 @@ function fromNotion(j, i){
     spec: { media: N_PKG[j.pkg] || 'pm', social: j.addons.includes('Social suite') ? 'suite' : 'none', post: 'drive', sx, ads: !!j.camp, tier: N_TIER[j.camp] ?? 0,
       addons: j.addons.map(a => N_ADDON[a]).filter(Boolean), rooms: j.rooms || 0 },
     shoot: { d: s0 ? dayOf(j.shoot.start) : TODAY, t: s0 && j.shoot.start.length > 10 ? hm(s0) : '9:00am' },
-    access: j.access || '', photos: 0, sent: true, drive: j.drive || '', invoice: j.invoice ?? null };
+    access: j.access || '', photos: 0, sent: true, drive: j.drive || '', invoice: j.invoice ?? null, agency: j.agency || '' };
   l.sale = j.auction ? { method: 'Auction', d: dayOf(j.auction) } : { method: 'Private treaty' };
   // Start from what the package says, then put each item where Notion has it.
   l.items = buildItems(l);
@@ -1826,7 +1838,7 @@ function fromNotion(j, i){
     Object.assign(ad, { status: l.sold || ad.at === 3 || over ? 'ended' : 'live', day, days, daily: [], stats: null, pending: true });
     if (M && M.impr > 0) {
       const daily = M.daily.map(r => r.impr);
-      Object.assign(ad, { daily, day: Math.max(day, Math.min(days, daily.length)), days: Math.max(days, daily.length), stats: { impr: M.impr, reach: M.reach, clicks: M.clicks, enq: M.enq }, pending: false });
+      Object.assign(ad, { daily, dayInfo: M.daily, day: Math.max(day, Math.min(days, daily.length)), days: Math.max(days, daily.length), stats: { impr: M.impr, reach: M.reach, clicks: M.clicks, enq: M.enq }, pending: false });
       if (ad.status === 'ended') ad.day = ad.days;
     }
   }
@@ -2031,7 +2043,7 @@ function chart(x){
   const d = x.daily, all = Math.max(x.days || d.length, d.length), mxv = Math.max(...d), pk = d.indexOf(mxv), W = 640, w = W / all;
   return `<svg class="chart" viewBox="0 0 ${W} 112" role="img" aria-label="Daily reach, peaking at ${n(mxv)} on day ${pk + 1}" style="width:100%;height:auto;display:block">
   <line x1="0" x2="${W}" y1="86.5" y2="86.5"/>
-  ${Array.from({ length: all }, (_, i) => { if (i >= d.length) return `<rect class="nx" x="${i * w + 3}" y="80" width="${w - 6}" height="6" rx="3"/>`; const h = Math.max(6, Math.round(d[i] / mxv * 62)); return `<rect class="${i === d.length - 1 && x.status !== 'ended' ? 'cur' : ''}" x="${i * w + 3}" y="${86 - h}" width="${w - 6}" height="${h}" rx="5"/>`; }).join('')}
+  ${Array.from({ length: all }, (_, i) => { if (i >= d.length) return `<rect class="nx" x="${i * w + 3}" y="80" width="${w - 6}" height="6" rx="3"/>`; const h = Math.max(6, Math.round(d[i] / mxv * 62)), di = (x.dayInfo || [])[i], tip = [di && di.d ? fd(dayOf(di.d)) : 'Day ' + (i + 1), n(d[i]) + ' times shown', di ? n(di.reach) + ' people reached' : '', di ? n(di.clicks) + (di.clicks === 1 ? ' click' : ' clicks') + ' to the listing' : ''].filter(Boolean).join('|'); return `<rect class="${i === d.length - 1 && x.status !== 'ended' ? 'cur' : ''}" x="${i * w + 3}" y="${86 - h}" width="${w - 6}" height="${h}" rx="5" data-tip="${esc(tip)}" tabindex="0"/><rect class="hit" x="${i * w}" y="0" width="${w}" height="90" data-tip="${esc(tip)}"/>`; }).join('')}
   <text class="pk" x="${Math.min(Math.max(pk * w + w / 2, 20), W - 20)}" y="14" text-anchor="middle">${n(mxv)}</text>
   <text x="2" y="106">Day 1</text>${d.length < all ? `<text x="${(d.length - .5) * w}" y="106" text-anchor="middle">Today</text>` : ''}<text x="${W - 2}" y="106" text-anchor="end">Day ${all}</text></svg>`;
 }
@@ -2241,9 +2253,7 @@ V.listing = id => {
     else if (canChange(l.shoot)) shoot += `<div class="acts"><button class="btn sm" data-a="rs-open" data-id="${l.id}">Change time</button>${UI.cancel === l.id ? `<button class="btn ink sm" data-a="cancel-yes" data-id="${l.id}">Yes, cancel</button><button class="btn sm" data-a="cancel-no">Keep it</button>` : `<button class="btn sm" data-a="cancel-now" data-id="${l.id}">Cancel shoot</button>`}</div><p class="note">Change or cancel here until 24 hours before. You get a text on shoot day.</p>`;
     else shoot += `<p class="note">Inside 24 hours. Call Kyle on 0478 107 244 to change it.</p>`;
   }
-  const lines = priceLines(l.spec, zoneIx(l.sub));
-  let tot = lines.reduce((s, x) => s + (x[2] || 0), 0);
-  if (l.invoice != null && l.invoice !== tot) { lines.push(['Agreed with Carbon Common', 'Adjustment', l.invoice - tot]); tot = l.invoice; }   // Notion's Invoice total is what gets invoiced
+  const lines = priced(agencyPrices('name', l.agency), () => priceLines(l.spec, zoneIx(l.sub))), tot = lines.reduce((s, x) => s + (x[2] || 0), 0);
   const booked = `<section class="card"><div class="ch"><h2>What's booked</h2></div><ul class="sum">${lines.map(x => `<li><span>${esc(x[1])}<small class="note" style="display:block">${x[0]}</small></span><span class="num">${$$(x[2])}</span></li>`).join('')}<li class="tot"><span>Total incl. GST</span><span class="num">$${n(tot)}</span></li></ul></section>`;
   const rep = a && a.stats && a.day ? `<section class="card"><div class="ch"><h2>${l.sold ? 'Final vendor report' : 'Vendor report'}</h2>${chip([l.sent ? 'done' : 'wait', l.sent ? 'Sent' : 'Ready to send'])}</div><p>Your home was shown ${n(a.stats.impr)} times to ${n(a.stats.reach)} people across Sydney. ${n(a.stats.clicks)} clicked through to the listing.${a.stats.enq ? ` ${n(a.stats.enq)} buyers sent an enquiry through the ad form.` : ''}</p><div><button class="btn ink" data-a="report" data-id="${l.id}">Copy vendor link</button></div><p class="note">${l.sold ? 'Covers the whole campaign.' : 'Updated every week the ads run.'}</p></section>` : '';
   const ok = W.length ? `<section class="card"><div class="ch"><h2>Ready for your OK</h2>${chip(['wait', W.length + ' to approve'])}</div><p>${esc(and(W.map(x => x.name)))}. Look through each one below and ask for a change if anything is off.${W.some(x => x.key === 'ads') ? ' Ads launch within 2 days of your approval.' : ''}</p><div class="acts"><button class="btn go" data-a="approve-all" data-id="${l.id}">Approve all ${W.length}</button></div></section>` : '';
@@ -2289,7 +2299,7 @@ V.meet = () => {
 };
 
 function bookCol(){
-  const z = zoneIx(B.sub), prem = CFG.media.find(m => m.id === B.media).premium, lines = priceLines({ rooms: B.rooms, media: B.media, social: B.social, sx: B.sx, post: B.post, ads: B.ads, tier: B.tier, addons: prem ? new Set([...PREM_ADD(), ...B.addons]) : B.addons }, z), tot = lines.reduce((s, x) => s + (x[2] || 0), 0), free = !taken(B.day, B.time);
+  const z = zoneIx(B.sub), prem = CFG.media.find(m => m.id === B.media).premium, lines = priced(agencyPrices('id', B.agencyId), () => priceLines({ rooms: B.rooms, media: B.media, social: B.social, sx: B.sx, post: B.post, ads: B.ads, tier: B.tier, addons: prem ? new Set([...PREM_ADD(), ...B.addons]) : B.addons }, z)), tot = lines.reduce((s, x) => s + (x[2] || 0), 0), free = !taken(B.day, B.time);
   const pick = (a, v, on, name, sub, price, priceSub) => `<button type="button" class="pick" data-a="${a}" data-v="${v}" aria-pressed="${on}"><span class="pl"><b>${name}</b>${sub ? `<small>${sub}</small>` : ''}</span><span class="pr">${price != null ? `<b>${price}</b>` : ''}${priceSub ? `<small>${priceSub}</small>` : ''}</span></button>`;
   const q = (no, t, sub, icon) => `<p class="qn">Step ${no} of 7</p><h2 class="q"><i>${ic(icon)}</i><span><span class="d">${t}.</span> <em>${sub}</em></span></h2>`;
   const help = t => `<p class="help">${t}</p>`;
@@ -2514,7 +2524,7 @@ function updatePV(){
   const f = el.closest('.bookcols'); if (f) f.classList.toggle('pvmin', PV.min);
   const z = zoneIx(B.sub), M = CFG.media.find(m => m.id === B.media), prem = !!M.premium, free = !taken(B.day, B.time), shoot = DAYS[B.day];
   const sp = { rooms: B.rooms, media: B.media, social: B.social, sx: [...B.sx], post: B.post, ads: B.ads, tier: B.tier, addons: prem ? new Set([...PREM_ADD(), ...B.addons]) : B.addons };
-  const c = campaign(sp, shoot, B.sale === 'Auction' ? parseDay(B.auction, shoot) : null), lines = priceLines(sp, z), tot = lines.reduce((s, x) => s + (x[2] || 0), 0);
+  const c = campaign(sp, shoot, B.sale === 'Auction' ? parseDay(B.auction, shoot) : null), lines = priced(agencyPrices('id', B.agencyId), () => priceLines(sp, z)), tot = lines.reduce((s, x) => s + (x[2] || 0), 0);
   const add = new Set(sp.addons), social = c.social, T = CFG.tiers[B.tier];
   el.querySelector('.pv-addr').textContent = (B.addr.trim() ? B.addr.trim() + (B.sub.trim() ? ', ' + B.sub.trim() : '') : 'New listing') + ' · ' + M.name;
   tlUpdate(el.querySelector('#pvtl'), c, null);
@@ -2911,6 +2921,25 @@ render();
   if (n && m.name) n.textContent = m.name; if (a) a.textContent = m.role === 'team' ? 'Carbon Common' : (m.agency && m.agency.name) || '';
   if (t && m.role === 'team') t.hidden = false;
   if (typeof B !== 'undefined' && m.name && m.role !== 'team') { B.agent = m.name; if (m.phone) B.mobile = m.phone; }
+})();
+
+// Chart hover: details for each day
+(() => {
+  let tip = null, on = null;
+  const show = (r) => {
+    if (!tip) { tip = document.createElement('div'); tip.className = 'ctip'; tip.setAttribute('role', 'tooltip'); document.body.appendChild(tip); }
+    const [t, ...rest] = r.dataset.tip.split('|');
+    tip.innerHTML = `<b>${esc(t)}</b>${rest.map(x => `<span>${esc(x)}</span>`).join('')}`;
+    const bar = r.classList.contains('hit') ? r.previousElementSibling : r;
+    if (on) on.classList.remove('on'); on = bar; bar.classList.add('on');
+    const b = bar.getBoundingClientRect(); tip.style.left = Math.min(Math.max(b.left + b.width / 2, 90), innerWidth - 90) + 'px'; tip.style.top = b.top + 'px';
+    tip.classList.add('show');
+  };
+  const hide = () => { if (tip) tip.classList.remove('show'); if (on) { on.classList.remove('on'); on = null; } };
+  document.addEventListener('pointerover', e => { const r = e.target.closest && e.target.closest('.chart rect[data-tip]'); r ? show(r) : (e.target.closest && e.target.closest('.chart')) ? 0 : hide(); });
+  document.addEventListener('pointerleave', hide);
+  document.addEventListener('focusin', e => { const r = e.target.closest && e.target.closest('.chart rect[data-tip]'); r ? show(r) : hide(); });
+  addEventListener('scroll', hide, true);
 })();
 </script>
 <script src="/addr.js" defer></script>
