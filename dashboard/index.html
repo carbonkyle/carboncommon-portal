@@ -1513,6 +1513,13 @@ button.ph:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .chip:has(.dot.done){background:var(--sage-dk);color:#F3F1EB}
 .chip .dot.done{box-shadow:inset 0 0 0 1.5px #F3F1EB!important;background:transparent}
 .hero-in .chip:has(.dot.done){background:var(--sage-dk)}
+
+/* listing campaign plans: light sage until done, dark sage when done (the booking preview keeps its colours) */
+[data-tl] .tl-r:not(.done){--c:var(--sage-lt);--ci:#9CAF88}
+[data-tl] .tl-legend{display:none}
+.tl-key{display:flex;gap:18px;font-size:13px;color:var(--mute);margin-bottom:12px}
+.tl-key span{display:flex;align-items:center;gap:7px}.tl-key i{width:12px;height:12px;border-radius:3px;background:var(--sage-lt);box-shadow:inset 0 0 0 1px #9CAF88}
+.tl-key .dk i{background:var(--sage-dk);box-shadow:none}
 </style>
 </head>
 <body>
@@ -2493,7 +2500,7 @@ function render(keep){
   view.classList.remove('enter'); if (!keep && !UI.vt) { void view.offsetWidth; view.classList.add('enter'); }   // frequent moves (opening a listing) skip the staggered entrance
   const ls2 = view.querySelector('.lcard .list'); if (ls2 && keep) ls2.scrollTop = ly;
   placeThumb();
-  view.querySelectorAll('[data-tl]').forEach(e => { const l = byId(e.dataset.tl); tlUpdate(e, campaign(l.spec, l.shoot.d, l.sale.d || null, (adsOf(l) || {}).days), dayDiff(l.shoot.d, TODAY)); e.querySelectorAll('.tl-r').forEach(r => { const k = r.dataset.k, x = l.items.find(i => i.key === k || (k === 'social' && i.track === 'social')); r.classList.toggle('done', k === 'shoot' ? !!l.shot : !!(x && final(x))); }); });
+  view.querySelectorAll('[data-tl]').forEach(e => { const l = byId(e.dataset.tl); tlUpdate(e, campaign(l.spec, l.shoot.d, l.sale.d || null, (adsOf(l) || {}).days), dayDiff(l.shoot.d, TODAY)); e.querySelectorAll('.tl-r').forEach(r => { const k = r.dataset.k, x = l.items.find(i => i.key === k || (k === 'social' && i.track === 'social')); r.classList.toggle('done', k === 'shoot' || k === 'dusk' ? !!l.shot : !!(x && final(x))); }); if (!e.querySelector('.tl-key')) e.insertAdjacentHTML('afterbegin', '<div class="tl-key"><span><i></i>Coming up</span><span class="dk"><i></i>Done</span></div>'); });
   const pvs = document.getElementById('pvslot'); if (pvs) { pvs.replaceWith(pvEl()); updatePV(); }
   if (v === 'book') { UI.agk = undefined; agAnim(); }
   const slot = document.getElementById('mapslot');
