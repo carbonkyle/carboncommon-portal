@@ -453,8 +453,8 @@ const EXISTING_CLIENTS = [
     works: ['Quakers Hill', 'Riverstone', 'Marsden Park', 'Tallawong', 'Rouse Hill', 'Kellyville Ridge', 'Acacia Gardens', 'Dean Park', 'Glendenning']},
   {name: 'Bridge Realty', offices: ['Brookvale', 'Mona Vale'], // 1/14 William St Brookvale; 45 Bassett St Mona Vale
     works: ['Dee Why', 'Warriewood', 'Narrabeen', 'North Narrabeen', 'Belrose', 'Collaroy', 'Elanora Heights', 'Newport', 'Frenchs Forest']},
-  {name: 'Ray White Bayview', offices: ['Bayview'],
-    works: ['Church Point', 'Mona Vale', 'Elanora Heights', 'Ingleside', 'Newport']},
+  {name: 'Ray White Bayview', offices: ['Brighton-Le-Sands'], // Kyle, 17 Dec: the Brighton-Le-Sands one. Ray White Brighton-Le-Sands, 340 Bay St (also a Ramsgate Beach office)
+    works: ['Ramsgate', 'Ramsgate Beach', 'Monterey', 'Kyeemagh', 'Dolls Point', 'Sans Souci', 'Rockdale', 'Kogarah', 'Kogarah Bay', 'Banksia', 'Arncliffe', 'Bexley', 'Carss Park']},
 ];
 const norm = (x) => String(x).toUpperCase().replace(/[^A-Z]/g, '');
 let mapDots = null;
@@ -500,8 +500,8 @@ function renderMap(R) {
     const name = fresh[0].name + (fresh.length > 1 ? ' +' + (fresh.length - 1) : ''); const label = name.length > 28 ? name.slice(0, 27) + '…' : name;
     const n = fresh.reduce((t, a) => t + (a.agents || 0), 0); const txt = label + (n ? ' · ' + n + (n === 1 ? ' agent' : ' agents') : '');
     const hit = (v) => placed.some((p) => Math.abs(p[0] - x) < 150 && Math.abs(p[1] - v) < 28);
-    let ly = y - 22; while (hit(ly)) ly -= 30;
-    if (ly < -282) { ly = y + 24; while (hit(ly)) ly += 30; }
+    let ly = y - 22;
+    for (let k = 0; k < 24; k++) { const v = k % 2 ? y + 24 + 30 * ((k - 1) / 2) : y - 22 - 30 * (k / 2); if (v > -282 && v < 250 && !hit(v)) { ly = v; break; } }
     placed.push([x, ly]);
     const w = txt.length * 6.6 + 22;
     dt += `<circle cx="${x}" cy="${y}" r="6" fill="#121513" stroke="#fff" stroke-width="2.5"/>`; lb += `<g transform="translate(${x},${ly})"><rect x="${-w / 2}" y="-12" width="${w}" height="24" rx="12" fill="#c9f6d4"/><text x="0" y="4" text-anchor="middle" style="fill:#0c6a2f">${esc(txt)}</text></g>`;
