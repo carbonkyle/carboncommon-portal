@@ -1653,6 +1653,23 @@ button.ph:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (hover:hover){.mz-t:hover img,.mz-cover:hover img{transform:scale(1.03)}.mz-t:hover .mz-i{opacity:1;transform:none}}
 @media (max-width:640px){.mz{columns:2}.mz-cover{aspect-ratio:4/3}.mz-cap{left:16px;bottom:14px}}
 @media (prefers-reduced-motion:reduce){.mz-t img,.mz-cover img{transition:none}}
+
+/* Right column hierarchy */
+.vr-lead{display:flex;flex-direction:column;gap:2px;margin:2px 0 6px}
+.vr-lead b{font:300 40px/1 var(--font);letter-spacing:-.035em;font-variant-numeric:tabular-nums;color:var(--text)}
+.vr-lead span{font-size:14px;color:var(--text)}
+.vr-sub{margin:0 0 18px;font-size:13px;line-height:1.5;color:var(--mute)}
+.vr-lab,.s2-tot span{margin:0;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.vrp .rep{margin-top:4px}.vrp .rep-r b{font-size:15px;font-weight:500}.vrp .rep-r small{font-size:12px}
+.vrp .rep-r .btn.sm{padding:6px 12px;min-height:32px;font-size:12px;box-shadow:none;background:var(--soft)}
+.vr-foot{margin:10px 0 0;font-size:12px;color:var(--mute)}
+.sum2{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.sum2 li{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:11px 0;border-top:1px solid var(--line)}.sum2 li:first-child{border-top:0;padding-top:2px}
+.s2-n{display:flex;flex-direction:column;gap:3px;font-size:15px;font-weight:500;line-height:1.3}
+.s2-n small{font-size:12px;font-weight:400;color:var(--mute);line-height:1.4}
+.s2-p{font-size:15px;font-variant-numeric:tabular-nums;color:var(--text);white-space:nowrap}
+.s2-tot{display:flex;flex-direction:column;gap:4px;margin-top:10px;padding-top:16px;border-top:1px solid var(--text)}
+.s2-tot b{font:300 34px/1 var(--font);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -2588,13 +2605,15 @@ V.listing = id => {
     else shoot += `<p class="note">Inside 24 hours. Call Kyle on 0478 107 244 to change it.</p>`;
   }
   const lines = priced(agencyPrices('name', l.agency), () => priceLines(l.spec, zoneIx(l.sub))), tot = lines.reduce((s, x) => s + (x[2] || 0), 0);
-  const booked = `<section class="card"><div class="ch"><h2>What's booked</h2></div><ul class="sum">${lines.map(x => `<li><span>${esc(x[1])}<small class="note" style="display:block">${x[0]}</small></span><span class="num">${$$(x[2])}</span></li>`).join('')}<li class="tot"><span>Total incl. GST</span><span class="num">$${n(tot)}</span></li></ul></section>`;
+  // name first; anything after the first comma or in brackets becomes the quieter detail line, with the category
+  const split = t => { const m = String(t).match(/^([^,(]+?)\s*(?:,\s*|\()(.*?)\)?$/); return m ? [m[1], m[2].replace(/\s*\(/, ' · ').replace(/\)/, '')] : [t, '']; };
+  const booked = `<section class="card bkd"><div class="ch"><h2>What's booked</h2></div><ul class="sum2">${lines.map(x => { const [nm, dt] = split(x[1]); return `<li><span class="s2-n">${esc(nm)}<small>${esc([dt, x[0]].filter(Boolean).join(' · '))}</small></span><span class="s2-p">${$$(x[2])}</span></li>`; }).join('')}</ul><div class="s2-tot"><span>Total incl. GST</span><b>$${n(tot)}</b></div></section>`;
   const rep = a && a.stats && a.day ? (() => {
     const di = a.dayInfo || [], wks = di.length ? Math.ceil(di.length / 7) : 0, dd = iso => { const x = dayOf(iso); return x.getDate() + ' ' + MON[x.getMonth()]; }, rg = (a, b) => a === b ? dd(a) : dd(a) + ' – ' + dd(b);
     const row = (lab, sub, href) => `<li class="rep-r"><span><b>${lab}</b><small>${sub}</small></span>${href ? `<a class="btn ghost sm" href="${href}" download>${ic('download', 15, 2)}PDF</a>` : `<button class="btn ghost sm" data-a="report" data-id="${l.id}">${ic('download', 15, 2)}PDF</button>`}</li>`;
     const rows = l.notion && wks ? Array.from({ length: wks }, (_, i) => { const w = wks - i, sl = di.slice((w - 1) * 7, w * 7), live = w === wks && a.status !== 'ended' && sl.length < 7; return row(`Week ${w}${live ? ' so far' : ''}`, rg(sl[0].d, sl[sl.length - 1].d), `/api/report?job=${encodeURIComponent(l.id)}&week=${w}`); }).join('') + row(a.status === 'ended' ? 'Whole campaign' : 'Campaign so far', rg(di[0].d, di[di.length - 1].d), `/api/report?job=${encodeURIComponent(l.id)}&week=all`)
       : row('This week', 'Sample report', '');
-    return `<section class="card"><div class="ch"><h2>${l.sold ? 'Final vendor report' : 'Vendor report'}</h2></div><p>Your home was shown ${n(a.stats.impr)} times to ${n(a.stats.reach)} people across Sydney. ${n(a.stats.clicks)} clicked through to the listing.${a.stats.enq ? ` ${n(a.stats.enq)} buyers sent an enquiry through the ad form.` : ''}</p><ul class="rep">${rows}</ul><p class="note">A one-page PDF for each week, ready to pass on to the vendor.</p></section>`;
+    return `<section class="card vrp"><div class="ch"><h2>${l.sold ? 'Final vendor report' : 'Vendor report'}</h2></div><div class="vr-lead"><b>${n(a.stats.impr)}</b><span>times the home was shown</span></div><p class="vr-sub">to ${n(a.stats.reach)} people across Sydney · ${n(a.stats.clicks)} ${a.stats.clicks === 1 ? 'click' : 'clicks'} to the listing${a.stats.enq ? ` · ${n(a.stats.enq)} enquiries` : ''}</p><p class="vr-lab">Weekly reports</p><ul class="rep">${rows}</ul><p class="vr-foot">One-page PDFs, ready to pass on to the vendor.</p></section>`;
   })() : '';
   const ok = W.length ? `<section class="card"><div class="ch"><h2>Ready for your OK</h2>${chip(['wait', W.length + ' to approve'])}</div><p>${esc(and(W.map(x => x.name)))}. Look through each one below and ask for a change if anything is off.${W.some(x => x.key === 'ads') ? ' Ads launch within 2 days of your approval.' : ''}</p><div class="acts"><button class="btn go" data-a="approve-all" data-id="${l.id}">Approve all ${W.length}</button></div></section>` : '';
   const canSell = !l.sold && p === 3;
