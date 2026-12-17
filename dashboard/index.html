@@ -1611,6 +1611,30 @@ button.ph:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 }
 @media (max-width:900px){.g-form textarea{min-height:56px;height:56px}.g-side .g-notes ol{max-height:16vh}}
 @media (prefers-reduced-motion:reduce){.g-f{transition:none}}
+
+/* Inline gallery */
+.ig{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:22px;align-items:center;margin:6px 0 4px}
+.ig-main{min-width:0}
+.ig-track{--w:min(76%,680px);display:flex;gap:0;overflow-x:auto;scroll-snap-type:x mandatory;padding:10px calc(50% - var(--w) / 2) 26px;scrollbar-width:none;outline:0;border-radius:16px}
+.ig-track::-webkit-scrollbar{display:none}.ig-track:focus-visible{box-shadow:0 0 0 2px var(--accent)}
+.ig-f{all:unset;box-sizing:border-box;position:relative;flex:none;width:var(--w);margin:0 calc(var(--w) * -.1);scroll-snap-align:center;transform:scale(.62);opacity:.5;transition:transform .45s cubic-bezier(.22,.75,.25,1),opacity .35s ease;cursor:pointer}
+.ig-f.on{transform:scale(1);opacity:1;cursor:zoom-in;z-index:1}
+.ig-f img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:10px;background:var(--soft)}
+.ig.plan .ig-f img{object-fit:contain;background:#fff;box-shadow:inset 0 0 0 1px var(--line)}
+.ig-f span{position:absolute;right:2px;bottom:-18px;font-size:11px;color:var(--mute);font-variant-numeric:tabular-nums}
+.ig-f.noted::after{content:"";position:absolute;top:10px;right:10px;width:12px;height:12px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px #fff}
+.ig-f:focus-visible img{outline:2px solid var(--accent);outline-offset:3px}
+.ig-bar{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:2px}
+.ig-nav{width:36px;height:36px;border-radius:50%;border:0;background:var(--soft);color:var(--text);display:grid;place-items:center;cursor:pointer}
+.ig-nav:hover{background:var(--line)}.ig-n{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums;min-width:62px;text-align:center}.ig-n b{color:var(--text);font-weight:400}
+.ig-full{all:unset;cursor:pointer;font-size:13px;color:var(--mute);text-decoration:underline;text-underline-offset:3px;margin-left:8px}.ig-full:hover{color:var(--text)}
+.ig-side{display:flex;flex-direction:column;gap:16px;align-self:stretch;justify-content:center}
+.ig-side .g-k{display:flex;justify-content:space-between;align-items:center;color:var(--text)}
+.ig-dl{color:var(--mute);display:grid;place-items:center;width:30px;height:30px;border-radius:50%}.ig-dl:hover{background:var(--soft);color:var(--text)}
+.ig-side .g-form textarea{min-height:84px;border-color:var(--line);background:var(--solid);color:var(--text)}
+.ig-side .g-closed{color:var(--mute)}.ig-side .g-notes ol{max-height:180px}.ig-side .g-notes li button:hover{background:var(--soft)}
+@media (max-width:900px){.ig{grid-template-columns:1fr;gap:12px}.ig-track{--w:82%}.ig-side{justify-content:flex-start}}
+@media (prefers-reduced-motion:reduce){.ig-f{transition:none}}
 </style>
 </head>
 <body>
@@ -2232,9 +2256,9 @@ function galOpen(l, key, i){
   document.documentElement.classList.add('lb-on');
   galDraw(true);
 }
-function galClose(){ const el = document.getElementById('gal'); if (el) el.remove(); document.documentElement.classList.remove('lb-on'); render(true); }
+function galClose(){ const st = IG()[GAL.l.id + galSet().key]; if (st) st.i = GAL.i; const el = document.getElementById('gal'); if (el) el.remove(); document.documentElement.classList.remove('lb-on'); render(true); }
 const galSet = () => GAL.sets[GAL.s];
-function galImg(f, set, big){ return fileUrl(GAL.l, f.lo || f.id, big ? 'm' : (set.plan ? 'm' : 's')); }
+function galImg(f, set, big, l){ return fileUrl(l || GAL.l, f.lo || f.id, big ? 'm' : (set.plan ? 'm' : 's')); }
 function galDraw(jump){
   const el = document.getElementById('gal'), set = galSet(), { l } = GAL;
   el.innerHTML = `<header class="g-top"><span class="g-brand">${esc(l.addr)}</span><span class="g-acts"><a class="g-link" data-g="dl" href="#">Download</a><button type="button" class="g-link" data-g="close">Close</button></span></header>
@@ -2305,6 +2329,72 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'ArrowDown' || e.key === 'ArrowRight' || e.key === 'j') { e.preventDefault(); galGo(GAL.i + 1); }
   else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft' || e.key === 'k') { e.preventDefault(); galGo(GAL.i - 1); }
 });
+/* ===== Inline gallery on the listing: a sideways track, the focused photo large, notes beside it ===== */
+const IG = () => (UI.ig = UI.ig || {});
+function igSet(l, key){ return galSets(l).find(z => z.key === key); }
+function igHtml(l, key){
+  const set = igSet(l, key); if (!set) return '';
+  const st = IG()[l.id + key] || (IG()[l.id + key] = { i: 0 });
+  return `<div class="ig${set.plan ? ' plan' : ''}" data-ig="${l.id}" data-key="${key}">
+    <div class="ig-main"><div class="ig-track" tabindex="0" aria-label="${set.label}, use arrow keys to move">${set.list.map((f, k) => `<button type="button" class="ig-f${notesOf(set.x).some(n => n.f === f.id) ? ' noted' : ''}" data-k="${k}" aria-label="${set.plan ? 'Plan' : 'Photo'} ${k + 1} of ${set.list.length}"><img src="${galImg(f, set, false, l)}" alt="${esc(f.name)}" loading="${k < 4 ? 'eager' : 'lazy'}" decoding="async"><span>(${two(k + 1)})</span></button>`).join('')}</div>
+      <div class="ig-bar"><button type="button" class="ig-nav" data-ig-go="-1" aria-label="Previous">${ic('back', 18, 2)}</button><span class="ig-n"><b>${two(st.i + 1)}</b> / ${two(set.list.length)}</span><button type="button" class="ig-nav" data-ig-go="1" aria-label="Next">${ic('chev', 18, 2)}</button><button type="button" class="ig-full" data-ig-full>Full screen</button></div></div>
+    <aside class="ig-side"></aside></div>`;
+}
+function igCtx(el){ const l = byId(el.dataset.ig), key = el.dataset.key; return { l, key, set: igSet(l, key), st: IG()[l.id + key] }; }
+function igInit(root){
+  (root || document).querySelectorAll('.ig').forEach(el => {
+    const tr = el.querySelector('.ig-track'), { st } = igCtx(el);
+    const f = tr.querySelector(`[data-k="${st.i}"]`); if (f) tr.scrollLeft = f.offsetLeft - (tr.clientWidth - f.offsetWidth) / 2;
+    igFocus(el, true);
+    let t = 0; tr.addEventListener('scroll', () => { cancelAnimationFrame(t); t = requestAnimationFrame(() => igFocus(el)); }, { passive: true });
+  });
+}
+function igFocus(el, force){
+  const tr = el.querySelector('.ig-track'), { l, set, st } = igCtx(el), mid = tr.scrollLeft + tr.clientWidth / 2;
+  let best = 0, bd = 1e9;
+  tr.querySelectorAll('.ig-f').forEach(f => { const d = Math.abs(f.offsetLeft + f.offsetWidth / 2 - mid); if (d < bd) { bd = d; best = +f.dataset.k; } });
+  tr.querySelectorAll('.ig-f').forEach(f => {
+    const k = +f.dataset.k; f.classList.toggle('on', k === best);
+    if (Math.abs(k - best) <= 1) { const img = f.querySelector('img'); if (!img.dataset.up) { img.dataset.up = 1; const big = galImg(set.list[k], set, true, l), b = new Image(); b.onload = () => { img.src = big; }; b.src = big; } }
+  });
+  if (best !== st.i || force) { st.i = best; el.querySelector('.ig-n b').textContent = two(best + 1); igSide(el); }
+}
+function igGo(el, k){
+  const tr = el.querySelector('.ig-track'), { set } = igCtx(el); k = Math.max(0, Math.min(set.list.length - 1, k));
+  const f = tr.querySelector(`[data-k="${k}"]`); if (!f) return;
+  tr.scrollTo({ left: f.offsetLeft - (tr.clientWidth - f.offsetWidth) / 2, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+function igSide(el){
+  const side = el.querySelector('.ig-side'), { l, set, st } = igCtx(el), x = set.x, f = set.list[st.i], ns = notesOf(x), mine = ns.find(n => n.f === f.id), open = waiting(x);
+  side.innerHTML = `<p class="g-k">${set.plan ? 'Plan' : 'Photo'} ${two(st.i + 1)}<a class="ig-dl" href="${fileUrl(l, f.hi || f.id, 'dl')}" download aria-label="Download this one">${ic('download', 15, 2)}</a></p>
+    ${open ? `<form class="g-form" data-ig-form><textarea rows="3" aria-label="Note on ${set.plan ? 'plan' : 'photo'} ${st.i + 1}" placeholder="${mine ? '' : set.plan ? 'Anything to change? e.g. Bed 2 is 3.4m wide' : 'Anything to change? e.g. Brighten the kitchen'}">${mine ? esc(mine.t) : ''}</textarea><div class="g-row"><button class="btn sm go" type="submit">${mine ? 'Update note' : 'Add note'}</button>${mine ? '<button class="btn sm" type="button" data-ig-del>Remove</button>' : ''}</div></form>`
+      : `<p class="g-closed">${x.at > (x.review ?? -1) ? 'Approved. Notes are closed.' : 'You can leave notes here once it is ready for your review.'}</p>`}
+    ${ns.length ? `<div class="g-notes"><p class="g-k">${ns.length} ${ns.length === 1 ? 'note' : 'notes'} to send</p><ol>${ns.map(n => `<li><button type="button" data-ig-to="${esc(n.f)}"><b>${two(n.n)}</b><span>${esc(n.t)}</span></button></li>`).join('')}</ol>${open ? `<button type="button" class="btn go g-send" data-a="send-notes" data-id="${l.id}" data-v="${x.nid}">Send ${ns.length} ${ns.length === 1 ? 'note' : 'notes'}</button>` : ''}</div>` : ''}`;
+}
+document.addEventListener('click', e => {
+  const el = e.target.closest('.ig'); if (!el) return;
+  const { l, key, set, st } = igCtx(el);
+  const fig = e.target.closest('.ig-f');
+  if (fig) { e.preventDefault(); if (fig.classList.contains('on')) galOpen(l, key, st.i); else igGo(el, +fig.dataset.k); return; }
+  const go = e.target.closest('[data-ig-go]'); if (go) { igGo(el, st.i + +go.dataset.igGo); return; }
+  if (e.target.closest('[data-ig-full]')) { galOpen(l, key, st.i); return; }
+  const to = e.target.closest('[data-ig-to]'); if (to) { const k = set.list.findIndex(f => f.id === to.dataset.igTo); if (k >= 0) igGo(el, k); return; }
+  if (e.target.closest('[data-ig-del]')) { UI.notes[set.x.nid] = notesOf(set.x).filter(n => n.f !== set.list[st.i].id); saveNotes(); igMark(el); igSide(el); }
+});
+function igMark(el){ const { set } = igCtx(el); el.querySelectorAll('.ig-f').forEach(f => f.classList.toggle('noted', notesOf(set.x).some(n => n.f === set.list[+f.dataset.k].id))); }
+document.addEventListener('submit', e => {
+  if (!e.target.matches('[data-ig-form]')) return; e.preventDefault();
+  const el = e.target.closest('.ig'), { set, st } = igCtx(el), t = e.target.querySelector('textarea').value.trim(), f = set.list[st.i]; if (!t) return;
+  const ns = notesOf(set.x), ix = ns.findIndex(n => n.f === f.id), entry = { f: f.id, n: st.i + 1, name: f.name, t };
+  if (ix >= 0) ns[ix] = entry; else { ns.push(entry); ns.sort((a, b) => a.n - b.n); }
+  saveNotes(); igMark(el); igSide(el); toast('Note added');
+  if (st.i < set.list.length - 1) setTimeout(() => igGo(el, st.i + 1), 250);
+});
+document.addEventListener('keydown', e => {
+  const tr = e.target.closest && e.target.closest('.ig-track'); if (!tr) return;
+  const el = tr.closest('.ig'), { st } = igCtx(el);
+  if (e.key === 'ArrowRight') { e.preventDefault(); igGo(el, st.i + 1); } else if (e.key === 'ArrowLeft') { e.preventDefault(); igGo(el, st.i - 1); }
+});
 const noteTray = (l, x) => { const ns = notesOf(x); return ns.length ? `<div class="ntray"><p><b>${ns.length} ${ns.length === 1 ? 'note' : 'notes'}</b> ${ns.map(n => `<span>${n.n}. ${esc(n.t.length > 40 ? n.t.slice(0, 40) + '…' : n.t)}</span>`).join('')}</p><button class="btn sm go" data-a="send-notes" data-id="${l.id}" data-v="${x.nid}">Send changes</button></div>` : ''; };
 function realBody(l, x, show){
   if (x.key === 'iguide') {   // the link comes from the iGUIDE card's Files field in Notion
@@ -2319,13 +2409,13 @@ function realBody(l, x, show){
   if (x.key === 'photos' || x.key === 'dusk' || x.key === 'drone') {
     if (x.key !== 'photos') return '';
     if (!M.photos.length) return '<p class="note">The photos are not in the Drive folder yet.</p>';
-    return `<div class="grid">${M.photos.slice(0, UI.allPh === l.id ? 999 : 11).map(p => `<button type="button" class="ph img${notesOf(x).some(n => n.f === p.id) ? ' noted' : ''}" data-a="lb" data-id="${l.id}" data-v="${x.nid}" data-i="${M.photos.indexOf(p)}" data-s="photos"><img src="${fileUrl(l, p.lo || p.id, 's')}" alt="${esc(p.name)}" loading="lazy"></button>`).join('')}${M.photos.length > 11 && UI.allPh !== l.id ? `<button type="button" class="ph more" data-a="all-photos" data-id="${l.id}">+${M.photos.length - 11}</button>` : ''}</div>
-      <div class="dlrow"><button type="button" class="btn sm ink" data-a="gallery" data-id="${l.id}">View gallery</button>${M.hiCount ? dl(zipUrl(l, 'hi'), `High res (${M.hiCount})`) : ''}${M.loCount ? dl(zipUrl(l, 'lo'), `Low res for web (${M.loCount})`) : ''}</div>${noteTray(l, x)}`;
+    return `${igHtml(l, 'photos')}
+      <div class="dlrow">${M.hiCount ? dl(zipUrl(l, 'hi'), `High res (${M.hiCount})`) : ''}${M.loCount ? dl(zipUrl(l, 'lo'), `Low res for web (${M.loCount})`) : ''}</div>`;
   }
   if (x.key === 'plan' || x.key === 'siteplan') {
     if (!M.plan.length) return '<p class="note">The floor plan is not in the Drive folder yet.</p>';
-    return `<div class="grid">${M.plan.slice(0, 4).map(f => `<button type="button" class="ph wide2 plan2 real${notesOf(x).some(n => n.f === f.id) ? ' noted' : ''}" data-a="lb" data-id="${l.id}" data-v="${x.nid}" data-i="${M.plan.indexOf(f)}" data-s="plan"><img src="${fileUrl(l, f.id, 'm')}" alt="${esc(f.name)}" loading="lazy"></button>`).join('')}</div>
-      <div class="dlrow">${M.plan.map(f => dl(fileUrl(l, f.id, 'dl'), esc(f.name))).join('')}</div>${noteTray(l, x)}`;
+    return `${igHtml(l, 'plan')}
+      <div class="dlrow">${M.plan.map(f => dl(fileUrl(l, f.id, 'dl'), esc(f.name))).join('')}</div>`;
   }
   if (!M.video.length) return '<p class="note">The video is not in the Drive folder yet.</p>';
   return `<div class="grid">${M.video.slice(0, 2).map(f => `<a class="ph wide2 img" href="${fileUrl(l, f.id, 'dl')}"><img src="${fileUrl(l, f.id, 'l')}" alt="" loading="lazy"><span class="play">${glyph('play', 14)}</span></a>`).join('')}</div>
@@ -2763,7 +2853,7 @@ function render(keep){
   const ls = view.querySelector('.lcard .list'), ly = ls ? ls.scrollTop : 0;
   document.body.classList.toggle('bare', v === 'signin' || v === 'meet');
   if (NOTION) (v === 'listing' ? [byId(id)].filter(Boolean) : S.listings).forEach(loadMedia);
-  view.innerHTML = V[v](id); trayify(view);
+  view.innerHTML = V[v](id); trayify(view); requestAnimationFrame(() => igInit(view));
   view.classList.remove('enter'); if (!keep && !UI.vt) { void view.offsetWidth; view.classList.add('enter'); }   // frequent moves (opening a listing) skip the staggered entrance
   const ls2 = view.querySelector('.lcard .list'); if (ls2 && keep) ls2.scrollTop = ly;
   placeThumb();
