@@ -33,7 +33,7 @@ export async function GET(request: NextRequest) {
   // Real listings from the Portal Project Tracker in Notion. If Notion can't be reached the page says so rather than showing samples.
   let jobs: Job[] | null = null, jobsError = false;
   if (notionReady()) {
-    try { jobs = await listJobs(me.agency?.name ?? null, me.role === 'team'); }
+    try { jobs = await listJobs(me.agency?.notion ?? null, me.role === 'team'); }
     catch (e) { console.error('notion listJobs failed', e); jobsError = true; jobs = []; }
   }
   // Live Meta numbers for jobs with a campaign linked in Notion (cached 15 min). If Meta doesn't answer, the last good

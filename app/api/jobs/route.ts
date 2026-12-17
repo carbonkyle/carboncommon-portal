@@ -19,7 +19,7 @@ export async function POST(request: NextRequest) {
     const jobId = action === 'sold' ? id : jobOf(page);
     if (!jobId) return NextResponse.json({ error: 'Not found' }, { status: 404 });
     const job = action === 'sold' ? page : await getPage(jobId);
-    if (me.role !== 'team' && agencyOf(job) !== me.agency?.name) return NextResponse.json({ error: 'Not yours' }, { status: 403 });
+    if (me.role !== 'team' && agencyOf(job) !== me.agency?.notion) return NextResponse.json({ error: 'Not yours' }, { status: 403 });
 
     const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' });
     if (action === 'approve') {

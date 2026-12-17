@@ -6,7 +6,7 @@ import { supabaseAdmin } from './supabase/admin';
 export type Role = 'agent' | 'agency_admin' | 'team';
 export type Me = {
   id: string; email: string; name: string; phone: string | null; role: Role;
-  agency: { id: string; name: string; zone: number; rates: Record<string, number> } | null;
+  agency: { id: string; name: string; notion: string; zone: number; rates: Record<string, number> } | null;   // notion = the agency name on Notion listings
 };
 
 /** The signed-in person with their profile and agency, or null. */
@@ -19,8 +19,8 @@ export async function getMe(): Promise<Me | null> {
   if (!p) return null;   // signed in but never invited: no access
   let agency: Me['agency'] = null;
   if (p.agency_id) {
-    const { data: a } = await admin.from('agencies').select('id, name, zone, rates').eq('id', p.agency_id).maybeSingle();
-    if (a) agency = { id: a.id, name: a.name, zone: a.zone, rates: (a.rates || {}) as Record<string, number> };
+    const { data: a } = await admin.from('agencies').select('*').eq('id', p.agency_id).maybeSingle();
+    if (a) agency = { id: a.id, name: a.name, notion: ((a.details as { notion?: string } | null)?.notion || a.name).trim(), zone: a.zone, rates: (a.rates || {}) as Record<string, number> };
   }
   return { id: user.id, email: user.email || '', name: p.full_name || user.email || '', phone: p.phone, role: p.role as Role, agency };
 }

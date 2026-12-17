@@ -32,7 +32,7 @@ function specFromJob(j: ReturnType<typeof jobFromPage>): Spec {
     post: 'drive', ads: !!j.camp, tier: Math.max(0, TIER.findIndex((t) => t.name === j.camp)), addons: j.addons.map((a) => map[a]).filter(Boolean), rooms: j.rooms || 1,
   };
 }
-async function mayTouch(me: Me, agency: string) { return me.role === 'team' || agency === me.agency?.name; }
+async function mayTouch(me: Me, agency: string) { return me.role === 'team' || agency === me.agency?.notion; }
 function ready() {
   if (!notionReady()) return 'Notion is not connected yet.';
   if (!process.env.GOOGLE_CLIENT_ID) return 'Google is not connected yet.';
@@ -78,8 +78,8 @@ export async function POST(request: NextRequest) {
   // Whose job: an agent books for their agency; the team picks one.
   let agency = me.agency;
   if (me.role === 'team' && b.agencyId) {
-    const { data } = await supabaseAdmin().from('agencies').select('id, name, zone, rates').eq('id', String(b.agencyId)).maybeSingle();
-    if (data) agency = { id: data.id, name: data.name, zone: data.zone, rates: (data.rates || {}) as Record<string, number> };
+    const { data } = await supabaseAdmin().from('agencies').select('*').eq('id', String(b.agencyId)).maybeSingle();
+    if (data) agency = { id: data.id, name: data.name, notion: ((data.details as { notion?: string } | null)?.notion || data.name).trim(), zone: data.zone, rates: (data.rates || {}) as Record<string, number> };
   }
   if (!agency) return err(me.role === 'team' ? 'Pick which agency this is for.' : 'Your account is not linked to an agency yet. Call Kyle on 0478 107 244.');
 
@@ -104,7 +104,7 @@ export async function POST(request: NextRequest) {
 
     // 1. The job in Notion
     const job = await createPage(JOBS_DB, {
-      Address: N.title(title), Suburb: N.text(sub), Agency: N.text(agency.name), Agent: N.text(agentName),
+      Address: N.title(title), Suburb: N.text(sub), Agency: N.text(agency.notion), Agent: N.text(agentName),
       'Agent phone': N.phone(agentPhone), 'Agent email': N.email(me.role !== 'team' ? me.email : String(b.agentEmail || '').trim().slice(0, 120)),
       Package: N.select(PKG_NAME[spec.media]), 'Add-ons': N.multi(addonNames), 'Ad campaign': N.select(spec.ads ? TIER[spec.tier].name : null),
       'Staging rooms': N.num(spec.addons.includes('staging') ? spec.rooms : null),

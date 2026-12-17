@@ -38,7 +38,7 @@ export async function GET(request: NextRequest) {
   const q = request.nextUrl.searchParams, jobId = q.get('job') || '', wk = q.get('week') || 'all';
   if (!/^[0-9a-f-]{32,36}$/i.test(jobId)) return new Response('Not found', { status: 404 });
   const page = await getPage(jobId).catch(() => null);
-  if (!page || (me.role !== 'team' && agencyOf(page) !== me.agency?.name)) return new Response('Not found', { status: 404 });
+  if (!page || (me.role !== 'team' && agencyOf(page) !== me.agency?.notion)) return new Response('Not found', { status: 404 });
   const j = jobFromPage(page), id = campaignIdOf(j.meta);
   if (!metaReady() || !id) return new Response('This listing has no campaign linked yet.', { status: 404 });
   const snap = readSnap(j.adsSnap), st = (await campaignStats(id)) || (snap && snap.campaign === id ? snap : null);
