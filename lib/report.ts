@@ -52,9 +52,10 @@ export async function buildReport(d: ReportData): Promise<Uint8Array> {
   let y = H - M;
 
   // header: the two-dot mark, studio name, report label
-  p.drawCircle({ x: M + 5.5, y: y - 15.5, size: 5.5, color: INK });
-  p.drawCircle({ x: M + 18.5, y: y - 2.5, size: 5.5, color: INK });
-  p.drawText('carbon common', { x: M + 32, y: y - 15, size: 15, font: disp, color: INK });
+  // the two-dot mark on its own (circles of r 9.15 in a 40 box, scaled to 24pt)
+  const mk = 24 / 40;
+  p.drawCircle({ x: M + 9.15 * mk, y: y - 30.85 * mk, size: 9.15 * mk, color: INK });
+  p.drawCircle({ x: M + 30.85 * mk, y: y - 9.15 * mk, size: 9.15 * mk, color: INK });
   const lab = d.ended && !d.toDate ? 'Final vendor report' : 'Vendor report';
   const LAB = lab.toUpperCase();
   p.drawText(LAB, { x: W - M - reg.widthOfTextAtSize(LAB, 8.5), y: y - 13, size: 8.5, font: reg, color: MUTE });
