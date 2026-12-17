@@ -3108,8 +3108,7 @@ function umPanel(){
   if (t === 'profile') return `<p class="um-h">Profile</p><div class="um-me"><span class="um-av">${esc((me.name || 'You').split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase())}</span><span><b>${esc(me.name || '')}</b><small>${esc(me.email || '')}</small><small>${esc(me.role === 'team' ? 'Carbon Common team' : (me.agency && me.agency.name) || '')}</small></span></div>
     <div class="um-links">${me.role === 'team' ? '<a href="/team">Team back end</a>' : ''}<a href="/set-password">Change password</a><a href="/auth/signout">Sign out</a></div>`;
   return `<p class="um-h">Settings</p><p class="um-lab">Appearance</p><div class="um-seg" role="radiogroup" aria-label="Appearance">${[['light', 'Light'], ['dark', 'Dark'], ['auto', 'Auto']].map(([v, lab]) => `<button type="button" role="radio" aria-checked="${umTheme() === v}" class="${umTheme() === v ? 'on' : ''}" data-um-theme="${v}">${lab}</button>`).join('')}</div>
-    <p class="um-lab">Shoot-day texts</p><p class="um-note">${me.phone ? `Sent to ${esc(me.phone)} on the morning of each shoot.` : 'Sent to the agent\'s mobile on the morning of each shoot.'}</p>
-    <p class="um-note">Need something changed? Call Kyle on 0478 107 244.</p>`;
+`;
 }
 function umDraw(){
   const el = document.getElementById('umenu'); if (!el) return;
