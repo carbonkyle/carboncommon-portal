@@ -184,7 +184,10 @@ button:focus-visible{outline:2px solid var(--g);outline-offset:2px}
 .rev p{margin-top:12px;font-size:17px;max-width:none}
 .map{padding:0;overflow:hidden;background:radial-gradient(closest-side at 50% 50%,#fdfefd,transparent)}
 #mapw{position:absolute;inset:0;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 6%,#000 86%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 6%,#000 86%,transparent 100%)}
-#mapw svg{width:100%;height:100%;display:block}
+#mapw svg{width:100%;height:100%;display:block;cursor:grab;touch-action:none}#mapw svg.drag{cursor:grabbing}
+.mzoom{position:absolute;right:26px;top:24px;z-index:3;display:flex;flex-direction:column;gap:6px}
+.mzoom button{width:38px;height:38px;border-radius:50%;border:1px solid var(--line,#e6e9e5);background:#fff;color:var(--ink);font:600 20px/1 Manrope,sans-serif;cursor:pointer;display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.mzoom button:hover{background:#f2f5f1}.mzoom .zr{font-size:13px}
 #mapw text{font:600 12px Manrope,sans-serif}
 .mhead{position:absolute;left:30px;right:30px;top:24px;z-index:2;pointer-events:none}
 .mhead h3{font-size:22px}
@@ -228,6 +231,7 @@ button:focus-visible{outline:2px solid var(--g);outline-offset:2px}
   </div>
   <div class="cell map">
     <div id="mapw"></div>
+    <div class="mzoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zre" class="zr" aria-label="Show the whole map">⤢</button></div>
     <div class="mhead">
       <div><h3>Region dominance</h3><p style="margin:4px 0 0;color:var(--mute);font-size:15px">30 km around the Marrickville office</p></div>
     </div>
@@ -458,11 +462,44 @@ const EXISTING_CLIENTS = [
 ];
 const norm = (x) => String(x).toUpperCase().replace(/[^A-Z]/g, '');
 let mapDots = null;
+// Map zoom: wheel or pinch to zoom, drag to move, + / − / ⤢ buttons. Goes back to the whole map after 3 idle minutes.
+const MZ = {z: 1, cx: -45, cy: 0}; let MAP_R = null, mzRaf = 0, mzIdle = 0;
+function mzApply(redraw = true) {
+  const z = MZ.z; const hw = 385 / z, hh = 318 / z;
+  MZ.cx = Math.max(-430 + hw, Math.min(340 - hw, MZ.cx)); MZ.cy = Math.max(-318 + hh, Math.min(318 - hh, MZ.cy));
+  const svg = document.querySelector('#mapw svg'); if (!svg) return;
+  svg.setAttribute('viewBox', `${MZ.cx - hw} ${MZ.cy - hh} ${2 * hw} ${2 * hh}`);
+  $('mhq').setAttribute('transform', `scale(${1 / z})`);
+  if (redraw && MAP_R && !mzRaf) mzRaf = requestAnimationFrame(() => { mzRaf = 0; renderMap(MAP_R); });
+  clearTimeout(mzIdle); if (z > 1) mzIdle = setTimeout(() => { MZ.z = 1; MZ.cx = -45; MZ.cy = 0; mzApply(); }, 180000);
+}
+function mzAt(f, px, py) { // zoom by f keeping svg point (px,py) still
+  const z2 = Math.max(1, Math.min(8, MZ.z * f)); const k = MZ.z / z2;
+  MZ.cx = px + (MZ.cx - px) * k; MZ.cy = py + (MZ.cy - py) * k; MZ.z = z2; mzApply();
+}
+function initZoom() {
+  const svg = document.querySelector('#mapw svg');
+  const pt = (e) => { const m = svg.getScreenCTM().inverse(); const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m); return [p.x, p.y]; };
+  svg.addEventListener('wheel', (e) => { e.preventDefault(); const [x, y] = pt(e); mzAt(Math.exp(-e.deltaY * 0.0015), x, y); }, {passive: false});
+  svg.addEventListener('dblclick', (e) => { const [x, y] = pt(e); mzAt(2, x, y); });
+  const ptrs = new Map(); let last = null, pinch = 0;
+  svg.addEventListener('pointerdown', (e) => { svg.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, e); svg.classList.add('drag'); last = pt(e); if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); } });
+  svg.addEventListener('pointermove', (e) => {
+    if (!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId, e);
+    if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); const [x, y] = pt({clientX: (a.clientX + b.clientX) / 2, clientY: (a.clientY + b.clientY) / 2}); if (pinch) mzAt(d / pinch, x, y); pinch = d; return; }
+    const p = pt(e); MZ.cx -= p[0] - last[0]; MZ.cy -= p[1] - last[1]; mzApply(false); last = pt(e);
+  });
+  const up = (e) => { ptrs.delete(e.pointerId); pinch = 0; if (!ptrs.size) { svg.classList.remove('drag'); mzApply(); } else last = pt([...ptrs.values()][0]); };
+  svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
+  $('zin').onclick = () => mzAt(1.6, MZ.cx, MZ.cy); $('zout').onclick = () => mzAt(1 / 1.6, MZ.cx, MZ.cy);
+  $('zre').onclick = () => { MZ.z = 1; MZ.cx = -45; MZ.cy = 0; mzApply(); };
+}
 function initMap() {
   const w = $('mapw'); const vb = [-430, -318, 770, 636];
   const r = GEO.spacing * 10 * 0.4; const D = GEO.dots; let c = '';
   for (let k = 0; k < D.length; k += 3) c += `<circle cx="${D[k]}" cy="${D[k + 1]}" r="${r}"/>`;
-  w.innerHTML = `<svg viewBox="${vb.join(' ')}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Map of Sydney within 30 kilometres of the office, with suburbs filled where Carbon Common has client agencies or has shot listings"><g id="mdots">${c}</g><circle cx="0" cy="0" r="300" fill="none" stroke="#121513" stroke-opacity=".35" stroke-width="1.6" stroke-dasharray="4 7"/><text x="0" y="-306" text-anchor="middle" style="fill:#8b918b;font-size:12px">30 km</text><g id="mroutes"></g><g id="mlabels"></g><circle class="hqp" cx="0" cy="0" r="10" fill="#2bd45f"/><circle cx="0" cy="0" r="9" fill="#121513" stroke="#fff" stroke-width="3"/><g transform="translate(0,26)"><rect x="-74" y="-13" width="148" height="26" rx="13" fill="#121513"/><text x="0" y="4.5" text-anchor="middle" style="fill:#fff;font-size:13px">Carbon Common HQ</text></g></svg>`;
+  w.innerHTML = `<svg viewBox="${vb.join(' ')}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Map of Sydney within 30 kilometres of the office, with suburbs filled where Carbon Common has client agencies or has shot listings"><g id="mdots">${c}</g><circle cx="0" cy="0" r="300" fill="none" stroke="#121513" stroke-opacity=".35" stroke-width="1.6" stroke-dasharray="4 7" vector-effect="non-scaling-stroke"/><text x="0" y="-306" text-anchor="middle" style="fill:#8b918b;font-size:12px">30 km</text><g id="mroutes"></g><g id="mlabels"></g><g id="mhq"><circle class="hqp" cx="0" cy="0" r="10" fill="#2bd45f"/><circle cx="0" cy="0" r="9" fill="#121513" stroke="#fff" stroke-width="3"/><g transform="translate(0,26)"><rect x="-74" y="-13" width="148" height="26" rx="13" fill="#121513"/><text x="0" y="4.5" text-anchor="middle" style="fill:#fff;font-size:13px">Carbon Common HQ</text></g></g></svg>`;
+  initZoom();
   const els = w.querySelectorAll('#mdots circle'); mapDots = [];
   for (let k = 0, n = 0; k < D.length; k += 3, n++) mapDots.push([els[n], D[k + 2], Math.hypot(D[k], D[k + 1]) <= 300]);
 }
@@ -484,6 +521,7 @@ function mapData(R) {
   return {listing, clients, agents, worked, primary};
 }
 function renderMap(R) {
+  MAP_R = R;
   if (!mapDots) initMap();
   const {listing, clients, agents, worked, primary} = mapData(R);
   for (const [el, si, inside] of mapDots) {
@@ -491,22 +529,31 @@ function renderMap(R) {
     if (el.getAttribute('fill') !== f) el.setAttribute('fill', f);
   }
   // routes and labels to client suburbs
-  let rt = '', lb = '', dt = ''; const placed = [[0, 26], [0, 0]]; const named = new Set();
+  const Z = MZ.z; const top = MZ.cy - 318 / Z + 40 / Z, bot = MZ.cy + 318 / Z - 90 / Z;
+  let rt = '', lb = '', dt = ''; const placed = [[0, 26 / Z], [0, 0]]; const named = new Set();
   [...clients.entries()].sort((a, b) => Math.hypot(...CEN(b[0])) - Math.hypot(...CEN(a[0]))).forEach(([si, list]) => {
     const [x, y] = CEN(si); const mx = x / 2 - y * .22, my = y / 2 + x * .22;
-    rt += `<path d="M0 0 Q${mx.toFixed(0)} ${my.toFixed(0)} ${x} ${y}" fill="none" stroke="#2bd45f" stroke-width="2" stroke-dasharray="5 6"/>`;
+    rt += `<path d="M0 0 Q${mx.toFixed(0)} ${my.toFixed(0)} ${x} ${y}" fill="none" stroke="#2bd45f" stroke-width="2" stroke-dasharray="5 6" vector-effect="non-scaling-stroke"/>`;
     const fresh = list.filter((a) => !named.has(a.name) && (!primary.has(norm(a.name)) || primary.get(norm(a.name)) === si)); fresh.forEach((a) => named.add(a.name));
-    if (!fresh.length) { dt += `<circle cx="${x}" cy="${y}" r="6" fill="#121513" stroke="#fff" stroke-width="2.5"/>`; return; }
+    if (!fresh.length) { dt += `<circle cx="${x}" cy="${y}" r="${6 / Z}" fill="#121513" stroke="#fff" stroke-width="${2.5 / Z}"/>`; return; }
     const name = fresh[0].name + (fresh.length > 1 ? ' +' + (fresh.length - 1) : ''); const label = name.length > 28 ? name.slice(0, 27) + '…' : name;
     const n = fresh.reduce((t, a) => t + (a.agents || 0), 0); const txt = label + (n ? ' · ' + n + (n === 1 ? ' agent' : ' agents') : '');
-    const hit = (v) => placed.some((p) => Math.abs(p[0] - x) < 150 && Math.abs(p[1] - v) < 28);
+    const hit = (v) => placed.some((p) => Math.abs(p[0] - x) < 150 / Z && Math.abs(p[1] - v) < 28 / Z);
     let ly = y - 22;
-    for (let k = 0; k < 24; k++) { const v = k % 2 ? y + 24 + 30 * ((k - 1) / 2) : y - 22 - 30 * (k / 2); if (v > -282 && v < 250 && !hit(v)) { ly = v; break; } }
+    ly = y - 22 / Z;
+    for (let k = 0; k < 24; k++) { const v = k % 2 ? y + (24 + 30 * ((k - 1) / 2)) / Z : y - (22 + 30 * (k / 2)) / Z; if (v > top && v < bot && !hit(v)) { ly = v; break; } }
     placed.push([x, ly]);
     const w = txt.length * 6.6 + 22;
-    dt += `<circle cx="${x}" cy="${y}" r="6" fill="#121513" stroke="#fff" stroke-width="2.5"/>`; lb += `<g transform="translate(${x},${ly})"><rect x="${-w / 2}" y="-12" width="${w}" height="24" rx="12" fill="#c9f6d4"/><text x="0" y="4" text-anchor="middle" style="fill:#0c6a2f">${esc(txt)}</text></g>`;
+    dt += `<circle cx="${x}" cy="${y}" r="${6 / Z}" fill="#121513" stroke="#fff" stroke-width="${2.5 / Z}"/>`; lb += `<g transform="translate(${x},${ly}) scale(${1 / Z})"><rect x="${-w / 2}" y="-12" width="${w}" height="24" rx="12" fill="#c9f6d4"/><text x="0" y="4" text-anchor="middle" style="fill:#0c6a2f">${esc(txt)}</text></g>`;
   });
-  $('mroutes').innerHTML = rt; $('mlabels').innerHTML = dt + lb;
+  // zoomed in: name the filled suburbs on screen
+  let sn = '';
+  if (Z >= 2.2) {
+    const hw = 385 / Z, hh = 318 / Z; const seen = new Set([...clients.keys(), ...worked, ...listing.keys()]);
+    for (const si of seen) { const [x, y] = CEN(si); if (Math.abs(x - MZ.cx) > hw || Math.abs(y - MZ.cy) > hh) continue;
+      sn += `<text x="${x}" y="${y}" transform="translate(${x},${y}) scale(${1 / Z}) translate(${-x},${-y})" text-anchor="middle" dy="${clients.has(si) ? 22 : 4}" style="fill:#121513;font-size:12px;font-weight:600;paint-order:stroke;stroke:#fff;stroke-width:3px">${esc(GEO.suburbs[si])}</text>`; }
+  }
+  $('mroutes').innerHTML = rt; $('mlabels').innerHTML = sn + dt + lb;
   const covered = [...IN30].filter((i) => clients.has(i) || worked.has(i) || listing.has(i)).length;
   const cov = IN30.size ? Math.round(covered / IN30.size * 1000) / 10 : 0;
   $('mcov').innerHTML = (S.jobs ? cov : '—') + '<small>%</small>';
