@@ -1685,19 +1685,19 @@ html.hi-on .brand-out{opacity:0}html.hi-in .brand-out{opacity:1;transition:opaci
 /* Account menu */
 .main{position:relative}
 .umenu{position:absolute;top:20px;right:20px;z-index:40;display:flex;align-items:center;justify-content:flex-end}
-.um-t{position:relative;z-index:2;width:56px;height:56px;border-radius:50%;border:0;background:var(--solid);color:var(--text);display:grid;place-items:center;cursor:pointer;box-shadow:0 0 0 1px var(--line),0 8px 22px -10px rgba(0,0,0,.28);transition:transform .2s var(--spring),box-shadow .2s}
+.um-t{position:relative;z-index:2;width:42px;height:42px;border-radius:50%;border:0;background:var(--solid);color:var(--text);display:grid;place-items:center;cursor:pointer;box-shadow:0 0 0 1px var(--line),0 8px 22px -10px rgba(0,0,0,.28);transition:transform .2s var(--spring),box-shadow .2s}
 .um-t:active{transform:scale(.96)}.um-t:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-.um-burger{position:relative;width:20px;height:14px}.um-burger i{position:absolute;left:0;right:0;height:1.75px;border-radius:2px;background:currentColor;transition:transform .35s var(--spring),opacity .2s,top .35s var(--spring)}
-.um-burger i:nth-child(1){top:0}.um-burger i:nth-child(2){top:6px}.um-burger i:nth-child(3){top:12px}
-.umenu.open .um-burger i:nth-child(1){top:6px;transform:rotate(45deg)}.umenu.open .um-burger i:nth-child(2){opacity:0}.umenu.open .um-burger i:nth-child(3){top:6px;transform:rotate(-45deg)}
-.um-dot{position:absolute;top:12px;right:12px;width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--solid)}
-.um-pill{position:absolute;right:0;top:0;height:56px;display:flex;align-items:center;gap:4px;padding:0 60px 0 10px;border-radius:999px;background:var(--solid);box-shadow:0 0 0 1px var(--line),0 8px 22px -10px rgba(0,0,0,.22);clip-path:inset(0 0 0 calc(100% - 56px) round 999px);transition:clip-path .45s cubic-bezier(.22,.75,.25,1)}
+.um-burger{position:relative;width:16px;height:11px}.um-burger i{position:absolute;left:0;right:0;height:1.75px;border-radius:2px;background:currentColor;transition:transform .35s var(--spring),opacity .2s,top .35s var(--spring)}
+.um-burger i:nth-child(1){top:0}.um-burger i:nth-child(2){top:4.75px}.um-burger i:nth-child(3){top:9.5px}
+.umenu.open .um-burger i:nth-child(1){top:4.75px;transform:rotate(45deg)}.umenu.open .um-burger i:nth-child(2){opacity:0}.umenu.open .um-burger i:nth-child(3){top:4.75px;transform:rotate(-45deg)}
+.um-dot{position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--solid)}
+.um-pill{position:absolute;right:0;top:0;height:42px;display:flex;align-items:center;gap:2px;padding:0 46px 0 6px;border-radius:999px;background:var(--solid);box-shadow:0 0 0 1px var(--line),0 8px 22px -10px rgba(0,0,0,.22);clip-path:inset(0 0 0 calc(100% - 42px) round 999px);transition:clip-path .45s cubic-bezier(.22,.75,.25,1)}
 .umenu.open .um-pill{clip-path:inset(0 0 0 0 round 999px)}
-.um-i{position:relative;width:44px;height:44px;border-radius:50%;border:0;background:transparent;color:var(--mute);display:grid;place-items:center;cursor:pointer;opacity:0;transform:translateX(12px);transition:opacity .25s,transform .35s var(--spring),background .2s,color .2s}
+.um-i{position:relative;width:34px;height:34px;border-radius:50%;border:0;background:transparent;color:var(--mute);display:grid;place-items:center;cursor:pointer;opacity:0;transform:translateX(12px);transition:opacity .25s,transform .35s var(--spring),background .2s,color .2s}
 .umenu.open .um-i{opacity:1;transform:none}.umenu.open .um-i:nth-child(3){transition-delay:.04s}.umenu.open .um-i:nth-child(2){transition-delay:.08s}.umenu.open .um-i:nth-child(1){transition-delay:.12s}
 .um-i:hover{color:var(--text);background:var(--soft)}.um-i.on{color:var(--text);background:var(--soft)}.um-i:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-.um-badge{position:absolute;top:4px;right:2px;min-width:17px;height:17px;padding:0 4px;box-sizing:border-box;border-radius:999px;background:var(--accent);color:#1E1D1B;font:500 10.5px/17px Arial,sans-serif;text-align:center}
-.um-pop{position:absolute;top:66px;right:0;width:320px;max-height:min(70vh,520px);overflow:auto;padding:16px;border-radius:20px;background:var(--solid);box-shadow:0 0 0 1px var(--line),0 24px 48px -20px rgba(0,0,0,.25);opacity:0;transform:translateY(-6px) scale(.98);transform-origin:top right;transition:opacity .2s,transform .3s var(--spring)}
+.um-badge{position:absolute;top:0;right:-2px;min-width:15px;height:15px;padding:0 3px;box-sizing:border-box;border-radius:999px;background:var(--accent);color:#1E1D1B;font:500 9.5px/15px Arial,sans-serif;text-align:center}
+.um-pop{position:absolute;top:52px;right:0;width:320px;max-height:min(70vh,520px);overflow:auto;padding:16px;border-radius:20px;background:var(--solid);box-shadow:0 0 0 1px var(--line),0 24px 48px -20px rgba(0,0,0,.25);opacity:0;transform:translateY(-6px) scale(.98);transform-origin:top right;transition:opacity .2s,transform .3s var(--spring)}
 .um-pop.in{opacity:1;transform:none}
 .um-h{margin:0 0 10px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
 .um-list{list-style:none;margin:0;padding:0}.um-list a{display:flex;gap:12px;align-items:flex-start;padding:10px;margin:0 -10px;border-radius:12px;color:var(--text);text-decoration:none}.um-list a:hover{background:var(--soft)}
@@ -1710,7 +1710,7 @@ html.hi-on .brand-out{opacity:0}html.hi-in .brand-out{opacity:1;transition:opaci
 .um-lab{margin:14px 0 8px;font-size:13px;font-weight:500;color:var(--text)}.um-lab:first-of-type{margin-top:0}
 .um-seg{display:flex;background:var(--soft);border-radius:999px;padding:3px}.um-seg button{all:unset;flex:1;text-align:center;cursor:pointer;padding:7px 0;border-radius:999px;font-size:13px;color:var(--mute);transition:background .2s,color .2s}
 .um-seg button.on{background:var(--solid);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.12)}.um-seg button:focus-visible{outline:2px solid var(--accent)}
-.hhead{padding-right:84px}
+.hhead{padding-right:64px}
 @media (max-width:920px){.umenu{display:none}.hhead{padding-right:0}}
 @media (prefers-reduced-motion:reduce){.um-pill,.um-i,.um-pop,.um-burger i{transition:none}}
 /* the sidebar's account links and theme switch now live in the menu (phones keep them) */
@@ -1775,9 +1775,9 @@ html.hi-on .brand-out{opacity:0}html.hi-in .brand-out{opacity:1;transition:opaci
   <div class="main">
     <div class="umenu" id="umenu">
       <div class="um-pill" role="toolbar" aria-label="Your account">
-        <button type="button" class="um-i" data-um="notes" aria-label="Notifications"><span data-gl="bell" data-s="20"></span><b class="um-badge" id="um-badge" hidden></b></button>
-        <button type="button" class="um-i" data-um="profile" aria-label="Profile"><span data-gl="user" data-s="20"></span></button>
-        <button type="button" class="um-i" data-um="settings" aria-label="Settings"><span data-gl="gear" data-s="20"></span></button>
+        <button type="button" class="um-i" data-um="notes" aria-label="Notifications"><span data-gl="bell" data-s="17"></span><b class="um-badge" id="um-badge" hidden></b></button>
+        <button type="button" class="um-i" data-um="profile" aria-label="Profile"><span data-gl="user" data-s="17"></span></button>
+        <button type="button" class="um-i" data-um="settings" aria-label="Settings"><span data-gl="gear" data-s="17"></span></button>
       </div>
       <button type="button" class="um-t" id="um-t" aria-expanded="false" aria-label="Open your menu"><span class="um-burger" aria-hidden="true"><i></i><i></i><i></i></span><b class="um-dot" id="um-dot" hidden></b></button>
       <div class="um-pop" id="um-pop" role="dialog" aria-label="Menu panel" hidden></div>
@@ -3069,8 +3069,7 @@ function render(keep){
   if (slot) { const el = mapEl(), first = !el.isConnected, prev = M.shown.map(l => l.id).join(); slot.replaceWith(el); const F = UI.filter, shown = sorted(F < 0 ? L : L.filter(l => phase(l) === F)); setMapData(L, shown); if (M.data) { if (!M.vb) fitTo(shown, false); else if (prev !== shown.map(l => l.id).join()) fitTo(shown, true); else { M.vb = clampVB({ ...M.vb }); place(); } } }
   const need = sorted(L).filter(l => phase(l) === 2);
   const live = L.filter(l => { const a = adsOf(l); return a && a.at === 2 && a.status === 'live' && a.day; }), sumK = k => live.reduce((t, l) => t + adsOf(l).stats[k], 0);
-  document.getElementById('nav').innerHTML = `<a class="nv" href="#home"${v === 'home' ? ' aria-current="page"' : ''}>${ic('home')}<span>Home</span></a><a class="nv" href="#listings"${v === 'listings' ? ' aria-current="page"' : ''}>${ic('list')}<span>Listings</span><b>${L.length}</b></a>${need.length ? `<p class="lab">Needs you</p><div class="tree">${need.map(l => `<a class="nv sub" href="#listing-${l.id}"${id === l.id ? ' aria-current="page"' : ''}><i class="dot wait"></i><span>${esc(l.addr)}<small>${esc(and(l.items.filter(waiting).map(x => x.short)))}</small></span></a>`).join('')}</div>` : ''}
-    <p class="lab">Ads running now</p><div class="wk"><p><b>${live.length}</b><span>Campaigns live</span></p><p><b>${n(sumK('reach'))}</b><span>People reached</span></p><p><b>${n(sumK('clicks'))}</b><span>Clicks to listings</span></p></div>`;
+  document.getElementById('nav').innerHTML = `<a class="nv" href="#home"${v === 'home' ? ' aria-current="page"' : ''}>${ic('home')}<span>Home</span></a><a class="nv" href="#listings"${v === 'listings' ? ' aria-current="page"' : ''}>${ic('list')}<span>Listings</span><b>${L.length}</b></a>${need.length ? `<p class="lab">Needs you</p><div class="tree">${need.map(l => `<a class="nv sub" href="#listing-${l.id}"${id === l.id ? ' aria-current="page"' : ''}><i class="dot wait"></i><span>${esc(l.addr)}<small>${esc(and(l.items.filter(waiting).map(x => x.short)))}</small></span></a>`).join('')}</div>` : ''}`;
   const dl = document.getElementById('dlg'), q = UI.ask;
   document.body.classList.toggle('asking', !!q);
   dl.innerHTML = q ? `<div class="scrim" data-a="ask-no"></div><div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dlg-t"><h3 id="dlg-t">${q.t}</h3><p>${esc(q.b)}</p><div class="dlg-a"><button class="btn" data-a="ask-no" autofocus>${q.n}</button><button class="btn go" data-a="ask-yes">${q.y}</button></div></div>` : '';
