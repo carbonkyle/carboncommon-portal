@@ -233,7 +233,7 @@ button:focus-visible{outline:2px solid var(--g);outline-offset:2px}
     </div>
     <div class="mfoot">
       <div class="k"><b id="mcov">—<small>%</small></b>of the 30 km region covered</div>
-      <div><div class="chips"><span class="chip up" id="mcl">— client suburbs</span><span class="chip" id="mli" style="background:#e3f8e8;color:var(--gd)">— suburbs shot</span><span class="chip" id="mag">— agents</span></div><div class="mrule"><div class="tk"></div><div class="fill" id="mfill" style="width:0"></div><div class="knob" id="mknob" style="left:0"></div></div></div>
+      <div><div class="chips"><span class="chip" id="mcl" style="background:#16b84a;color:#fff">— client suburbs</span><span class="chip" id="mli" style="background:#d9f6e2;color:var(--gd)">— suburbs shot</span><span class="chip" id="mag">— agents</span></div><div class="mrule"><div class="tk"></div><div class="fill" id="mfill" style="width:0"></div><div class="knob" id="mknob" style="left:0"></div></div></div>
       <div class="k" style="text-align:right"><b id="mtot">—</b>suburbs in range</div>
     </div>
   </div>
@@ -437,17 +437,26 @@ const CEN = (i) => [GEO.centroids[i * 2] * 10, GEO.centroids[i * 2 + 1] * 10];
 const IN30 = new Set(SUBS.map((_, i) => i).filter((i) => Math.hypot(...CEN(i)) <= 300));
 const SUBS_BY_LEN = SUBS.map((n, i) => [n, i]).sort((a, b) => b[0].length - a[0].length);
 const subOf = (text) => { const t = ' ' + String(text || '').toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ') + ' '; for (const [n, i] of SUBS_BY_LEN) if (t.includes(' ' + n + ' ')) return i; return -1; };
-// Current client agencies (Kyle, 17 Dec 2026) and the suburb of each office. Agencies added on the portal's
-// Agencies page with an office address appear on the map by themselves; this list covers clients from before the portal.
+// Current client agencies (Kyle, 17 Dec 2026): each office's suburb, and the suburbs each agency works in.
+// Offices fill bright green with a label; the suburbs they work fill green. Found from each agency's own site and listings, 17 Dec 2026.
+// Agencies added on the portal's Agencies page with an office address appear on the map by themselves.
 const EXISTING_CLIENTS = [
-  {name: 'Benchmark National', suburbs: ['Moorebank']},
-  {name: 'DiJones Eastern Beaches', suburbs: ['Woollahra']},
-  {name: 'LJ Hooker Double Bay', suburbs: ['Double Bay']},
-  {name: 'NG Farah', suburbs: ['Maroubra']},
-  {name: 'Stone Real Estate', suburbs: ['Schofields', 'Quakers Hill']},
-  {name: 'Bridge Realty', suburbs: ['Warriewood']},
-  {name: 'Ray White Bayview', suburbs: ['Bayview']},
+  {name: 'Benchmark National', offices: ['Moorebank'], // 43 Stockton Ave, Moorebank
+    works: ['Chipping Norton', 'Hammondville', 'Holsworthy', 'Wattle Grove', 'Liverpool', 'Casula', 'Warwick Farm', 'Voyager Point', 'Pleasure Point', 'Lansvale']},
+  {name: 'DiJones Eastern Beaches', offices: ['Woollahra'], // Level 1, 124 Queen St, Woollahra
+    works: ['Centennial Park', 'Queens Park', 'Paddington', 'Surry Hills', 'Randwick', 'Double Bay', 'Bondi', 'Bondi Beach', 'Bronte', 'Tamarama', 'Darling Point', 'Edgecliff', 'Point Piper', 'Rose Bay', 'Bellevue Hill', 'Vaucluse', 'Bondi Junction']},
+  {name: 'LJ Hooker Double Bay', offices: ['Rose Bay', 'Double Bay', 'Randwick', 'Woollahra'], // 6/710 New South Head Rd, Rose Bay, plus Double Bay, Randwick and Woollahra offices
+    works: ['Bellevue Hill', 'Point Piper', 'Vaucluse', 'Edgecliff', 'Darling Point', 'Paddington', 'Dover Heights', 'Watsons Bay']},
+  {name: 'NG Farah', offices: ['Kingsford', 'Malabar', 'Coogee', 'Mascot'], // 353 Anzac Pde Kingsford (head office), 2/1214 Anzac Pde Malabar, Coogee, Mascot
+    works: ['Kensington', 'Maroubra', 'Matraville', 'Little Bay', 'Chifley', 'South Coogee', 'Randwick', 'Pagewood', 'Daceyville', 'Eastgardens', 'Hillsdale', 'Rosebery', 'La Perouse', 'Phillip Bay', 'Tempe']},
+  {name: 'Stone Real Estate', offices: ['Schofields'], // 33/111-115 Railway Tce, Schofields (Schofields / Quakers Hill office)
+    works: ['Quakers Hill', 'Riverstone', 'Marsden Park', 'Tallawong', 'Rouse Hill', 'Kellyville Ridge', 'Acacia Gardens', 'Dean Park', 'Glendenning']},
+  {name: 'Bridge Realty', offices: ['Brookvale', 'Mona Vale'], // 1/14 William St Brookvale; 45 Bassett St Mona Vale
+    works: ['Dee Why', 'Warriewood', 'Narrabeen', 'North Narrabeen', 'Belrose', 'Collaroy', 'Elanora Heights', 'Newport', 'Frenchs Forest']},
+  {name: 'Ray White Bayview', offices: ['Bayview'],
+    works: ['Church Point', 'Mona Vale', 'Elanora Heights', 'Ingleside', 'Newport']},
 ];
+const norm = (x) => String(x).toUpperCase().replace(/[^A-Z]/g, '');
 let mapDots = null;
 function initMap() {
   const w = $('mapw'); const vb = [-430, -318, 770, 636];
@@ -466,42 +475,47 @@ function mapData(R) {
     if (i >= 0) listing.set(i, (listing.get(i) || 0) + 1);
   }
   const clients = new Map(); let agents = 0;
-  const norm = (x) => String(x).toUpperCase().replace(/[^A-Z]/g, '');
   const add = (i, name, n) => { if (i < 0) return; const e = clients.get(i) || []; const hit = e.find((x) => norm(x.name).includes(norm(name)) || norm(name).includes(norm(x.name))); if (hit) hit.agents = Math.max(hit.agents, n || 0); else e.push({name, agents: n || 0}); clients.set(i, e); };
-  for (const c of EXISTING_CLIENTS) for (const sb of c.suburbs) add(SUB_IX.has(sb.toUpperCase()) ? SUB_IX.get(sb.toUpperCase()) : -1, c.name, 0);
+  const ix = (sb) => (SUB_IX.has(String(sb).toUpperCase()) ? SUB_IX.get(String(sb).toUpperCase()) : -1);
+  const worked = new Set(); const primary = new Map();
+  for (const c of EXISTING_CLIENTS) { c.offices.forEach((sb) => add(ix(sb), c.name, 0)); if (ix(c.offices[0]) >= 0) primary.set(norm(c.name), ix(c.offices[0])); c.works.forEach((sb) => { const i = ix(sb); if (i >= 0) worked.add(i); }); }
   for (const a of S.agencies || []) { agents += a.agents || 0; add(subOf(a.address) >= 0 ? subOf(a.address) : subOf(a.name), a.name, a.agents); }
   for (const r of (S.calls && S.calls.rows) || []) if (r.stage === 'Client') add(SUB_IX.has(String(r.suburb).toUpperCase()) ? SUB_IX.get(String(r.suburb).toUpperCase()) : -1, r.agency, 0);
-  return {listing, clients, agents};
+  return {listing, clients, agents, worked, primary};
 }
 function renderMap(R) {
   if (!mapDots) initMap();
-  const {listing, clients, agents} = mapData(R);
+  const {listing, clients, agents, worked, primary} = mapData(R);
   for (const [el, si, inside] of mapDots) {
-    const f = clients.has(si) ? '#2bd45f' : listing.has(si) ? '#8ddfa4' : inside ? '#c9cfc6' : '#e3e6e1';
+    const f = clients.has(si) ? '#16b84a' : worked.has(si) ? '#5fd884' : listing.has(si) ? '#b4ecc4' : inside ? '#c9cfc6' : '#e3e6e1';
     if (el.getAttribute('fill') !== f) el.setAttribute('fill', f);
   }
   // routes and labels to client suburbs
-  let rt = '', lb = ''; const placed = [[0, 26], [0, 0]]; const named = new Set();
+  let rt = '', lb = '', dt = ''; const placed = [[0, 26], [0, 0]]; const named = new Set();
   [...clients.entries()].sort((a, b) => Math.hypot(...CEN(b[0])) - Math.hypot(...CEN(a[0]))).forEach(([si, list]) => {
     const [x, y] = CEN(si); const mx = x / 2 - y * .22, my = y / 2 + x * .22;
     rt += `<path d="M0 0 Q${mx.toFixed(0)} ${my.toFixed(0)} ${x} ${y}" fill="none" stroke="#2bd45f" stroke-width="2" stroke-dasharray="5 6"/>`;
-    const fresh = list.filter((a) => !named.has(a.name)); fresh.forEach((a) => named.add(a.name));
-    if (!fresh.length) { lb += `<circle cx="${x}" cy="${y}" r="6" fill="#2bd45f" stroke="#fff" stroke-width="2.5"/>`; return; }
+    const fresh = list.filter((a) => !named.has(a.name) && (!primary.has(norm(a.name)) || primary.get(norm(a.name)) === si)); fresh.forEach((a) => named.add(a.name));
+    if (!fresh.length) { dt += `<circle cx="${x}" cy="${y}" r="6" fill="#121513" stroke="#fff" stroke-width="2.5"/>`; return; }
     const name = fresh[0].name + (fresh.length > 1 ? ' +' + (fresh.length - 1) : ''); const label = name.length > 28 ? name.slice(0, 27) + '…' : name;
     const n = fresh.reduce((t, a) => t + (a.agents || 0), 0); const txt = label + (n ? ' · ' + n + (n === 1 ? ' agent' : ' agents') : '');
-    let ly = y - 22; while (placed.some((p) => Math.abs(p[0] - x) < 150 && Math.abs(p[1] - ly) < 28)) ly -= 30; placed.push([x, ly]);
+    const hit = (v) => placed.some((p) => Math.abs(p[0] - x) < 150 && Math.abs(p[1] - v) < 28);
+    let ly = y - 22; while (hit(ly)) ly -= 30;
+    if (ly < -282) { ly = y + 24; while (hit(ly)) ly += 30; }
+    placed.push([x, ly]);
     const w = txt.length * 6.6 + 22;
-    lb += `<circle cx="${x}" cy="${y}" r="6" fill="#2bd45f" stroke="#fff" stroke-width="2.5"/><g transform="translate(${x},${ly})"><rect x="${-w / 2}" y="-12" width="${w}" height="24" rx="12" fill="#c9f6d4"/><text x="0" y="4" text-anchor="middle" style="fill:#0c6a2f">${esc(txt)}</text></g>`;
+    dt += `<circle cx="${x}" cy="${y}" r="6" fill="#121513" stroke="#fff" stroke-width="2.5"/>`; lb += `<g transform="translate(${x},${ly})"><rect x="${-w / 2}" y="-12" width="${w}" height="24" rx="12" fill="#c9f6d4"/><text x="0" y="4" text-anchor="middle" style="fill:#0c6a2f">${esc(txt)}</text></g>`;
   });
-  $('mroutes').innerHTML = rt; $('mlabels').innerHTML = lb;
-  const covered = [...IN30].filter((i) => clients.has(i) || listing.has(i)).length;
+  $('mroutes').innerHTML = rt; $('mlabels').innerHTML = dt + lb;
+  const covered = [...IN30].filter((i) => clients.has(i) || worked.has(i) || listing.has(i)).length;
   const cov = IN30.size ? Math.round(covered / IN30.size * 1000) / 10 : 0;
   $('mcov').innerHTML = (S.jobs ? cov : '—') + '<small>%</small>';
   $('mfill').style.width = Math.min(100, cov) + '%'; $('mknob').style.left = Math.min(100, cov) + '%';
   const cin = [...clients.keys()].filter((i) => IN30.has(i)).length;
-  $('mcl').textContent = cin + ' client suburb' + (cin === 1 ? '' : 's');
-  $('mli').textContent = [...listing.keys()].filter((i) => IN30.has(i)).length + ' suburbs shot';
-  $('mag').textContent = agents + ' agent' + (agents === 1 ? '' : 's') + ' signed up';
+  const win = [...IN30].filter((i) => clients.has(i) || worked.has(i)).length;
+  $('mcl').textContent = win + ' client suburbs';
+  $('mli').textContent = [...listing.keys()].filter((i) => IN30.has(i)).length + ' shot';
+  $('mag').textContent = agents + ' agent' + (agents === 1 ? '' : 's');
   $('mtot').textContent = IN30.size;
 }
 
