@@ -1789,6 +1789,28 @@ html.hi-on .brand-out{opacity:0}html.hi-in .brand-out{opacity:1;transition:opaci
 @media (max-width:1400px) and (min-width:921px){.hads .hnums b{font-size:clamp(17px,1.5vw,22px)}}
 @media (max-width:920px){.side a.btn.book2{padding:4px 34px 4px 12px!important;font-size:13px;white-space:nowrap}.b2-c{width:26px;height:26px;margin-top:-13px;right:4px}}
 .phead,.lhead,.bk-head,#view > div:first-child > h1{padding-right:64px}
+
+/* Appraisal document */
+.ap-top > .inset{display:grid;grid-template-columns:180px minmax(0,1fr);gap:28px;align-items:center}
+.ap-cover{display:block;border-radius:10px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.08),0 10px 28px rgba(0,0,0,.12);transition:transform .3s var(--ease)}
+.ap-cover img{display:block;width:100%;height:auto;aspect-ratio:520/735}
+@media (hover:hover){.ap-cover:hover{transform:translateY(-2px)}}
+.ap-go{display:flex;flex-direction:column;gap:10px;min-width:0}.ap-go h2{margin:0;font:400 28px/1.1 var(--display,var(--font));letter-spacing:-.02em}
+.ap-go .eyebrow{margin:0;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}.ap-go .note{margin:0}
+.ap-ag{max-width:320px}.ap-b{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.ap-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:4px}.ap-h h2{margin:0;font-size:20px;letter-spacing:-.01em}
+.ap-pl .lab{margin:20px 0 6px}.ap-pl .inset > .lab:first-of-type{margin-top:8px}
+.ap-r{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.ap-r li{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 0;border-bottom:1px solid var(--line)}
+.ap-r li span{display:flex;flex-direction:column;gap:2px;min-width:0}.ap-r b{font-weight:500;font-size:15px}.ap-r small{font-size:13px;color:var(--mute)}
+.ap-r em{font-style:normal;font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ap-r.two{display:grid;grid-template-columns:1fr 1fr;column-gap:32px;border-top:0}.ap-r.two li{border-top:0}.ap-r.two li:nth-child(-n+2){border-top:1px solid var(--line)}.ap-r.two em{font-size:15px}
+.ap-ts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.ap-t{display:flex;flex-direction:column;gap:6px;padding:16px;border-radius:16px;background:#1D1F1B;color:#F5F2EC}
+.ap-t span{font-size:14px}.ap-t b{font:700 28px/1 Arial,var(--font);letter-spacing:-.01em;font-variant-numeric:tabular-nums}.ap-t small{font-size:12px;color:rgba(245,242,236,.65)}
+.ap-t.on{background:#9CAF88;color:#1D2416}.ap-t.on small{color:rgba(29,36,22,.7)}
+.ap-pl .inset > .note:last-child{margin:16px 0 0}
+@media (max-width:700px){.ap-top > .inset{grid-template-columns:110px minmax(0,1fr);gap:16px}.ap-go h2{font-size:22px}.ap-r.two{grid-template-columns:1fr}.ap-r.two li:nth-child(2){border-top:0}.ap-ts{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -2669,6 +2691,34 @@ function repRows(l, a){
 }
 
 /* ===== Campaigns: every ad campaign across the agent's listings ===== */
+V.appraisal = () => {
+  // the Listing Marketing Guide handed to vendors at appraisal, priced from this agency's own price list
+  const team = !!(ME && ME.agencies), ag = team ? ME.agencies.find(a => a.id === UI.apAg) : null;
+  const all = [...CFG.media, ...CFG.socials, ...CFG.socialAddons, ...CFG.addons, ...CFG.tiers];
+  const ap = id => priced(ag ? ag.prices : null, () => { const x = all.find(x => (x.id || x.name.toLowerCase()) === id); return x ? pr(x.price, zoneIx()) : 0; });
+  const q = ag ? `?agency=${encodeURIComponent(ag.id)}` : '';
+  const row = (name, note, id) => `<li><span><b>${name}</b><small>${note}</small></span><em>$${n(ap(id))}</em></li>`;
+  const tile = (name, id, wk, imp, on) => `<div class="ap-t${on ? ' on' : ''}"><span>${name}</span><b>$${n(ap(id))}</b><small>${wk} weeks · ${imp}+ times shown</small></div>`;
+  return `<div class="pg">
+    <header class="phead"><h1>Appraisal document</h1><p class="sub">Our Listing Marketing Guide for vendors, with ${ag ? esc(ag.name) + '’s' : team ? 'the standard' : 'your'} prices in it. It updates whenever ${team ? 'an agency’s' : 'your'} price list changes.</p></header>
+    <section class="card ap-top">
+      <a class="ap-cover" href="/api/appraisal${q}${q ? '&' : '?'}view=1" target="_blank" rel="noopener"><img src="/app/appraisal-cover.jpg" alt="Cover of the Listing Marketing Guide"></a>
+      <div class="ap-go">
+        <p class="eyebrow">Listing Marketing Guide · 7 pages · PDF</p>
+        <h2>Hand it to vendors at the appraisal.</h2>
+        <p class="note">The media, how we find buyers, the price list and the digital campaigns. Print it or send it on.</p>
+        ${team ? `<label class="f ap-ag" for="ap-ag">Prices for<select id="ap-ag" class="b-sel"><option value="">Standard price list</option>${ME.agencies.map(a => `<option value="${esc(a.id)}"${UI.apAg === a.id ? ' selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>` : ''}
+        <div class="ap-b"><a class="btn go" href="/api/appraisal${q}" download>${ic('download', 18, 2)}<span>Download PDF</span></a><a class="btn ghost" href="/api/appraisal${q}${q ? '&' : '?'}view=1" target="_blank" rel="noopener">Open it</a></div>
+      </div>
+    </section>
+    <section class="card ap-pl"><div class="ap-h"><h2>Price list in the guide</h2><span class="note">All prices incl. GST</span></div>
+      <p class="lab">Media</p><ul class="ap-r">${row('Essentials', 'Photography, floor plan and drone photos', 'pm')}${row('Sales Marketing', 'Everything in Essentials, plus a listing video', 'sm')}${row('Premium Listing', 'Editorial photography, cinematic video, dusk, iGUIDE 3D tour and the Social suite', 'premium')}${row('Rental shoot', 'Photos only, for rental listings', 'rental')}</ul>
+      <p class="lab">Add-ons</p><ul class="ap-r two">${row('Dusk photos', 'Included in Premium Listing', 'dusk')}${row('iGUIDE 3D tour', 'Included in Premium Listing', 'iguide')}${row('Auction video', 'For auction campaigns', 'auction')}${row('Virtual staging', 'Per room', 'staging')}${row('Social suite', 'Coming Soon reel, listing post, Just Sold reel', 'suite')}${row('Agent photos at the listing', 'Added to the Social suite', 'agentpics')}</ul>
+      <p class="lab">Digital property campaign</p><div class="ap-ts">${tile('Launch', 'launch', 2, '30,000')}${tile('Growth', 'growth', 2, '100,000')}${tile('Max', 'max', 4, '250,000', 1)}</div>
+      <p class="note">No travel fees, ever · No lock-in</p>
+    </section>
+  </div>`;
+};
 V.campaigns = () => {
   const C = sorted(S.listings).map(l => ({ l, a: adsOf(l) })).filter(x => x.a);
   const has = a => a.stats && a.stats.impr > 0;
@@ -3160,7 +3210,7 @@ function render(keep){
   if (slot) { const el = mapEl(), first = !el.isConnected, prev = M.shown.map(l => l.id).join(); slot.replaceWith(el); const F = UI.filter, shown = sorted(F < 0 ? L : L.filter(l => phase(l) === F)); setMapData(L, shown); if (M.data) { if (!M.vb) fitTo(shown, false); else if (prev !== shown.map(l => l.id).join()) fitTo(shown, true); else { M.vb = clampVB({ ...M.vb }); place(); } } }
   const need = sorted(L).filter(l => phase(l) === 2);
   const live = L.filter(l => { const a = adsOf(l); return a && a.at === 2 && a.status === 'live' && a.day; }), sumK = k => live.reduce((t, l) => t + adsOf(l).stats[k], 0);
-  document.getElementById('nav').innerHTML = `<a class="nv" href="#home"${v === 'home' ? ' aria-current="page"' : ''}>${ic('home')}<span>Home</span></a><a class="nv" href="#listings"${v === 'listings' ? ' aria-current="page"' : ''}>${ic('list')}<span>Listings</span><b>${L.length}</b></a><a class="nv" href="#campaigns"${v === 'campaigns' ? ' aria-current="page"' : ''}>${ic('megaphone')}<span>Campaigns</span></a><a class="nv" href="#invoices"${v === 'invoices' ? ' aria-current="page"' : ''}>${ic('receipt')}<span>Invoices</span></a>${need.length ? `<p class="lab">Needs you</p><div class="tree">${need.map(l => `<a class="nv sub" href="#listing-${l.id}"${id === l.id ? ' aria-current="page"' : ''}><i class="dot wait"></i><span>${esc(l.addr)}<small>${esc(and(l.items.filter(waiting).map(x => x.short)))}</small></span></a>`).join('')}</div>` : ''}`;
+  document.getElementById('nav').innerHTML = `<a class="nv" href="#home"${v === 'home' ? ' aria-current="page"' : ''}>${ic('home')}<span>Home</span></a><a class="nv" href="#listings"${v === 'listings' ? ' aria-current="page"' : ''}>${ic('list')}<span>Listings</span><b>${L.length}</b></a><a class="nv" href="#campaigns"${v === 'campaigns' ? ' aria-current="page"' : ''}>${ic('megaphone')}<span>Campaigns</span></a><a class="nv" href="#invoices"${v === 'invoices' ? ' aria-current="page"' : ''}>${ic('receipt')}<span>Invoices</span></a><a class="nv" href="#appraisal"${v === 'appraisal' ? ' aria-current="page"' : ''}>${ic('book')}<span>Appraisal document</span></a>${need.length ? `<p class="lab">Needs you</p><div class="tree">${need.map(l => `<a class="nv sub" href="#listing-${l.id}"${id === l.id ? ' aria-current="page"' : ''}><i class="dot wait"></i><span>${esc(l.addr)}<small>${esc(and(l.items.filter(waiting).map(x => x.short)))}</small></span></a>`).join('')}</div>` : ''}`;
   const dl = document.getElementById('dlg'), q = UI.ask;
   document.body.classList.toggle('asking', !!q);
   dl.innerHTML = q ? `<div class="scrim" data-a="ask-no"></div><div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dlg-t"><h3 id="dlg-t">${q.t}</h3><p>${esc(q.b)}</p><div class="dlg-a"><button class="btn" data-a="ask-no" autofocus>${q.n}</button><button class="btn go" data-a="ask-yes">${q.y}</button></div></div>` : '';
@@ -3433,6 +3483,7 @@ async function cancelReal(id){
   const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Could not cancel.');
 }
 document.addEventListener('change', e => {   // team booking: pick the agency, then the agent fills name, phone and email
+  if (e.target.id === 'ap-ag') { UI.apAg = e.target.value; render(); return; }
   if (e.target.id === 'b-agency') { B.agencyId = e.target.value; B.agentEmail = ''; B.agent = ''; B.mobile = ''; B.err = ''; refreshBook(); }
   else if (e.target.id === 'b-who') { const ag = ME.agencies.find(a => a.id === B.agencyId), v = e.target.value;
     if (v === 'other' || v === '') { B.agentEmail = ''; B.agent = ''; B.mobile = ''; } else { const p = ag.people[+v]; B.agent = p.name; B.mobile = p.phone; B.agentEmail = p.email; }

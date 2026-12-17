@@ -10,6 +10,8 @@
  ["listing sold", "p2.html#listing-kent", null],
  ["campaigns", "p2.html#campaigns", null],
  ["invoices", "p2.html#invoices", null],
+ ["appraisal", "p2.html#appraisal", null],
+ ["appraisal, team with agency", "team.html#appraisal", "document.getElementById('ap-ag').value='a1';document.getElementById('ap-ag').dispatchEvent(new Event('change',{bubbles:true}))"],
  ["book a shoot", "p2.html#book", null],
  ["real listing (41 Cameron)", "gal.html#listing-43830dcc-d43e-8102-a42f-d4beb61c0d57", null]
 ]
