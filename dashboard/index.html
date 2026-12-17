@@ -1681,6 +1681,50 @@ button.ph:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 body.bare .sidecol{display:none}
 @media (max-width:920px){.sidecol{position:sticky;top:8px;z-index:20;height:auto}.brand-out{display:none}.side .brand-in{display:flex}.sidecol .side{margin:8px}}
 html.hi-on .brand-out{opacity:0}html.hi-in .brand-out{opacity:1;transition:opacity .8s ease .15s}
+
+/* Account menu */
+.main{position:relative}
+.umenu{position:absolute;top:20px;right:20px;z-index:40;display:flex;align-items:center;justify-content:flex-end}
+.um-t{position:relative;z-index:2;width:56px;height:56px;border-radius:50%;border:0;background:var(--solid);color:var(--text);display:grid;place-items:center;cursor:pointer;box-shadow:0 0 0 1px var(--line),0 8px 22px -10px rgba(0,0,0,.28);transition:transform .2s var(--spring),box-shadow .2s}
+.um-t:active{transform:scale(.96)}.um-t:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.um-burger{position:relative;width:20px;height:14px}.um-burger i{position:absolute;left:0;right:0;height:1.75px;border-radius:2px;background:currentColor;transition:transform .35s var(--spring),opacity .2s,top .35s var(--spring)}
+.um-burger i:nth-child(1){top:0}.um-burger i:nth-child(2){top:6px}.um-burger i:nth-child(3){top:12px}
+.umenu.open .um-burger i:nth-child(1){top:6px;transform:rotate(45deg)}.umenu.open .um-burger i:nth-child(2){opacity:0}.umenu.open .um-burger i:nth-child(3){top:6px;transform:rotate(-45deg)}
+.um-dot{position:absolute;top:12px;right:12px;width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--solid)}
+.um-pill{position:absolute;right:0;top:0;height:56px;display:flex;align-items:center;gap:4px;padding:0 60px 0 10px;border-radius:999px;background:var(--solid);box-shadow:0 0 0 1px var(--line),0 8px 22px -10px rgba(0,0,0,.22);clip-path:inset(0 0 0 calc(100% - 56px) round 999px);transition:clip-path .45s cubic-bezier(.22,.75,.25,1)}
+.umenu.open .um-pill{clip-path:inset(0 0 0 0 round 999px)}
+.um-i{position:relative;width:44px;height:44px;border-radius:50%;border:0;background:transparent;color:var(--mute);display:grid;place-items:center;cursor:pointer;opacity:0;transform:translateX(12px);transition:opacity .25s,transform .35s var(--spring),background .2s,color .2s}
+.umenu.open .um-i{opacity:1;transform:none}.umenu.open .um-i:nth-child(3){transition-delay:.04s}.umenu.open .um-i:nth-child(2){transition-delay:.08s}.umenu.open .um-i:nth-child(1){transition-delay:.12s}
+.um-i:hover{color:var(--text);background:var(--soft)}.um-i.on{color:var(--text);background:var(--soft)}.um-i:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.um-badge{position:absolute;top:4px;right:2px;min-width:17px;height:17px;padding:0 4px;box-sizing:border-box;border-radius:999px;background:var(--accent);color:#1E1D1B;font:500 10.5px/17px Arial,sans-serif;text-align:center}
+.um-pop{position:absolute;top:66px;right:0;width:320px;max-height:min(70vh,520px);overflow:auto;padding:16px;border-radius:20px;background:var(--solid);box-shadow:0 0 0 1px var(--line),0 24px 48px -20px rgba(0,0,0,.25);opacity:0;transform:translateY(-6px) scale(.98);transform-origin:top right;transition:opacity .2s,transform .3s var(--spring)}
+.um-pop.in{opacity:1;transform:none}
+.um-h{margin:0 0 10px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.um-list{list-style:none;margin:0;padding:0}.um-list a{display:flex;gap:12px;align-items:flex-start;padding:10px;margin:0 -10px;border-radius:12px;color:var(--text);text-decoration:none}.um-list a:hover{background:var(--soft)}
+.um-list b{display:block;font-weight:500;font-size:14px;line-height:1.35}.um-list small{display:block;font-size:12px;color:var(--mute);margin-top:2px}
+.um-k{flex:none;width:8px;height:8px;border-radius:50%;margin-top:6px;background:var(--line)}.um-k.hot{background:var(--accent)}
+.um-empty,.um-note{margin:0;font-size:13px;color:var(--mute);line-height:1.5}.um-note+.um-note{margin-top:8px}
+.um-me{display:flex;gap:12px;align-items:center;margin-bottom:14px}.um-me b{display:block;font-weight:500;font-size:15px}.um-me small{display:block;font-size:12px;color:var(--mute);margin-top:2px}
+.um-av{flex:none;width:44px;height:44px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:14px;font-weight:500}
+.um-links{display:flex;flex-direction:column;border-top:1px solid var(--line)}.um-links a{padding:11px 0;border-bottom:1px solid var(--line);color:var(--text);text-decoration:none;font-size:14px}.um-links a:last-child{border-bottom:0;color:#B4533C}.um-links a:hover{color:var(--mute)}
+.um-lab{margin:14px 0 8px;font-size:13px;font-weight:500;color:var(--text)}.um-lab:first-of-type{margin-top:0}
+.um-seg{display:flex;background:var(--soft);border-radius:999px;padding:3px}.um-seg button{all:unset;flex:1;text-align:center;cursor:pointer;padding:7px 0;border-radius:999px;font-size:13px;color:var(--mute);transition:background .2s,color .2s}
+.um-seg button.on{background:var(--solid);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.12)}.um-seg button:focus-visible{outline:2px solid var(--accent)}
+.hhead{padding-right:84px}
+@media (max-width:920px){.umenu{display:none}.hhead{padding-right:0}}
+@media (prefers-reduced-motion:reduce){.um-pill,.um-i,.um-pop,.um-burger i{transition:none}}
+/* the sidebar's account links and theme switch now live in the menu (phones keep them) */
+@media (min-width:921px){.user .me small,.user #theme{display:none}}
+/* Book a shoot: glossy sage pill */
+.side a.btn[href="#book"]{position:relative;overflow:hidden;min-height:52px;border-radius:28px 16px 28px 28px!important;border:1.5px solid rgba(255,255,255,.95)!important;color:#24321B!important;font-weight:500;font-size:16px;letter-spacing:-.01em;
+  background:radial-gradient(120% 90% at 50% 18%,#7E9A66 0%,#A3B88E 38%,#CBD8BD 70%,#EEF3E8 100%)!important;
+  box-shadow:inset 0 2px 1px rgba(255,255,255,.85),inset 0 -10px 18px -6px rgba(255,255,255,.75),inset 0 0 0 1px rgba(95,122,75,.18),0 10px 22px -12px rgba(70,95,50,.55),0 2px 4px rgba(0,0,0,.06)!important;
+  transition:transform .2s var(--spring),box-shadow .25s,filter .25s}
+.side a.btn[href="#book"]::after{content:"";position:absolute;left:18%;right:18%;bottom:3px;height:10px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.95),rgba(255,255,255,0));pointer-events:none}
+.side a.btn[href="#book"] svg{color:#24321B!important}
+@media (hover:hover){.side a.btn[href="#book"]:hover{filter:saturate(1.15) brightness(1.03);transform:translateY(-1px)}}
+.side a.btn[href="#book"]:active{transform:scale(.98)}
+:root[data-theme=dark] .side a.btn[href="#book"]{border-color:rgba(255,255,255,.35)!important}
 </style>
 </head>
 <body>
@@ -1707,6 +1751,15 @@ html.hi-on .brand-out{opacity:0}html.hi-in .brand-out{opacity:1;transition:opaci
   </aside>
   </div>
   <div class="main">
+    <div class="umenu" id="umenu">
+      <div class="um-pill" role="toolbar" aria-label="Your account">
+        <button type="button" class="um-i" data-um="notes" aria-label="Notifications"><span data-gl="bell" data-s="20"></span><b class="um-badge" id="um-badge" hidden></b></button>
+        <button type="button" class="um-i" data-um="profile" aria-label="Profile"><span data-gl="user" data-s="20"></span></button>
+        <button type="button" class="um-i" data-um="settings" aria-label="Settings"><span data-gl="gear" data-s="20"></span></button>
+      </div>
+      <button type="button" class="um-t" id="um-t" aria-expanded="false" aria-label="Open your menu"><span class="um-burger" aria-hidden="true"><i></i><i></i><i></i></span><b class="um-dot" id="um-dot" hidden></b></button>
+      <div class="um-pop" id="um-pop" role="dialog" aria-label="Menu panel" hidden></div>
+    </div>
     <main class="wrap" id="view"></main>
     <footer class="foot"><span id="foot-note">Sample listings for now.</span><span>Kyle Semrov · 0478 107 244 · hello@carboncommon.com.au</span></footer>
   </div>
@@ -2582,7 +2635,7 @@ V.home = () => {
   const upMonth = up.filter(l => l.shoot.d.getFullYear() === cy && l.shoot.d.getMonth() === cm);
   return `<div class="home">
     <header class="hhead"><div><h1 id="hello">Hello, ${esc(firstName())}.</h1><p class="sub"><span class="hdate">${DOWF[TODAY.getDay()]} ${TODAY.getDate()} ${MONF[TODAY.getMonth()]}.</span> ${line}</p></div>
-      <a class="btn go" href="#book">${ic('plus', 16, 2)}Book a shoot</a></header>
+      </header>
     <div class="htop">
     <section class="card eco tray" aria-label="Where your listings are">
       <div class="tray-h"><p class="eco-k">Your listings</p><div class="eco-lg"><span><i class="ed"></i>On track</span><span><i class="ed hot"></i>Needs you</span><span><i class="ed sold"></i>Sold</span></div></div>
@@ -2926,6 +2979,51 @@ function sideAlign(){
   col.style.setProperty('--side-off', Math.min(220, Math.round(off)) + 'px');
 }
 addEventListener('resize', () => sideAlign());
+/* ===== Account menu (top right): a round button that opens sideways into notifications, profile and settings ===== */
+const UM = { open: false, tab: null };
+function umNotes(){
+  const out = [];
+  sorted(S.listings).forEach(l => {
+    l.items.filter(x => waiting(x)).forEach(x => out.push({ k: 2, l, t: `${x.name} ready for your review`, d: 'Needs you' }));
+    const a = adsOf(l); if (a && a.at === 2 && a.status === 'live' && a.day) out.push({ k: 1, l, t: `Ads live, day ${a.day} of ${a.days}`, d: a.stats ? `${n(a.stats.impr)} views so far` : 'Running now' });
+    if (!l.shot && l.shoot && l.shoot.d) { const dd = dayDiff(TODAY, l.shoot.d); if (dd >= 0 && dd <= 7) out.push({ k: 1, l, t: dd === 0 ? 'Shoot today' : `Shoot ${fd(l.shoot.d)}`, d: l.shoot.t || '' }); }
+  });
+  return out.sort((a, b) => b.k - a.k).slice(0, 8);
+}
+function umBadge(){
+  const c = umNotes().filter(x => x.k === 2).length, b = document.getElementById('um-badge'), d = document.getElementById('um-dot');
+  if (b) { b.hidden = !c; b.textContent = c > 9 ? '9+' : c; } if (d) d.hidden = !c || UM.open;
+}
+const umTheme = () => document.documentElement.dataset.theme || 'auto';
+function umPanel(){
+  const me = window.__ME || {}, t = UM.tab;
+  if (t === 'notes') { const ns = umNotes(); return `<p class="um-h">Notifications</p>${ns.length ? `<ul class="um-list">${ns.map(x => `<li><a href="#listing-${x.l.id}" data-um-go><span class="um-k${x.k === 2 ? ' hot' : ''}"></span><span><b>${esc(x.t)}</b><small>${esc(x.l.addr)}${x.d ? ' · ' + esc(x.d) : ''}</small></span></a></li>`).join('')}</ul>` : '<p class="um-empty">You\'re all caught up.</p>'}`; }
+  if (t === 'profile') return `<p class="um-h">Profile</p><div class="um-me"><span class="um-av">${esc((me.name || 'You').split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase())}</span><span><b>${esc(me.name || '')}</b><small>${esc(me.email || '')}</small><small>${esc(me.role === 'team' ? 'Carbon Common team' : (me.agency && me.agency.name) || '')}</small></span></div>
+    <div class="um-links">${me.role === 'team' ? '<a href="/team">Team back end</a>' : ''}<a href="/set-password">Change password</a><a href="/auth/signout">Sign out</a></div>`;
+  return `<p class="um-h">Settings</p><p class="um-lab">Appearance</p><div class="um-seg" role="radiogroup" aria-label="Appearance">${[['light', 'Light'], ['dark', 'Dark'], ['auto', 'Auto']].map(([v, lab]) => `<button type="button" role="radio" aria-checked="${umTheme() === v}" class="${umTheme() === v ? 'on' : ''}" data-um-theme="${v}">${lab}</button>`).join('')}</div>
+    <p class="um-lab">Shoot-day texts</p><p class="um-note">${me.phone ? `Sent to ${esc(me.phone)} on the morning of each shoot.` : 'Sent to the agent\'s mobile on the morning of each shoot.'}</p>
+    <p class="um-note">Need something changed? Call Kyle on 0478 107 244.</p>`;
+}
+function umDraw(){
+  const el = document.getElementById('umenu'); if (!el) return;
+  el.classList.toggle('open', UM.open);
+  document.getElementById('um-t').setAttribute('aria-expanded', UM.open);
+  document.getElementById('um-t').setAttribute('aria-label', UM.open ? 'Close your menu' : 'Open your menu');
+  el.querySelectorAll('.um-i').forEach(b => { const on = UM.open && UM.tab === b.dataset.um; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.tabIndex = UM.open ? 0 : -1; });
+  const pop = document.getElementById('um-pop');
+  if (UM.open && UM.tab) { pop.innerHTML = umPanel(); pop.hidden = false; requestAnimationFrame(() => pop.classList.add('in')); } else { pop.classList.remove('in'); pop.hidden = true; }
+  umBadge();
+}
+document.addEventListener('click', e => {
+  const um = e.target.closest('#umenu');
+  if (!um) { if (UM.open) { UM.open = false; UM.tab = null; umDraw(); } return; }
+  if (e.target.closest('#um-t')) { UM.open = !UM.open; UM.tab = UM.open ? (umNotes().some(x => x.k === 2) ? 'notes' : null) : null; umDraw(); return; }
+  const i = e.target.closest('.um-i'); if (i) { UM.tab = UM.tab === i.dataset.um ? null : i.dataset.um; umDraw(); return; }
+  const th = e.target.closest('[data-um-theme]'); if (th) { const v = th.dataset.umTheme, r = document.documentElement; if (v === 'auto') delete r.dataset.theme; else r.dataset.theme = v; try { localStorage.setItem('cc-theme', v); } catch (x) {} umDraw(); return; }
+  if (e.target.closest('[data-um-go]')) { UM.open = false; UM.tab = null; umDraw(); }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && UM.open) { UM.open = false; UM.tab = null; umDraw(); document.getElementById('um-t').focus(); } });
+try { const t = localStorage.getItem('cc-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
 function render(keep){
   const [v, id] = route(), y = scrollY, L = S.listings, view = document.getElementById('view');
   const ls = view.querySelector('.lcard .list'), ly = ls ? ls.scrollTop : 0;
