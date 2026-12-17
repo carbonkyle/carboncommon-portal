@@ -3077,8 +3077,9 @@ function sideAlign(){
   const low = view.querySelector('.hgrid > :first-child');
   if (c && low) col.style.setProperty('--side-h', Math.round(top(low) + low.offsetHeight - top(c)) + 'px'); else col.style.removeProperty('--side-h');
   // the dots sit level with the page's heading
+  // the dots sit centred on the heading block: the greeting and the line under it
   const h = view.querySelector('h1');
-  if (h) { const mid = top(h) - top(col) + h.offsetHeight / 2; col.style.setProperty('--brand-y', Math.max(0, Math.round(mid - 17)) + 'px'); } else col.style.removeProperty('--brand-y');
+  if (h) { const sub = h.parentNode.querySelector('.sub'), t0 = top(h), t1 = sub ? top(sub) + sub.offsetHeight : t0 + h.offsetHeight, mid = (t0 + t1) / 2 - top(col); col.style.setProperty('--brand-y', Math.max(0, Math.round(mid - 17)) + 'px'); } else col.style.removeProperty('--brand-y');
 }
 addEventListener('load', () => sideAlign()); if (document.fonts) document.fonts.ready.then(() => sideAlign());
 addEventListener('resize', () => sideAlign());
