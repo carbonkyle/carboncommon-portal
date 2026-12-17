@@ -1732,11 +1732,11 @@ html.hi-on .brand-out{opacity:0}html.hi-in .brand-out{opacity:1;transition:opaci
 .sidecol:has(~ .main .hgrid) .side{min-height:0}
 .brand-out{padding-top:var(--brand-y,14px)!important}
 /* Book a shoot: dark pill, green light across it, white circle with a plus */
-.side a.btn.book2{display:flex!important;align-items:center;justify-content:space-between;gap:10px;min-height:30px!important;height:30px;box-sizing:border-box;padding:3px 3px 3px 14px!important;border-radius:999px!important;color:#F4F2EC!important;font-weight:400;font-size:13.5px;line-height:1;letter-spacing:-.005em;text-decoration:none;border:0!important;position:relative;overflow:hidden;
-  background:radial-gradient(90% 160% at 92% 50%,rgba(143,167,121,.95) 0%,rgba(110,138,92,.55) 28%,rgba(40,48,36,0) 62%),linear-gradient(100deg,#0E100E 0%,#161A15 45%,#232B20 100%)!important;
-  box-shadow:0 0 0 1.5px rgba(255,255,255,.85),0 0 0 2.5px rgba(0,0,0,.08),inset 0 1px 0 rgba(255,255,255,.14),inset 0 -12px 20px -12px rgba(143,167,121,.45),0 14px 26px -14px rgba(20,30,15,.7)!important;
+.side a.btn.book2{display:flex!important;align-items:center;justify-content:space-between;gap:10px;min-height:30px!important;height:30px;box-sizing:border-box;padding:3px 3px 3px 14px!important;border-radius:999px!important;color:#1D2416!important;font-weight:400;font-size:13.5px;line-height:1;letter-spacing:-.005em;text-decoration:none;border:0!important;position:relative;overflow:hidden;
+  background:#9CAF88!important;
+  box-shadow:0 0 0 1.5px rgba(255,255,255,.85),0 0 0 2.5px rgba(0,0,0,.08),inset 0 1px 0 rgba(255,255,255,.14),inset 0 -8px 14px -10px rgba(60,80,45,.35),0 10px 20px -12px rgba(60,80,45,.55)!important;
   transition:transform .2s var(--spring),box-shadow .25s,filter .25s}
-.side a.btn.book2::before{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(190,215,165,.22) 50%,transparent 70%);transform:translateX(-60%);transition:transform .8s cubic-bezier(.22,.75,.25,1);pointer-events:none}
+.side a.btn.book2::before{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.28) 50%,transparent 70%);transform:translateX(-60%);transition:transform .8s cubic-bezier(.22,.75,.25,1);pointer-events:none}
 .side a.btn.book2::after{display:none}
 .b2-t{position:relative}
 .b2-c{position:relative;flex:none;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#FFFFFF,#E9EEE3);color:#141613;display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.35),inset 0 -2px 3px rgba(0,0,0,.08);transition:transform .35s var(--spring)}
@@ -1772,6 +1772,12 @@ html.hi-on .brand-out{opacity:0}html.hi-in .brand-out{opacity:1;transition:opaci
 @media (max-width:700px){.iv-h{display:none}.iv a{grid-template-columns:minmax(0,1fr) auto}.iv-d{display:none}.iv-st{grid-column:1}.iv-t{grid-row:1;grid-column:2}}
 .hd-key{display:flex;align-items:center;gap:6px}.hd-key i{width:7px;height:7px;border-radius:50%;display:inline-block}.hd-key i.n{background:var(--text)}.hd-key i.o{background:color-mix(in srgb,var(--text) 22%,transparent);margin-left:8px}
 .hdots .o{fill:color-mix(in srgb,var(--text) 22%,transparent)}
+.app{max-width:none!important;margin:0!important;gap:20px!important;padding:20px!important;grid-template-columns:248px minmax(0,1fr)!important}   /* sidebar from the left edge, the same 20px gap as between cards */
+.umenu{top:24px;right:24px}
+@media (max-width:920px){.app{padding:8px!important;gap:8px!important;grid-template-columns:1fr!important}}
+.hk{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px}.hk.n{background:var(--text)}.hk.o{background:color-mix(in srgb,var(--text) 22%,transparent)}
+.hlive{margin-left:auto;font-size:12px;color:var(--mute)}.hads .tray-h{display:flex;align-items:center;gap:10px}
+.hads .hnums{gap:12px}.hads .hnums b{font-size:clamp(18px,1.55vw,24px);letter-spacing:-.03em}.hads .hnums span{font-size:12px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -2711,7 +2717,7 @@ V.home = () => {
   const chg = prevTot && fullPrev ? Math.round((wkTot - prevTot) / prevTot * 100) : 0;
   // each day: people reached as black dots, times shown as light dots behind them (same scale)
   const dots = mx ? `<svg class="hdots" viewBox="0 0 ${D * 10} ${R * 10}" preserveAspectRatio="none" role="img" aria-label="People reached and times shown each day, last four weeks">${per.map((v, c) => { const h = Math.round(v / mx * R), hp = Math.min(h, Math.round(ppl[c] / mx * R)); return Array.from({ length: R }, (_, r) => { const k = R - r; return k <= hp ? `<circle cx="${c * 10 + 5}" cy="${r * 10 + 5}" r="2.6" class="n" style="--c:${c};--r:${k}"></circle>` : k <= h ? `<circle cx="${c * 10 + 5}" cy="${r * 10 + 5}" r="2.6" class="o" style="--c:${c};--r:${k}"></circle>` : ''; }).join('') + `<circle cx="${c * 10 + 5}" cy="${R * 10 - 5}" r="1.4" class="z"></circle>`; }).join('')}</svg>
-    <div class="hdots-l"><span class="hd-key"><i class="n"></i>People <i class="o"></i>Times shown</span><span class="on">This week ${n(wkTot)}</span></div>` : '';
+    <div class="hdots-l"><span>Earlier</span><span class="on">This week ${n(wkTot)} shown</span></div>` : '';
   // coming up: a month calendar with back and forth; a dot under each day for every shoot booked
   const mk = UI.hcm ?? TODAY.getFullYear() * 12 + TODAY.getMonth(), cy = Math.floor(mk / 12), cm = mk % 12;
   const k0 = TODAY.getFullYear() * 12 + TODAY.getMonth();
@@ -2747,8 +2753,8 @@ V.home = () => {
       <section class="card hc tray"><div class="tray-h"><h2>Coming up</h2>${up.length ? `<a href="#listings" data-a="go-filter" data-i="0">See all</a>` : ''}</div><div class="inset">
         ${strip}
         ${upMonth.length ? upMonth.slice(0, 3).map(l => `<a class="hr" href="#listing-${l.id}">${dateBox(l.shoot.d)}<span class="hr-a"><strong>${esc(l.addr)}</strong><span>${DOW[l.shoot.d.getDay()]} ${l.shoot.t} · ${esc(l.sub)}</span></span>${ic('chev', 16, 2)}</a>`).join('') : `<p class="hempty"><span>No shoots booked in ${MONF[cm]}. <a href="#book">Book one</a> and it shows here.</span></p>`}</div></section>
-      <section class="card hc hads tray"><div class="tray-h"><h2>Ads running now</h2>${mx && prevTot && fullPrev ? `<span class="hchg${chg < 0 ? ' dn' : ''}">${chg >= 0 ? '+' : ''}${chg}% on last week</span>` : ''}</div><div class="inset">
-        <div class="hnums"><p><b data-count>${ads.length}</b><span>Campaigns live</span></p><p><b data-count>${n(sum('reach'))}</b><span>People reached</span></p><p><b data-count>${n(sum('clicks'))}</b><span>Clicks to listings</span></p></div>
+      <section class="card hc hads tray"><div class="tray-h"><h2>Ads running now</h2>${ads.length ? `<span class="hlive">${ads.length} live</span>` : ''}${mx && prevTot && fullPrev ? `<span class="hchg${chg < 0 ? ' dn' : ''}">${chg >= 0 ? '+' : ''}${chg}% on last week</span>` : ''}</div><div class="inset">
+        <div class="hnums"><p><b data-count>${n(sum('impr'))}</b><span><i class="hk o"></i>Times shown</span></p><p><b data-count>${n(sum('reach'))}</b><span><i class="hk n"></i>People reached</span></p><p><b data-count>${n(sum('clicks'))}</b><span>Clicks to listings</span></p></div>
         ${dots}
         ${ads.length ? ads.slice(0, 3).map(([l, a]) => `<a class="hbar" href="#listing-${l.id}"><span>${esc(l.addr)}</span><i><em style="width:${Math.min(100, Math.round(a.day / a.days * 100))}%"></em></i><small>Day ${a.day} of ${a.days}</small></a>`).join('') : `<p class="hempty">When a campaign goes live, its numbers show here.</p>`}</div></section>
     </div>
