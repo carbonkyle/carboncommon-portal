@@ -1188,7 +1188,7 @@ small,.help,.mute{color:var(--mute)}
 .ht:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 @media (hover:hover){.ht:hover{transform:translateY(-2px)}}
 .ht:active{transform:scale(.98)}
-.hgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+.hgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(280px,30%);gap:16px;align-items:start}   /* same right column as .htop, so Needs you and Coming up span exactly the width of Your listings */
 .hc{gap:4px!important;padding:20px 12px 12px!important}
 .hc-h{display:flex;align-items:baseline;justify-content:space-between;padding:0 10px 10px}
 .hc-h h2{font:600 17px/1.2 var(--font);letter-spacing:-.01em}
