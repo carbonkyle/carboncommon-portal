@@ -1747,6 +1747,31 @@ html.hi-on .brand-out{opacity:0}html.hi-in .brand-out{opacity:1;transition:opaci
 
 @media (prefers-reduced-motion:reduce){.side a.btn.book2::before,.b2-c{transition:none}}
 .side .btn.team-link{min-height:30px!important;height:30px;box-sizing:border-box;padding-top:0!important;padding-bottom:0!important;font-size:13px;line-height:1;display:flex;align-items:center;justify-content:center}
+
+/* Campaigns and Invoices pages */
+.pg{display:flex;flex-direction:column;gap:16px;max-width:1100px}
+.phead h1{margin:0;font:400 clamp(30px,3.2vw,44px)/1.05 var(--disp);letter-spacing:-.015em}.phead .sub{margin:8px 0 0;color:var(--mute);font-size:15px}
+.pg-lab{margin:10px 0 -4px 4px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.cp-k{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}.cp-k p{margin:0;display:flex;flex-direction:column;gap:4px}
+.cp-k b{font:300 28px/1 var(--font);letter-spacing:-.03em;font-variant-numeric:tabular-nums}.cp-k span{font-size:13px;color:var(--mute)}
+.cp-k.big b{font-size:38px}
+.cp-h{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.cp-t{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--text);min-width:0}.cp-t img,.cp-t .th{width:56px;height:42px;border-radius:8px;object-fit:cover;flex:none}
+.cp-t b{display:block;font-weight:500;font-size:16px}.cp-t small{display:block;font-size:13px;color:var(--mute);margin-top:2px}
+.cp-s{font-size:12px;padding:5px 10px;border-radius:999px;background:var(--soft);white-space:nowrap}.cp-s.on{background:#DCE4D3;color:#2F4224}
+.cp-r summary{cursor:pointer;font-size:13px;color:var(--mute);list-style:none;display:flex;align-items:center;gap:6px}.cp-r summary::-webkit-details-marker{display:none}
+.cp-r summary::before{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .2s}.cp-r[open] summary::before{transform:rotate(45deg)}
+.cp-r .rep{margin-top:8px}.cp-r .rep-r .btn.sm{padding:6px 12px;min-height:32px;font-size:12px;box-shadow:none;background:var(--soft)}
+.iv-h,.iv a{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1.4fr) 90px;gap:12px;align-items:center}
+.iv-h{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);padding:0 10px 8px;border-bottom:1px solid var(--line)}.iv-h span:last-child{text-align:right}
+.iv{list-style:none;margin:0;padding:0}.iv li{border-bottom:1px solid var(--line)}.iv li:last-child{border-bottom:0}
+.iv a{padding:12px 10px;color:var(--text);text-decoration:none;border-radius:12px}.iv a:hover{background:var(--soft)}
+.iv-a b{display:block;font-weight:500;font-size:15px}.iv-a small,.iv-st small{display:block;font-size:12px;color:var(--mute);margin-top:3px}
+.iv-d{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}.iv-t{text-align:right;font-variant-numeric:tabular-nums;font-size:15px}
+.iv-s{display:inline-block;font-size:12px;padding:4px 10px;border-radius:999px;background:var(--soft);color:var(--mute)}.iv-s.sent{background:#F1E8D2;color:#6B5320}.iv-s.paid{background:#5F7A4B;color:#fff}
+@media (max-width:700px){.iv-h{display:none}.iv a{grid-template-columns:minmax(0,1fr) auto}.iv-d{display:none}.iv-st{grid-column:1}.iv-t{grid-row:1;grid-column:2}}
+.hd-key{display:flex;align-items:center;gap:6px}.hd-key i{width:7px;height:7px;border-radius:50%;display:inline-block}.hd-key i.n{background:var(--text)}.hd-key i.o{background:color-mix(in srgb,var(--text) 22%,transparent);margin-left:8px}
+.hdots .o{fill:color-mix(in srgb,var(--text) 22%,transparent)}
 </style>
 </head>
 <body>
@@ -2021,7 +2046,7 @@ function fromNotion(j, i){
     spec: { media: N_PKG[j.pkg] || 'pm', social: j.addons.includes('Social suite') ? 'suite' : 'none', post: 'drive', sx, ads: !!j.camp, tier: N_TIER[j.camp] ?? 0,
       addons: j.addons.map(a => N_ADDON[a]).filter(Boolean), rooms: j.rooms || 0 },
     shoot: { d: s0 ? dayOf(j.shoot.start) : TODAY, t: s0 && j.shoot.start.length > 10 ? hm(s0) : '9:00am' },
-    access: j.access || '', photos: 0, sent: true, drive: j.drive || '', invoice: j.invoice ?? null, agency: j.agency || '' };
+    access: j.access || '', photos: 0, sent: true, drive: j.drive || '', invoice: j.invoice ?? null, agency: j.agency || '', inv: { status: j.invStatus || '', date: j.invDate || null, no: j.invNo || '' } };
   l.sale = j.auction ? { method: 'Auction', d: dayOf(j.auction) } : { method: 'Private treaty' };
   // Start from what the package says, then put each item where Notion has it.
   l.items = buildItems(l);
@@ -2618,6 +2643,51 @@ function stepNote(l, i){
 const firstName = () => ((ME && ME.name) || 'Sam Whitlock').trim().split(/\s+/)[0];
 const DOWF = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const MONF = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+// Weekly vendor report rows (listing page and Campaigns page)
+function repRows(l, a){
+  const di = a.dayInfo || [], wks = di.length ? Math.ceil(di.length / 7) : 0, dd = iso => { const x = dayOf(iso); return x.getDate() + ' ' + MON[x.getMonth()]; }, rg = (a, b) => a === b ? dd(a) : dd(a) + ' – ' + dd(b);
+  const row = (lab, sub, href) => `<li class="rep-r"><span><b>${lab}</b><small>${sub}</small></span>${href ? `<a class="btn ghost sm" href="${href}" download>${ic('download', 15, 2)}PDF</a>` : `<button class="btn ghost sm" data-a="report" data-id="${l.id}">${ic('download', 15, 2)}PDF</button>`}</li>`;
+  return l.notion && wks ? Array.from({ length: wks }, (_, i) => { const w = wks - i, sl = di.slice((w - 1) * 7, w * 7), live = w === wks && a.status !== 'ended' && sl.length < 7; return row(`Week ${w}${live ? ' so far' : ''}`, rg(sl[0].d, sl[sl.length - 1].d), `/api/report?job=${encodeURIComponent(l.id)}&week=${w}`); }).join('') + row(a.status === 'ended' ? 'Whole campaign' : 'Campaign so far', rg(di[0].d, di[di.length - 1].d), `/api/report?job=${encodeURIComponent(l.id)}&week=all`)
+    : row('This week', 'Sample report', '');
+}
+
+/* ===== Campaigns: every ad campaign across the agent's listings ===== */
+V.campaigns = () => {
+  const C = sorted(S.listings).map(l => ({ l, a: adsOf(l) })).filter(x => x.a);
+  const has = a => a.stats && a.stats.impr > 0;
+  const live = C.filter(x => x.a.at === 2 && x.a.status === 'live' && has(x.a)), done = C.filter(x => x.a.status === 'ended' && has(x.a)), soon = C.filter(x => !has(x.a));
+  const sum = k => live.concat(done).reduce((t, x) => t + (x.a.stats[k] || 0), 0);
+  const card = ({ l, a }) => {
+    const T = CFG.tiers[l.spec.tier || 0], goal = +String(T.reach).replace(/\D/g, '') || 0, pc = a.stats && goal ? Math.min(100, Math.round(a.stats.impr / goal * 100)) : 0;
+    const state = !(a.stats && a.stats.impr > 0) ? (a.at < 2 ? (waiting(a) ? 'Ready for your approval' : 'Being built') : 'Starting soon') : a.status === 'ended' ? 'Ended' : `Live · day ${a.day} of ${a.days}`;
+    return `<section class="card cp"><div class="cp-h"><a href="#listing-${l.id}" class="cp-t">${hasPic(l) ? `<img src="${coverUrl(l, true)}" alt="">` : noPic(l)}<span><b>${esc(l.addr)}</b><small>${esc(l.sub)} · ${esc(T.name)} campaign</small></span></a><span class="cp-s${a.status === 'live' && a.stats ? ' on' : ''}">${state}</span></div>
+      ${a.stats && a.stats.impr > 0 ? `<div class="cp-k"><p><b>${n(a.stats.impr)}</b><span>Times shown</span></p><p><b>${n(a.stats.reach)}</b><span>People reached</span></p><p><b>${n(a.stats.clicks)}</b><span>Clicks to the listing</span></p>${a.stats.enq ? `<p><b>${n(a.stats.enq)}</b><span>Enquiries</span></p>` : ''}</div>
+      <div class="goal"><div class="goal-t"><span>${n(a.stats.impr)} of at least ${T.reach} views</span><span>${pc >= 100 ? 'Target reached' : pc + '%'}</span></div><span class="goal-b"><i style="width:${pc}%"></i></span></div>
+      <details class="cp-r"><summary>Weekly vendor reports</summary><ul class="rep">${repRows(l, a)}</ul></details>` : `<p class="note">${waiting(a) ? `The ads are ready. <a href="#listing-${l.id}">Look them over and approve</a> and they launch within 2 days.` : 'Numbers show here once the ads go live.'}</p>`}</section>`;
+  };
+  return `<div class="pg">
+    <header class="phead"><h1>Campaigns</h1><p class="sub">${live.length} live${done.length ? `, ${done.length} finished` : ''}${soon.length ? `, ${soon.length} on the way` : ''}.</p></header>
+    ${C.length ? `<section class="card"><div class="cp-k big"><p><b>${n(sum('impr'))}</b><span>Times shown, all campaigns</span></p><p><b>${n(sum('reach'))}</b><span>People reached</span></p><p><b>${n(sum('clicks'))}</b><span>Clicks to listings</span></p></div></section>
+    ${live.length ? `<p class="pg-lab">Live now</p>${live.map(card).join('')}` : ''}${soon.length ? `<p class="pg-lab">On the way</p>${soon.map(card).join('')}` : ''}${done.length ? `<p class="pg-lab">Finished</p>${done.map(card).join('')}` : ''}`
+    : `<section class="card"><p>No campaigns yet. Add a Launch, Growth or Max campaign when you <a href="#book">book a shoot</a>, and its numbers show here.</p></section>`}
+  </div>`;
+};
+
+/* ===== Invoices: what each listing cost and whether it's invoiced or paid (from Notion; invoicing itself stays in Xero) ===== */
+V.invoices = () => {
+  const total = l => l.invoice != null ? l.invoice : priced(agencyPrices('name', l.agency), () => priceLines(l.spec, zoneIx(l.sub))).reduce((t, x) => t + (x[2] || 0), 0);
+  const stat = l => l.notion ? (l.inv && l.inv.status) || '' : (['Paid', 'Paid', 'Sent', ''][hsh(l.id) % 4]);
+  const R = sorted(S.listings).map(l => ({ l, t: total(l), s: stat(l) }));
+  const by = s => R.filter(r => r.s === s).reduce((t, r) => t + r.t, 0);
+  const chipOf = s => s === 'Paid' ? '<span class="iv-s paid">Paid</span>' : s === 'Sent' ? '<span class="iv-s sent">Invoice sent</span>' : '<span class="iv-s">Not invoiced yet</span>';
+  return `<div class="pg">
+    <header class="phead"><h1>Invoices</h1><p class="sub">What each listing cost, incl. GST. Invoices come from Carbon Common through Xero.</p></header>
+    <section class="card"><div class="cp-k big"><p><b>$${n(by('Sent'))}</b><span>Invoiced, not yet paid</span></p><p><b>$${n(by(''))}</b><span>Still to be invoiced</span></p><p><b>$${n(by('Paid'))}</b><span>Paid</span></p></div></section>
+    <section class="card"><div class="iv-h" aria-hidden="true"><span>Listing</span><span>Shoot</span><span>Invoice</span><span>Total</span></div>
+      <ul class="iv">${R.map(({ l, t, s }) => `<li><a href="#listing-${l.id}"><span class="iv-a"><b>${esc(l.addr)}</b><small>${esc(l.sub)}</small></span><span class="iv-d">${l.shoot && l.shoot.d ? fd(l.shoot.d) : '—'}</span><span class="iv-st">${chipOf(s)}${l.inv && l.inv.no ? `<small>No. ${esc(l.inv.no)}${l.inv.date ? ' · ' + fd(dayOf(l.inv.date)) : ''}</small>` : ''}</span><span class="iv-t">$${n(t)}</span></a></li>`).join('') || '<li class="note">No listings yet.</li>'}</ul>
+      <p class="note">Questions about an invoice? Call Kyle on 0478 107 244 or email hello@carboncommon.com.au.</p></section>
+  </div>`;
+};
 V.home = () => {
   const L = S.listings, by = k => L.filter(l => phase(l) === k);
   const need = sorted(by(2)), up = by(0).slice().sort((a, b) => a.shoot.d - b.shoot.d), live = by(3);
@@ -2634,13 +2704,14 @@ V.home = () => {
   const feat = [need[0], live[live.length - 1]].find(x => x && hasPic(x)) || L.filter(hasPic).pop();
   const featCard = feat ? `<a class="card hfeat" href="#listing-${feat.id}"><img src="${coverUrl(feat)}" alt=""><span class="hf-k glass">${need[0] ? 'Ready for you' : 'Latest delivered'}</span><span class="hf-b glass"><span><strong>${esc(feat.addr)}</strong><small>${esc(feat.sub)} · ${esc(nextLine(feat))}</small></span><span class="hf-go">${ic('chev', 16, 2)}</span></span></a>` : '';
   // ads: impressions per day across every live campaign, last 28 days, as a dot matrix
-  const D = 28, R = 9, per = Array(D).fill(0);
-  ads.forEach(([, a]) => (a.daily || []).forEach((v, i) => { const back = a.day - 1 - i; if (back >= 0 && back < D) per[D - 1 - back] += v; }));
+  const D = 28, R = 9, per = Array(D).fill(0), ppl = Array(D).fill(0);
+  ads.forEach(([, a]) => (a.daily || []).forEach((v, i) => { const back = a.day - 1 - i; if (back >= 0 && back < D) { per[D - 1 - back] += v; const di = (a.dayInfo || [])[i]; ppl[D - 1 - back] += di ? di.reach : Math.round(v * .36); } }));
   const mx = Math.max(...per), wkTot = per.slice(-7).reduce((x, y) => x + y, 0), prevTot = per.slice(-14, -7).reduce((x, y) => x + y, 0);
   const fullPrev = per.slice(-14, -7).every(v => v > 0);   // only compare against a full week of ads
   const chg = prevTot && fullPrev ? Math.round((wkTot - prevTot) / prevTot * 100) : 0;
-  const dots = mx ? `<svg class="hdots" viewBox="0 0 ${D * 10} ${R * 10}" preserveAspectRatio="none" role="img" aria-label="Times your ads were shown each day, last four weeks">${per.map((v, c) => { const h = Math.round(v / mx * R); return Array.from({ length: R }, (_, r) => { const on = R - r <= h; return on ? `<circle cx="${c * 10 + 5}" cy="${r * 10 + 5}" r="2.6" class="${c >= D - 7 ? 'n' : 'o'}" style="--c:${c};--r:${R - r}"></circle>` : ''; }).join('') + `<circle cx="${c * 10 + 5}" cy="${R * 10 - 5}" r="1.4" class="z"></circle>`; }).join('')}</svg>
-    <div class="hdots-l"><span>Earlier</span><span class="on">This week ${n(wkTot)}</span></div>` : '';
+  // each day: people reached as black dots, times shown as light dots behind them (same scale)
+  const dots = mx ? `<svg class="hdots" viewBox="0 0 ${D * 10} ${R * 10}" preserveAspectRatio="none" role="img" aria-label="People reached and times shown each day, last four weeks">${per.map((v, c) => { const h = Math.round(v / mx * R), hp = Math.min(h, Math.round(ppl[c] / mx * R)); return Array.from({ length: R }, (_, r) => { const k = R - r; return k <= hp ? `<circle cx="${c * 10 + 5}" cy="${r * 10 + 5}" r="2.6" class="n" style="--c:${c};--r:${k}"></circle>` : k <= h ? `<circle cx="${c * 10 + 5}" cy="${r * 10 + 5}" r="2.6" class="o" style="--c:${c};--r:${k}"></circle>` : ''; }).join('') + `<circle cx="${c * 10 + 5}" cy="${R * 10 - 5}" r="1.4" class="z"></circle>`; }).join('')}</svg>
+    <div class="hdots-l"><span class="hd-key"><i class="n"></i>People <i class="o"></i>Times shown</span><span class="on">This week ${n(wkTot)}</span></div>` : '';
   // coming up: a month calendar with back and forth; a dot under each day for every shoot booked
   const mk = UI.hcm ?? TODAY.getFullYear() * 12 + TODAY.getMonth(), cy = Math.floor(mk / 12), cm = mk % 12;
   const k0 = TODAY.getFullYear() * 12 + TODAY.getMonth();
@@ -2699,10 +2770,7 @@ V.listing = id => {
   const split = t => { const m = String(t).match(/^([^,(]+?)\s*(?:,\s*|\()(.*?)\)?$/); return m ? [m[1], m[2].replace(/\s*\(/, ' · ').replace(/\)/, '')] : [t, '']; };
   const booked = `<section class="card bkd"><div class="ch"><h2>What's booked</h2></div><ul class="sum2">${lines.map(x => { const [nm, dt] = split(x[1]); return `<li><span class="s2-n">${esc(nm)}<small>${esc([dt, x[0]].filter(Boolean).join(' · '))}</small></span><span class="s2-p">${$$(x[2])}</span></li>`; }).join('')}</ul><div class="s2-tot"><span>Total incl. GST</span><b>$${n(tot)}</b></div></section>`;
   const rep = a && a.stats && a.day ? (() => {
-    const di = a.dayInfo || [], wks = di.length ? Math.ceil(di.length / 7) : 0, dd = iso => { const x = dayOf(iso); return x.getDate() + ' ' + MON[x.getMonth()]; }, rg = (a, b) => a === b ? dd(a) : dd(a) + ' – ' + dd(b);
-    const row = (lab, sub, href) => `<li class="rep-r"><span><b>${lab}</b><small>${sub}</small></span>${href ? `<a class="btn ghost sm" href="${href}" download>${ic('download', 15, 2)}PDF</a>` : `<button class="btn ghost sm" data-a="report" data-id="${l.id}">${ic('download', 15, 2)}PDF</button>`}</li>`;
-    const rows = l.notion && wks ? Array.from({ length: wks }, (_, i) => { const w = wks - i, sl = di.slice((w - 1) * 7, w * 7), live = w === wks && a.status !== 'ended' && sl.length < 7; return row(`Week ${w}${live ? ' so far' : ''}`, rg(sl[0].d, sl[sl.length - 1].d), `/api/report?job=${encodeURIComponent(l.id)}&week=${w}`); }).join('') + row(a.status === 'ended' ? 'Whole campaign' : 'Campaign so far', rg(di[0].d, di[di.length - 1].d), `/api/report?job=${encodeURIComponent(l.id)}&week=all`)
-      : row('This week', 'Sample report', '');
+    const rows = repRows(l, a);
     return `<section class="card vrp"><div class="ch"><h2>${l.sold ? 'Final vendor report' : 'Vendor report'}</h2></div><div class="vr-lead"><b>${n(a.stats.impr)}</b><span>times the home was shown</span></div><p class="vr-sub">to ${n(a.stats.reach)} people across Sydney · ${n(a.stats.clicks)} ${a.stats.clicks === 1 ? 'click' : 'clicks'} to the listing${a.stats.enq ? ` · ${n(a.stats.enq)} enquiries` : ''}</p><p class="vr-lab">Weekly reports</p><ul class="rep">${rows}</ul><p class="vr-foot">One-page PDFs, ready to pass on to the vendor.</p></section>`;
   })() : '';
   const ok = W.length ? `<section class="card"><div class="ch"><h2>Ready for your OK</h2>${chip(['wait', W.length + ' to approve'])}</div><p>${esc(and(W.map(x => x.name)))}. Look through each one below and ask for a change if anything is off.${W.some(x => x.key === 'ads') ? ' Ads launch within 2 days of your approval.' : ''}</p><div class="acts"><button class="btn go" data-a="approve-all" data-id="${l.id}">Approve all ${W.length}</button></div></section>` : '';
@@ -3069,7 +3137,7 @@ function render(keep){
   if (slot) { const el = mapEl(), first = !el.isConnected, prev = M.shown.map(l => l.id).join(); slot.replaceWith(el); const F = UI.filter, shown = sorted(F < 0 ? L : L.filter(l => phase(l) === F)); setMapData(L, shown); if (M.data) { if (!M.vb) fitTo(shown, false); else if (prev !== shown.map(l => l.id).join()) fitTo(shown, true); else { M.vb = clampVB({ ...M.vb }); place(); } } }
   const need = sorted(L).filter(l => phase(l) === 2);
   const live = L.filter(l => { const a = adsOf(l); return a && a.at === 2 && a.status === 'live' && a.day; }), sumK = k => live.reduce((t, l) => t + adsOf(l).stats[k], 0);
-  document.getElementById('nav').innerHTML = `<a class="nv" href="#home"${v === 'home' ? ' aria-current="page"' : ''}>${ic('home')}<span>Home</span></a><a class="nv" href="#listings"${v === 'listings' ? ' aria-current="page"' : ''}>${ic('list')}<span>Listings</span><b>${L.length}</b></a>${need.length ? `<p class="lab">Needs you</p><div class="tree">${need.map(l => `<a class="nv sub" href="#listing-${l.id}"${id === l.id ? ' aria-current="page"' : ''}><i class="dot wait"></i><span>${esc(l.addr)}<small>${esc(and(l.items.filter(waiting).map(x => x.short)))}</small></span></a>`).join('')}</div>` : ''}`;
+  document.getElementById('nav').innerHTML = `<a class="nv" href="#home"${v === 'home' ? ' aria-current="page"' : ''}>${ic('home')}<span>Home</span></a><a class="nv" href="#listings"${v === 'listings' ? ' aria-current="page"' : ''}>${ic('list')}<span>Listings</span><b>${L.length}</b></a><a class="nv" href="#campaigns"${v === 'campaigns' ? ' aria-current="page"' : ''}>${ic('megaphone')}<span>Campaigns</span></a><a class="nv" href="#invoices"${v === 'invoices' ? ' aria-current="page"' : ''}>${ic('receipt')}<span>Invoices</span></a>${need.length ? `<p class="lab">Needs you</p><div class="tree">${need.map(l => `<a class="nv sub" href="#listing-${l.id}"${id === l.id ? ' aria-current="page"' : ''}><i class="dot wait"></i><span>${esc(l.addr)}<small>${esc(and(l.items.filter(waiting).map(x => x.short)))}</small></span></a>`).join('')}</div>` : ''}`;
   const dl = document.getElementById('dlg'), q = UI.ask;
   document.body.classList.toggle('asking', !!q);
   dl.innerHTML = q ? `<div class="scrim" data-a="ask-no"></div><div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dlg-t"><h3 id="dlg-t">${q.t}</h3><p>${esc(q.b)}</p><div class="dlg-a"><button class="btn" data-a="ask-no" autofocus>${q.n}</button><button class="btn go" data-a="ask-yes">${q.y}</button></div></div>` : '';
