@@ -1,0 +1,15 @@
+[
+ ["home", "p2.html#home", null],
+ ["home, menu open", "p2.html#home", "document.getElementById('um-t').click()"],
+ ["home, notifications", "p2.html#home", "document.getElementById('um-t').click(); setTimeout(()=>document.querySelector('[data-um=notes]').click(),50)"],
+ ["listings", "p2.html#listings", null],
+ ["listing booked", "p2.html#listing-hardy", null],
+ ["listing in production", "p2.html#listing-roslyn", null],
+ ["listing your review", "p2.html#listing-ocean", null],
+ ["listing live", "p2.html#listing-carlisle", null],
+ ["listing sold", "p2.html#listing-kent", null],
+ ["campaigns", "p2.html#campaigns", null],
+ ["invoices", "p2.html#invoices", null],
+ ["book a shoot", "p2.html#book", null],
+ ["real listing (41 Cameron)", "gal.html#listing-43830dcc-d43e-8102-a42f-d4beb61c0d57", null]
+]

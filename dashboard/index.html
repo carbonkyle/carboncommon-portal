@@ -1774,13 +1774,21 @@ html.hi-on .brand-out{opacity:0}html.hi-in .brand-out{opacity:1;transition:opaci
 .hd-key{display:flex;align-items:center;gap:6px}.hd-key i{width:7px;height:7px;border-radius:50%;display:inline-block}.hd-key i.n{background:var(--text)}.hd-key i.o{background:color-mix(in srgb,var(--text) 22%,transparent);margin-left:8px}
 .hdots .o{fill:color-mix(in srgb,var(--text) 22%,transparent)}
 .app{max-width:none!important;margin:0!important;gap:20px!important;padding:20px!important;grid-template-columns:248px minmax(0,1fr)!important}   /* sidebar from the left edge, the same 20px gap as between cards */
-.umenu{top:24px;right:24px}
+.umenu{right:20px}
 .sidecol{width:100%!important;justify-self:stretch!important;box-sizing:border-box}.sidecol .side{width:100%!important;max-width:none!important;align-self:stretch}   /* the card always fills its column, however short the links are */
 @media (max-width:920px){.app{padding:8px!important;gap:8px!important;grid-template-columns:1fr!important}}
 .hk{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px}.hk.n{background:var(--text)}.hk.o{background:color-mix(in srgb,var(--text) 22%,transparent)}
 .hlive{margin-left:auto;font-size:12px;color:var(--mute)}.hads .tray-h{display:flex;align-items:center;gap:10px}
 .hads .hnums{gap:12px}.hads .hnums b{font-size:clamp(18px,1.55vw,24px);letter-spacing:-.03em}.hads .hnums span{font-size:12px;white-space:nowrap}
 .user .me{padding:2px 6px 0}.user .me #me-name{display:block;font-size:14px;font-weight:500;color:var(--text)}.user .me small{display:block;font-size:12px;font-weight:400;color:var(--mute);margin-top:2px}
+.tl-wrap{padding-top:32px}   /* a lane above the week headings for the Today and Auction labels */
+.tl-m span{top:-40px!important}
+/* clash fixes */
+@media (max-width:760px){.eco .tray-h{flex-wrap:wrap;row-gap:6px}.eco .eco-lg{flex-basis:100%;justify-content:flex-start}.eco .eco-lg span{white-space:nowrap}.eco-g{flex-wrap:wrap;overflow:visible!important;row-gap:18px}.eco-c{flex:0 0 33.333%!important;padding-right:8px;box-sizing:border-box}}
+.hads .hnums{grid-template-columns:repeat(auto-fit,minmax(78px,1fr))!important}
+@media (max-width:1400px) and (min-width:921px){.hads .hnums b{font-size:clamp(17px,1.5vw,22px)}}
+@media (max-width:920px){.side a.btn.book2{padding:4px 34px 4px 12px!important;font-size:13px;white-space:nowrap}.b2-c{width:26px;height:26px;margin-top:-13px;right:4px}}
+.phead,.lhead,.bk-head,#view > div:first-child > h1{padding-right:64px}
 </style>
 </head>
 <body>
@@ -3072,7 +3080,7 @@ function sideAlign(){
   const top = el => { let t = 0; for (; el; el = el.offsetParent) t += el.offsetTop; return t; };   // layout position, unaffected by entrance animations
   if (matchMedia('(max-width:920px)').matches) { view.style.paddingTop = ''; col.style.removeProperty('--side-h'); return; }
   view.style.paddingTop = '';
-  const c = view.querySelector('.tray, .card, .hfeat'), MIN = 64;
+  const c = view.querySelector('.tray, .card, .hfeat, .hero'), MIN = 64;
   let off = c ? top(c) - top(col) : MIN;
   if (off < MIN) { view.style.paddingTop = (MIN - off) + 'px'; off = MIN; }   // pages without a heading make room for the dots
   col.style.setProperty('--side-off', Math.min(260, Math.round(off)) + 'px');
@@ -3081,8 +3089,14 @@ function sideAlign(){
   if (c && low) col.style.setProperty('--side-h', Math.round(top(low) + low.offsetHeight - top(c)) + 'px'); else col.style.removeProperty('--side-h');
   // the dots sit level with the page's heading
   // the dots sit centred on the heading block: the greeting and the line under it
-  const h = view.querySelector('h1');
-  if (h) { const sub = h.parentNode.querySelector('.sub'), t0 = top(h), t1 = sub ? top(sub) + sub.offsetHeight : t0 + h.offsetHeight, mid = (t0 + t1) / 2 - top(col); col.style.setProperty('--brand-y', Math.max(0, Math.round(mid - 17)) + 'px'); } else col.style.removeProperty('--brand-y');
+  const h = [...view.querySelectorAll('h1')].find(x => !x.closest('.card, .tray, .hero, .hfeat'));
+  let by;
+  if (h && top(h) < top(c || h) + 1) { const sub = h.parentNode.querySelector('.sub'), t0 = top(h), t1 = sub ? top(sub) + sub.offsetHeight : t0 + h.offsetHeight; by = Math.round((t0 + t1) / 2 - top(col) - 17); }
+  else by = Math.round((off - 34) / 2);   // no page heading: the dots sit in the middle of the space above the first card
+  by = Math.max(0, by);
+  col.style.setProperty('--brand-y', by + 'px');
+  // the menu button sits on the same line as the dots
+  const um = document.getElementById('umenu'); if (um) um.style.top = Math.max(0, by + 17 - 21 + (top(col) - top(view.parentNode))) + 'px';
 }
 addEventListener('load', () => sideAlign()); if (document.fonts) document.fonts.ready.then(() => sideAlign());
 addEventListener('resize', () => sideAlign());
