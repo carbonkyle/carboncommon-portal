@@ -4,6 +4,7 @@ import { notionReady, boardData } from '@/lib/notion';
 import { PLAN_MONTHLY, GOAL_YEAR, REVENUE_GOAL } from '@/lib/board-plan';
 import { googleReady } from '@/lib/google';
 import { callList, type CallData } from '@/lib/calls';
+import { supabaseAdmin } from '@/lib/supabase/admin';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,6 +33,19 @@ export async function GET() {
     catch (e) { console.error('board call list failed', e); errors.calls = 'Call list unavailable'; }
   }
 
+  // Client agencies for the region map: every agency in the portal with its office address and how many agents it has.
+  let agencies: { name: string; address: string; agents: number }[] | null = null;
+  try {
+    const db = supabaseAdmin();
+    const [{ data: ag }, { data: people }] = await Promise.all([
+      db.from('agencies').select('id, name, office_address'),
+      db.from('profiles').select('agency_id, role').in('role', ['agent', 'agency_admin']),
+    ]);
+    const count: Record<string, number> = {};
+    for (const p of people || []) if (p.agency_id) count[p.agency_id] = (count[p.agency_id] || 0) + 1;
+    agencies = (ag || []).map((a) => ({ name: a.name, address: a.office_address || '', agents: count[a.id] || 0 }));
+  } catch (e) { console.error('board agencies failed', e); errors.agencies = 'Agencies unavailable'; }
+
   const n = cache?.data;
   return NextResponse.json({
     at: new Date(cache?.at ?? now).toISOString(),
@@ -43,6 +57,7 @@ export async function GET() {
     })) : null,
     deliv: n ? n.deliverables.map((d) => ({ job: d.job, type: d.type, status: d.status, due: d.due })) : null,
     calls: callCache?.data ?? null,
+    agencies,
     errors,
   }, { headers: { 'cache-control': 'private, no-store' } });
 }
