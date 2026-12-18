@@ -2,7 +2,7 @@ import { type NextRequest } from 'next/server';
 import { getMe } from '@/lib/session';
 import { getPage, jobFromPage, agencyOf } from '@/lib/notion';
 import { metaReady, campaignIdOf, campaignStats, campaignRange, readSnap } from '@/lib/meta';
-import { folderIdOf, mediaFor } from '@/lib/media';
+import { coverFirst, folderIdOf, mediaFor } from '@/lib/media';
 import { googleAccessToken } from '@/lib/google';
 import { buildReport } from '@/lib/report';
 
@@ -16,11 +16,11 @@ function range(a: string, b: string) {
   return A.m === B.m && A.y === B.y ? `${A.d} – ${B.d} ${B.m} ${B.y}` : `${A.d} ${A.m} – ${B.d} ${B.m} ${B.y}`;
 }
 
-async function coverPhoto(drive: string): Promise<Uint8Array | null> {
+async function coverPhoto(drive: string, cover = ''): Promise<Uint8Array | null> {
   try {
     const folder = folderIdOf(drive); if (!folder) return null;
     const { media } = await mediaFor(folder);
-    const ph = media.photos[0]; const f = ph && (ph.hi || ph.lo || ph.id); if (!f) return null;
+    const ph = coverFirst(media.photos, cover)[0]; const f = ph && (ph.hi || ph.lo || ph.id); if (!f) return null;
     const token = await googleAccessToken(); if (!token) return null;
     const auth = { Authorization: `Bearer ${token}` };
     const meta = await fetch(`https://www.googleapis.com/drive/v3/files/${f}?fields=thumbnailLink&supportsAllDrives=true`, { headers: auth }).then((r) => r.json());
@@ -70,7 +70,7 @@ export async function GET(request: NextRequest) {
     label, range: range(slice[0].d, slice[slice.length - 1].d),
     period, toDate, days: slice.map((x) => ({ d: x.d, impr: x.impr })),
     trend: days.slice(0, days.indexOf(slice[slice.length - 1]) + 1).map((x) => ({ d: x.d, impr: x.impr })),
-    photo: await coverPhoto(j.drive), ended,
+    photo: await coverPhoto(j.drive, j.cover), ended,
   });
   const name = `Vendor report - ${j.addr} - ${label.replace(/[()]/g, '')}.pdf`.replace(/[^\w .,-]/g, '');
   return new Response(Buffer.from(pdf), { headers: {

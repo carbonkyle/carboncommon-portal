@@ -11,6 +11,15 @@ export async function POST(request: NextRequest) {
   if (!me) return NextResponse.json({ error: 'Sign in again.' }, { status: 401 });
   if (!notionReady()) return NextResponse.json({ error: 'Notion is not connected yet.' }, { status: 503 });
   const { action, id, note } = (await request.json().catch(() => ({}))) as { action?: string; id?: string; note?: string };
+  if (action === 'cover') {
+    // team picks the listing's cover photo (stored by file name on the job)
+    if (me.role !== 'team') return NextResponse.json({ error: 'Team only' }, { status: 403 });
+    if (!id || !/^[0-9a-f-]{32,36}$/i.test(id)) return NextResponse.json({ error: 'Bad request' }, { status: 400 });
+    try {
+      await patchPage(id, { 'Cover photo': { rich_text: note ? [{ type: 'text', text: { content: String(note).slice(0, 300) } }] : [] } });
+      return NextResponse.json({ ok: true });
+    } catch (e) { console.error('cover failed', e); return NextResponse.json({ error: 'Could not save the cover photo.' }, { status: 502 }); }
+  }
   if (!action || !id || !/^[0-9a-f-]{32,36}$/i.test(id)) return NextResponse.json({ error: 'Bad request' }, { status: 400 });
 
   try {

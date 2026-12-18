@@ -90,7 +90,14 @@ export const filesOfSet = async (folder: string, set: string) => {
 export async function folderForJob(me: Me, jobId: string) {
   if (!/^[0-9a-f-]{32,36}$/i.test(jobId)) return null;
   const page = await getPage(jobId);
-  if (me.role !== 'team' && agencyOf(page) !== me.agency?.name) return null;
+  if (me.role !== 'team' && agencyOf(page) !== me.agency?.notion) return null;
   const j = jobFromPage(page);
-  return { folder: folderIdOf(j.drive), title: `${j.addr}, ${j.sub}` };
+  return { folder: folderIdOf(j.drive), title: `${j.addr}, ${j.sub}`, cover: j.cover };
+}
+
+/** Photos with the team's chosen cover photo (by file name) moved to the front. */
+export function coverFirst<T extends { name: string }>(photos: T[], cover?: string): T[] {
+  if (!cover) return photos;
+  const k = photos.findIndex((p) => p.name === cover);
+  return k > 0 ? [photos[k], ...photos.slice(0, k), ...photos.slice(k + 1)] : photos;
 }

@@ -1811,6 +1811,13 @@ html.hi-on .brand-out{opacity:0}html.hi-in .brand-out{opacity:1;transition:opaci
 .ap-t.on{background:#9CAF88;color:#1D2416}.ap-t.on small{color:rgba(29,36,22,.7)}
 .ap-pl .inset > .note:last-child{margin:16px 0 0}
 @media (max-width:700px){.ap-top > .inset{grid-template-columns:110px minmax(0,1fr);gap:16px}.ap-go h2{font-size:22px}.ap-r.two{grid-template-columns:1fr}.ap-r.two li:nth-child(2){border-top:0}.ap-ts{grid-template-columns:1fr}}
+
+/* Team: choose the cover photo */
+.g-cov{display:flex;align-items:center;gap:8px;margin:0 0 4px}
+.g-cov button{font:inherit;font-size:13px;border:0;border-radius:999px;padding:8px 14px;min-height:36px;background:#1D1F1B;color:#F5F2EC;cursor:pointer}
+.g-cov span{font-size:13px;border-radius:999px;padding:7px 12px;background:#DCE4D3;color:#1D2416}
+@media (hover:hover){.g-cov button:hover{background:#000}}
+.mz-cover .mz-tag{position:absolute;top:12px;left:12px;z-index:1;font-size:12px;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.88);color:#1D1F1B}
 </style>
 </head>
 <body>
@@ -2483,7 +2490,8 @@ function galSide(){
   const side = document.getElementById('g-side'); if (!side) return;
   const set = galSet(), x = set.x, f = set.list[GAL.i], ns = notesOf(x), mine = ns.find(n => n.f === f.id), open = waiting(x);
   const what = set.plan ? 'Plan' : 'Photo';
-  side.innerHTML = `<div class="g-now"><p class="g-k">${what} ${two(GAL.i + 1)}</p><p class="g-file">${esc(f.name)}</p></div>
+  const cov = ME && ME.role === 'team' && GAL.l.notion && !set.plan ? `<div class="g-cov">${GAL.i === 0 ? '<span>Cover photo</span>' : '<button type="button" data-g="cover">Make this the cover photo</button>'}</div>` : '';
+  side.innerHTML = `${cov}<div class="g-now"><p class="g-k">${what} ${two(GAL.i + 1)}</p><p class="g-file">${esc(f.name)}</p></div>
     ${open ? `<form class="g-form" data-g-form><label for="g-t">${mine ? 'Your note on this one' : 'Anything to change?'}</label><textarea id="g-t" rows="4" placeholder="${set.plan ? 'e.g. Bed 2 is 3.4m wide, not 3.1m' : 'e.g. Brighten the kitchen, remove the bin by the door'}">${mine ? esc(mine.t) : ''}</textarea><div class="g-row"><button class="btn sm go" type="submit">${mine ? 'Update note' : 'Add note'}</button>${mine ? '<button class="btn sm" type="button" data-g="del">Remove</button>' : ''}</div></form>`
       : `<p class="g-closed">${x.at > (x.review ?? -1) ? 'This has been approved.' : 'You can leave notes here once it is ready for your review.'}</p>`}
     <div class="g-notes"><p class="g-k">${ns.length ? `${ns.length} ${ns.length === 1 ? 'note' : 'notes'} to send` : 'No notes yet'}</p>
@@ -2500,6 +2508,12 @@ document.addEventListener('click', e => {
   else if (a === 'set') { GAL.s = +t.dataset.k; GAL.i = 0; galDraw(true); }
   else if (a === 'del') { const set = galSet(); UI.notes[set.x.nid] = notesOf(set.x).filter(n => n.f !== set.list[GAL.i].id); saveNotes(); galRefresh(); }
   else if (a === 'to') { const k = galSet().list.findIndex(f => f.id === t.dataset.f); if (k >= 0) galGo(k); }
+  else if (a === 'cover') {
+    const l = GAL.l, set = galSet(), f = set.list[GAL.i], ph = l.media.photos, k = ph.indexOf(f); if (k < 1) return;
+    ph.splice(k, 1); ph.unshift(f); l.media.cover = f.name; GAL.i = 0; galDraw(true); render(true);
+    fetch('/api/jobs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'cover', id: l.id, note: f.name }) })
+      .then(r => r.ok ? toast('Cover photo saved') : r.json().then(j => toast(j.error || 'Could not save the cover photo.', false))).catch(() => toast('Could not save the cover photo.', false));
+  }
   else if (a === 'send') { const set = galSet(); A['send-notes']({ id: GAL.l.id, v: set.x.nid }); galRefresh(); }
 });
 function galRefresh(){ const set = galSet(); document.querySelectorAll('#gal .g-f').forEach(f => f.classList.toggle('noted', notesOf(set.x).some(n => n.f === set.list[+f.dataset.k].id))); galSide(); }
@@ -2591,7 +2605,7 @@ function mzHtml(l, key){
   const tile = (f, k) => `<button type="button" class="mz-t${noted(f)}" data-mz="${l.id}" data-key="${key}" data-k="${k}" aria-label="${set.plan ? 'Plan' : 'Photo'} ${k + 1} of ${set.list.length}, open"><img src="${galImg(f, set, false, l)}" alt="${esc(f.name)}" loading="${k < 8 ? 'eager' : 'lazy'}" decoding="async" onload="this.parentNode.style.aspectRatio=this.naturalWidth+'/'+this.naturalHeight"><span class="mz-i" aria-hidden="true">${ic('chat', 14, 2)}</span></button>`;
   if (set.plan) return `<div class="mz plan">${set.list.map(tile).join('')}</div>`;
   const c = set.list[0];
-  return `<button type="button" class="mz-cover" data-mz="${l.id}" data-key="${key}" data-k="0" aria-label="Open the gallery"><img src="${galImg(c, set, true, l)}" alt="${esc(c.name)}"><span class="mz-cap"><b>${esc(l.addr)}</b><small>${esc(l.sub)} · ${set.list.length} photos</small></span></button>
+  return `<button type="button" class="mz-cover" data-mz="${l.id}" data-key="${key}" data-k="0" aria-label="Open the gallery"><img src="${galImg(c, set, true, l)}" alt="${esc(c.name)}">${ME && ME.role === 'team' && l.notion ? '<span class="mz-tag">Cover photo · change it in the gallery</span>' : ''}<span class="mz-cap"><b>${esc(l.addr)}</b><small>${esc(l.sub)} · ${set.list.length} photos</small></span></button>
     <div class="mz">${set.list.map(tile).join('')}</div>`;
 }
 document.addEventListener('click', e => {
