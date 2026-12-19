@@ -1839,6 +1839,12 @@ html.hi-on .brand-out{opacity:0}html.hi-in .brand-out{opacity:1;transition:opaci
 :root .hero-in .btn{background:rgba(245,242,236,.92);color:#1E1D1B}
 @media (hover:hover){:root .hero-in .btn:hover{background:#fff}}
 :root .lb-note .btn:not(.go){background:rgba(255,255,255,.12);color:#F3F1EB}
+
+/* Book a shoot: no +, white text (20 Dec) */
+:root a.btn[href="#book"],:root .side a.btn.book2{color:#fff!important}
+:root a.btn[href="#book"] svg{color:#fff!important}
+:root .side a.btn.book2{padding:4px 16px!important}
+:root .side a.btn.book2 .b2-c{display:none}
 </style>
 </head>
 <body>
@@ -1857,7 +1863,7 @@ html.hi-on .brand-out{opacity:0}html.hi-in .brand-out{opacity:1;transition:opaci
     <p class="proto" id="proto-note">Sample listings for now. Your real listings arrive in the next update.</p>
     <a class="btn team-link" id="team-link" href="/team" hidden>Team back end</a>
     <button type="button" class="btn inst" id="inst" hidden></button>
-    <a class="btn book2" href="#book"><span class="b2-t">Book a shoot</span><i class="b2-c" aria-hidden="true"><span data-gl="plus" data-s="15"></span></i></a>
+    <a class="btn book2" href="#book"><span class="b2-t">Book a shoot</span></a>
     <div class="user">
       <p class="me"><span id="me-name">Sam Whitlock</span><small><span id="me-agency">Harbour &amp; Co</span><span class="me-links"> · <a href="/set-password">Password</a> · <a href="/auth/signout">Sign out</a></span></small></p>
       <button type="button" class="icon" id="theme" aria-label="Switch between light and night mode"><span class="ti tm" data-gl="moon" data-s="18"></span><span class="ti ts2" data-gl="sun" data-s="18"></span></button>
