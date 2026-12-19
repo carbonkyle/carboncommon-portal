@@ -1818,6 +1818,27 @@ html.hi-on .brand-out{opacity:0}html.hi-in .brand-out{opacity:1;transition:opaci
 .g-cov span{font-size:13px;border-radius:999px;padding:7px 12px;background:#DCE4D3;color:#1D2416}
 @media (hover:hover){.g-cov button:hover{background:#000}}
 .mz-cover .mz-tag{position:absolute;top:12px;left:12px;z-index:1;font-size:12px;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.88);color:#1D1F1B}
+
+/* Buttons, Apple Store style (19 Dec): flat, 12px corners, no shadows or gradients, no movement; colour change on hover and press only */
+:root .btn{border-radius:12px;border:0;box-shadow:none!important;background:color-mix(in srgb,var(--text) 7%,transparent);color:var(--text);font-weight:400;font-size:16px;letter-spacing:-.01em;filter:none;transform:none;translate:none!important;transition:background-color .15s ease,opacity .15s ease,color .15s ease}
+@media (hover:hover){:root .btn:hover{background:color-mix(in srgb,var(--text) 11%,transparent);transform:none;filter:none}}
+:root .btn:active{background:color-mix(in srgb,var(--text) 15%,transparent);transform:none!important}
+:root .btn:focus-visible{outline:2px solid #5F7A4B;outline-offset:2px}
+:root .btn:disabled{opacity:.4}
+:root .btn.go,:root .btn.ink{background:var(--ink);color:var(--on-ink)}
+@media (hover:hover){:root .btn.go:hover,:root .btn.ink:hover{background:color-mix(in srgb,var(--ink) 84%,var(--solid));opacity:1}}
+:root .btn.go:active,:root .btn.ink:active{background:color-mix(in srgb,var(--ink) 74%,var(--solid))}
+:root .btn.go{font-size:17px}
+:root .btn.sm{border-radius:10px;font-size:13px}
+/* Book a shoot: the one sage button */
+:root a.btn[href="#book"],:root .side a.btn.book2{background:#9CAF88!important;color:#1D2416!important;border:0!important;border-radius:12px!important;box-shadow:none!important;filter:none!important;font-weight:400}
+:root .side a.btn.book2::before,:root .side a.btn.book2::after,:root .side a.btn[href="#book"]::after{display:none!important}
+@media (hover:hover){:root a.btn[href="#book"]:hover,:root .side a.btn.book2:hover{background:#91A57C!important;transform:none!important}}
+:root a.btn[href="#book"]:active,:root .side a.btn.book2:active{background:#86996F!important;transform:none!important}
+:root .side .btn.team-link{border-radius:12px}
+:root .hero-in .btn{background:rgba(245,242,236,.92);color:#1E1D1B}
+@media (hover:hover){:root .hero-in .btn:hover{background:#fff}}
+:root .lb-note .btn:not(.go){background:rgba(255,255,255,.12);color:#F3F1EB}
 </style>
 </head>
 <body>
@@ -3516,7 +3537,7 @@ if (matchMedia('(hover: hover) and (pointer: fine)').matches && !matchMedia('(pr
   document.addEventListener('pointermove', e => {
     const b = e.target.closest('.btn.go, .btn.ink, .pv-book');
     if (mag && mag !== b) { mag.style.translate = ''; mag = null; }
-    if (b) { const r = b.getBoundingClientRect(), dx = (e.clientX - r.left - r.width / 2) / (r.width / 2), dy = (e.clientY - r.top - r.height / 2) / (r.height / 2); b.style.translate = `${(dx * 1.5).toFixed(1)}px ${(dy * 1).toFixed(1)}px`; mag = b; }
+    if (b && false) { const r = b.getBoundingClientRect(), dx = (e.clientX - r.left - r.width / 2) / (r.width / 2), dy = (e.clientY - r.top - r.height / 2) / (r.height / 2); b.style.translate = `${(dx * 1.5).toFixed(1)}px ${(dy * 1).toFixed(1)}px`; mag = b; }
     const c = e.target.closest('.card, .pk, .lr, .side');
     if (c) { const r = c.getBoundingClientRect(); c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px'); }
   }, { passive: true });

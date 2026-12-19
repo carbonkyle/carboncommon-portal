@@ -196,3 +196,16 @@ input:focus,select:focus,textarea:focus{outline:0;box-shadow:0 0 0 1px var(--acc
 .su-sum .su-lab{padding-right:64px}
 .su-ph{display:grid;grid-template-columns:minmax(0,1fr) 80px 140px 90px;gap:12px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin-bottom:-8px}.su-ph span{text-align:right}.su-ph span:nth-child(3){text-align:left}
 @media (max-width:760px){.su-ph{grid-template-columns:minmax(0,1fr) 110px 74px}.su-ph span:nth-child(2){display:none}}
+
+/* Buttons, Apple Store style (19 Dec): flat, 12px corners, no shadows or gradients, no movement */
+:root .btn{border-radius:12px;border:0;box-shadow:none;background:color-mix(in srgb,var(--text) 7%,transparent);color:var(--text);font-weight:400;font-size:16px;letter-spacing:-.01em;transform:none;transition:background-color .15s ease,opacity .15s ease}
+@media (hover:hover){:root .btn:hover{background:color-mix(in srgb,var(--text) 11%,transparent);transform:none}}
+:root .btn:active{background:color-mix(in srgb,var(--text) 15%,transparent);transform:none}
+:root .btn:focus-visible{outline:2px solid #5F7A4B;outline-offset:2px}
+:root .btn.go{background:var(--ink);color:var(--on-ink);box-shadow:none}
+@media (hover:hover){:root .btn.go:hover{background:color-mix(in srgb,var(--ink) 84%,var(--solid))}}
+:root .btn.go:active{background:color-mix(in srgb,var(--ink) 74%,var(--solid))}
+:root .door .btn.go,:root .door-pw .btn.go{background:#9CAF88;color:#1D2416;box-shadow:none}
+@media (hover:hover){:root .door .btn.go:hover,:root .door-pw .btn.go:hover{background:#91A57C}}
+:root .btn.danger{background:transparent;color:#B4533C}:root .btn.danger.solid{background:#B4533C;color:#fff}
+:root .su-x{background:color-mix(in srgb,var(--text) 7%,transparent)}
