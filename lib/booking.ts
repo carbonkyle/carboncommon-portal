@@ -108,7 +108,6 @@ async function travelMinutes(from: string, to: string[]): Promise<Record<string,
   if (!r?.ok) { console.error('travel: routes error', r?.status, (await r?.text().catch(() => ''))?.replace(/\s+/g, ' ').slice(0, 2000)); return out; }
   const rows = (await r.json()) as { destinationIndex: number; duration?: string; condition?: string }[];
   for (const x of rows) if (x.condition === 'ROUTE_EXISTS' && x.duration) out[to[x.destinationIndex]] = Math.ceil(parseInt(x.duration) / 60);
-  console.log('travel from', from, JSON.stringify(out));
   return out;
 }
 
