@@ -83,17 +83,34 @@ export async function eventsForJob(jobId: string): Promise<GEvent[]> {
   const r = await gfetch(`https://www.googleapis.com/calendar/v3/calendars/${cal}/events?privateExtendedProperty=${encodeURIComponent('cc_job=' + jobId)}&maxResults=50`);
   return (r.items || []).filter((e: GEvent) => e.status !== 'cancelled');
 }
+// sendUpdates=all: Google emails guests (hello@ and the agent) the invite, any change, and the cancellation
 export async function insertEvent(body: Record<string, unknown>) {
   const cal = encodeURIComponent(await calendarId());
-  return gfetch(`https://www.googleapis.com/calendar/v3/calendars/${cal}/events`, { method: 'POST', body: JSON.stringify(body) });
+  return gfetch(`https://www.googleapis.com/calendar/v3/calendars/${cal}/events?sendUpdates=all`, { method: 'POST', body: JSON.stringify(body) });
 }
 export async function patchEvent(id: string, body: Record<string, unknown>) {
   const cal = encodeURIComponent(await calendarId());
-  return gfetch(`https://www.googleapis.com/calendar/v3/calendars/${cal}/events/${id}`, { method: 'PATCH', body: JSON.stringify(body) });
+  return gfetch(`https://www.googleapis.com/calendar/v3/calendars/${cal}/events/${id}?sendUpdates=all`, { method: 'PATCH', body: JSON.stringify(body) });
 }
 export async function deleteEvent(id: string) {
   const cal = encodeURIComponent(await calendarId());
-  return gfetch(`https://www.googleapis.com/calendar/v3/calendars/${cal}/events/${id}`, { method: 'DELETE' });
+  return gfetch(`https://www.googleapis.com/calendar/v3/calendars/${cal}/events/${id}?sendUpdates=all`, { method: 'DELETE' });
+}
+
+/** Who gets each booking's calendar invite: the studio inbox, and the agent the booking is for. */
+export const STUDIO_INBOX = 'hello@carboncommon.com.au';
+export function guestsFor(agentEmail: string) {
+  const list = [STUDIO_INBOX], e = (agentEmail || '').trim().toLowerCase();
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && e !== STUDIO_INBOX) list.push(e);
+  return {
+    attendees: list.map((email) => ({ email })),
+    guestsCanModify: false, guestsCanInviteOthers: false, guestsCanSeeOtherGuests: false,
+  };
+}
+/** Adds the event, and if Google rejects a guest's address, adds it without guests so the booking still stands. */
+export async function insertEventWithGuests(body: Record<string, unknown>, agentEmail: string) {
+  try { return await insertEvent({ ...body, ...guestsFor(agentEmail) }); }
+  catch (e) { console.error('invite failed, adding the event without guests', e); return insertEvent(body); }
 }
 
 /* ---------- Travel time (Google Routes) ---------- */

@@ -3,7 +3,7 @@ import { getMe, type Me } from '@/lib/session';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { googleAccessToken } from '@/lib/google';
 import {
-  availability, cards, priceTotal, makeJobFolder, insertEvent, eventsForJob, patchEvent, deleteEvent,
+  availability, cards, priceTotal, makeJobFolder, insertEventWithGuests, eventsForJob, patchEvent, deleteEvent,
   at, minuteOf, sunsetMinute, shootMinutes, needsDusk, parseLooseDate, sydDate, businessDays, TIMES, PKG_NAME, TIER, type Spec,
 } from '@/lib/booking';
 import {
@@ -121,16 +121,20 @@ export async function POST(request: NextRequest) {
     try { drive = await makeJobFolder(agency.name, title, list); } catch (e) { console.error('drive folder failed', e); }
     if (drive) await patchPage(job.id, { 'Drive folder': N.url(drive) }).catch(() => null);
     // 4. Calendar: the shoot, and the dusk visit
+    // The agent sees this too, so the team-only links go last
     const desc = [
       `${agency.name}${agentName ? ' · ' + agentName : ''}${agentPhone ? ' · ' + agentPhone : ''}`,
       `${PKG_NAME[spec.media]}${addonNames.length ? ' + ' + addonNames.join(', ') : ''}${spec.ads ? ' · ' + TIER[spec.tier].name + ' ads' : ''}`,
-      notes && `Access: ${notes}`, `Notion: ${job.url}`, drive && `Drive: ${drive}`,
-    ].filter(Boolean).join('\n');
+      notes ? `Access: ${notes}` : null, `See it in the portal: https://portal.carboncommon.com.au/#listing-${job.id}`,
+      'Questions or changes: Kyle, 0478 107 244, hello@carboncommon.com.au',
+      '', 'Carbon Common team only:', `Notion: ${job.url}`, drive && `Drive: ${drive}`,
+    ].filter((x): x is string => typeof x === 'string').join('\n');
+    const agentEmail = me.role !== 'team' ? me.email : String(b.agentEmail || '').trim().slice(0, 120);
     const priv = { private: { cc_job: job.id, cc_kind: 'shoot' } };
-    await insertEvent({ summary: `📸 ${title} — ${PKG_NAME[spec.media]}`, location: `${addr}, ${sub} NSW`, description: desc,
-      start: { dateTime: at(date, startMin) }, end: { dateTime: at(date, endMin) }, extendedProperties: priv });
-    if (duskMin != null) await insertEvent({ summary: `🌅 Dusk — ${title}`, location: `${addr}, ${sub} NSW`, description: desc,
-      start: { dateTime: at(date, duskMin) }, end: { dateTime: at(date, duskMin + 45) }, extendedProperties: { private: { cc_job: job.id, cc_kind: 'dusk' } } });
+    await insertEventWithGuests({ summary: `📸 ${title} — ${PKG_NAME[spec.media]}`, location: `${addr}, ${sub} NSW`, description: desc,
+      start: { dateTime: at(date, startMin) }, end: { dateTime: at(date, endMin) }, extendedProperties: priv }, agentEmail);
+    if (duskMin != null) await insertEventWithGuests({ summary: `🌅 Dusk — ${title}`, location: `${addr}, ${sub} NSW`, description: desc,
+      start: { dateTime: at(date, duskMin) }, end: { dateTime: at(date, duskMin + 45) }, extendedProperties: { private: { cc_job: job.id, cc_kind: 'dusk' } } }, agentEmail);
 
     return NextResponse.json({ ok: true, id: job.id, total, drive });
   } catch (e) {
