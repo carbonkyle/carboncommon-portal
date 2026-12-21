@@ -1914,6 +1914,14 @@ html.hi-on .brand-out{opacity:0}html.hi-in .brand-out{opacity:1;transition:opaci
 .af-up span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.af-up small{color:var(--mute);font-variant-numeric:tabular-nums}
 .af-up i{grid-column:1/-1;height:6px;border-radius:3px;background:linear-gradient(#5F7A4B,#5F7A4B) 0/var(--p,0%) 100% no-repeat,color-mix(in srgb,var(--text) 8%,transparent);transition:background-size .2s}
 @media (max-width:700px){.af li{flex-wrap:wrap}.af-a{width:100%;padding-left:54px}}
+
+.ap-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.ap-opt{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:16px;border-radius:16px;background:color-mix(in srgb,var(--text) 4%,transparent)}
+.ap-opt b{font-weight:500;font-size:16px}.ap-opt p{margin:0;font-size:14px;line-height:1.45;color:var(--mute)}.ap-opt .btn{margin-top:auto}
+.ap-opt.req{background:#DCE4D3;color:#1D2416}.ap-opt.req p{color:#3d4a33;white-space:pre-wrap}.ap-opt.req small{font-size:12px;color:#3d4a33}
+:root[data-theme="dark"] .ap-opt.req{background:#2C3626;color:#E6EDDF}:root[data-theme="dark"] .ap-opt.req p,:root[data-theme="dark"] .ap-opt.req small{color:#C5D3B6}
+#mk-notes{width:100%;font:inherit;font-size:16px;padding:12px;border-radius:12px;resize:vertical}
+@media (max-width:700px){.ap-opts{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -2835,7 +2843,7 @@ V.appraisal = () => {
   </div>`;
 };
 // The agency's own appraisal documents: uploaded here, kept privately for everyone at the agency
-const AF = { key: null, files: null, err: '', up: null };
+const AF = { key: null, files: null, req: null, err: '', up: null };
 function apOwn(team, ag){
   if (!NOTION) return '';
   if (team && !ag) return `<section class="card ap-own"><div class="ap-h"><h2>${team ? 'Their' : 'Your'} own appraisal documents</h2></div><p class="note">Pick an agency above to see the documents its agents have uploaded.</p></section>`;
@@ -2843,15 +2851,21 @@ function apOwn(team, ag){
   if (AF.key !== key) { AF.key = key; AF.files = null; AF.err = ''; afLoad(q); }
   const kb = b => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
   const when = iso => new Date(iso).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
-  const list = AF.files == null ? `<p class="note">${AF.err || 'Loading…'}</p>` : !AF.files.length ? `<p class="note">Nothing uploaded yet. Add the appraisal document ${team ? 'they' : 'you'} use${team ? '' : ' now'}, so it's here with ours whenever ${team ? 'they' : 'you'} need it.</p>`
+  const list = AF.files == null ? `<p class="note">${AF.err || 'Loading…'}</p>` : !AF.files.length ? `<p class="note">No documents yet.</p>`
     : `<ul class="af">${AF.files.map(f => `<li><span class="af-i">${ic('book')}</span><span class="af-n"><b>${esc(f.name)}</b><small>${kb(f.size)} · added ${when(f.at)}</small></span><span class="af-a"><a class="btn sm" href="/api/appraisal/files${q}${q ? '&' : '?'}file=${encodeURIComponent(f.path)}" target="_blank" rel="noopener">Open</a><a class="btn sm" href="/api/appraisal/files${q}${q ? '&' : '?'}file=${encodeURIComponent(f.path)}&dl=1">Download</a><button type="button" class="btn sm af-del" data-afdel="${esc(f.path)}" aria-label="Delete ${esc(f.name)}">Delete</button></span></li>`).join('')}</ul>`;
   const up = AF.up ? `<div class="af-up"><span>${esc(AF.up.name)}</span><i style="--p:${AF.up.p}%"></i><small>${AF.up.p}%</small></div>` : '';
-  return `<section class="card ap-own"><div class="ap-h"><h2>${team ? 'Their' : 'Your'} own appraisal documents</h2><label class="btn ${AF.up ? 'is-busy' : 'go'} af-pick">${AF.up ? 'Uploading…' : 'Upload a document'}<input type="file" id="af-file" accept=".pdf,.doc,.docx,.ppt,.pptx,.key,.pages" ${AF.up ? 'disabled' : ''} hidden></label></div>
-    <p class="note">Keep ${team ? 'the agency’s' : 'your agency’s'} own appraisal document here. PDF, Word, PowerPoint, Keynote or Pages, up to 50 MB. Only people at ${team ? 'that agency' : 'your agency'} and our team can see it.</p>${up}${list}</section>`;
+  const R = AF.req, rd = R ? new Date(R.at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }) : '';
+  const make = R ? (team
+      ? `<div class="ap-opt req"><b>${esc(R.name)} asked us to make one · ${rd}</b><p>${R.notes ? esc(R.notes) : 'No notes left.'}</p><small>Upload the finished document here and it replaces this request.</small><button type="button" class="btn sm" data-a="mk-done">Mark as done</button></div>`
+      : `<div class="ap-opt req"><b>We’re making yours</b><p>${esc(R.name.split(' ')[0])} asked on ${rd}. We’ll be in touch about it, and it appears here when it’s ready.</p></div>`)
+    : `<div class="ap-opt"><b>Have us make one</b><p>Tell us what you want. We design it in ${team ? 'their' : 'your'} branding, with ${team ? 'their' : 'your'} listings shot by us, and add it here.</p><button type="button" class="btn sm" data-a="ask-mk">Ask us to make one</button></div>`;
+  return `<section class="card ap-own"><div class="ap-h"><h2>${team ? 'Their' : 'Your'} own appraisal document</h2></div>
+    <p class="note">Keep ${team ? 'the agency’s' : 'your agency’s'} own appraisal document here, next to ours. Only people at ${team ? 'that agency' : 'your agency'} and our team can see it.</p>
+    <div class="ap-opts"><div class="ap-opt"><b>Upload ${team ? 'theirs' : 'your own'}</b><p>PDF, Word, PowerPoint, Keynote or Pages, up to 50 MB.</p><label class="btn sm ${AF.up ? 'is-busy' : 'go'} af-pick">${AF.up ? 'Uploading…' : 'Upload a document'}<input type="file" id="af-file" accept=".pdf,.doc,.docx,.ppt,.pptx,.key,.pages" ${AF.up ? 'disabled' : ''} hidden></label></div>${make}</div>${up}${list}</section>`;
 }
 function afLoad(q){
   fetch('/api/appraisal/files' + q, { credentials: 'same-origin' }).then(r => r.json().then(j => ({ r, j }))).then(({ r, j }) => {
-    if (!r.ok) throw new Error(j.error || 'Could not load the files.'); AF.files = j.files || []; if (location.hash === '#appraisal') render(true);
+    if (!r.ok) throw new Error(j.error || 'Could not load the files.'); AF.files = j.files || []; AF.req = j.request || null; if (location.hash === '#appraisal') render(true);
   }).catch(e => { AF.err = e.message; AF.files = null; if (location.hash === '#appraisal') render(true); });
 }
 document.addEventListener('change', async ev => {
@@ -3372,7 +3386,7 @@ function render(keep){
   document.getElementById('nav').innerHTML = `<a class="nv" href="#home"${v === 'home' ? ' aria-current="page"' : ''}>${ic('home')}<span>Home</span></a><a class="nv" href="#listings"${v === 'listings' ? ' aria-current="page"' : ''}>${ic('list')}<span>Listings</span><b>${L.length}</b></a><a class="nv" href="#campaigns"${v === 'campaigns' ? ' aria-current="page"' : ''}>${ic('megaphone')}<span>Campaigns</span></a><a class="nv" href="#invoices"${v === 'invoices' ? ' aria-current="page"' : ''}>${ic('receipt')}<span>Invoices</span></a><a class="nv" href="#appraisal"${v === 'appraisal' ? ' aria-current="page"' : ''}>${ic('book')}<span>Appraisal document</span></a>${need.length ? `<p class="lab">Needs you</p><div class="tree">${need.map(l => `<a class="nv sub" href="#listing-${l.id}"${id === l.id ? ' aria-current="page"' : ''}><i class="dot wait"></i><span>${esc(l.addr)}<small>${esc(and(l.items.filter(waiting).map(x => x.short)))}</small></span></a>`).join('')}</div>` : ''}`;
   const dl = document.getElementById('dlg'), q = UI.ask;
   document.body.classList.toggle('asking', !!q);
-  dl.innerHTML = q ? `<div class="scrim" data-a="ask-no"></div><div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dlg-t"><h3 id="dlg-t">${q.t}</h3><p>${esc(q.b)}</p>${q.form === 'sold' ? `<div class="sold-f"><label class="f" for="sold-price">Sale price<input id="sold-price" type="text" inputmode="numeric" autocomplete="off" placeholder="$2,450,000" value="${esc(q.price)}" ${q.hide ? 'disabled' : ''} ${q.err ? 'aria-invalid="true"' : ''}></label><label class="sold-hide"><input type="checkbox" id="sold-hide" ${q.hide ? 'checked' : ''}><span>Don’t share the price<small>The reel just says Sold</small></span></label>${q.err ? `<p class="ferr" role="alert">${q.err}</p>` : ''}</div>` : ''}<div class="dlg-a"><button class="btn" data-a="ask-no" autofocus>${q.n}</button><button class="btn go" data-a="ask-yes">${q.y}</button></div></div>` : '';
+  dl.innerHTML = q ? `<div class="scrim" data-a="ask-no"></div><div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dlg-t"><h3 id="dlg-t">${q.t}</h3><p>${esc(q.b)}</p>${q.form === 'mk' ? `<div class="sold-f"><label class="f" for="mk-notes">What should it include? (optional)<textarea id="mk-notes" rows="5" placeholder="Our logo and colours, a page about our team, recent sales in Woollahra…">${esc(q.notes || '')}</textarea></label><small class="note">Attach anything you’d like us to use by uploading it above, or reply to our email.</small></div>` : ''}${q.form === 'sold' ? `<div class="sold-f"><label class="f" for="sold-price">Sale price<input id="sold-price" type="text" inputmode="numeric" autocomplete="off" placeholder="$2,450,000" value="${esc(q.price)}" ${q.hide ? 'disabled' : ''} ${q.err ? 'aria-invalid="true"' : ''}></label><label class="sold-hide"><input type="checkbox" id="sold-hide" ${q.hide ? 'checked' : ''}><span>Don’t share the price<small>The reel just says Sold</small></span></label>${q.err ? `<p class="ferr" role="alert">${q.err}</p>` : ''}</div>` : ''}<div class="dlg-a"><button class="btn" data-a="ask-no" autofocus>${q.n}</button><button class="btn go" data-a="ask-yes">${q.y}</button></div></div>` : '';
   if (q) (q.form === 'sold' && !q.hide ? dl.querySelector('#sold-price') : dl.querySelector('[autofocus]')).focus();
   scrollTo(0, keep ? y : 0);
   if (UI.flip && !matchMedia('(prefers-reduced-motion: reduce)').matches) { const F = UI.flip; document.querySelectorAll('.lr').forEach((r, i) => { const t0 = F[r.id], t1 = r.getBoundingClientRect().top; r.animate(t0 == null ? [{ opacity: 0, transform: 'translateY(3px)' }, { opacity: 1, transform: 'none' }] : [{ transform: `translateY(${t0 - t1}px)` }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.22,.75,.25,1)', delay: t0 == null ? Math.min(i * 8, 80) : 0, fill: 'backwards' }); }); }
@@ -3473,7 +3487,15 @@ const A = {
     fetch(`/api/appraisal/files?${q}file=${encodeURIComponent(e.id)}`, { method: 'DELETE', credentials: 'same-origin' }).then(r => r.json().then(j => ({ r, j })))
       .then(({ r, j }) => { if (!r.ok) throw new Error(j.error || 'Could not delete it.'); AF.files = (AF.files || []).filter(f => f.path !== e.id); toast('Deleted.'); render(true); })
       .catch(err => toast(err.message, false)); },
+  'ask-mk': () => UI.ask = { act: 'mk', form: 'mk', notes: '', t: 'Have us make your appraisal document', b: 'We design it in your branding, with your listings shot by us, and we’ll be in touch about it before we start.', y: 'Send the request', n: 'Not now' },
+  'mk-done': () => { const team = !!(ME && ME.agencies), ag = team ? ME.agencies.find(a => a.id === UI.apAg) : null, q = ag ? `agency=${encodeURIComponent(ag.id)}&` : '';
+    fetch(`/api/appraisal/files?${q}done=1`, { method: 'PUT', credentials: 'same-origin' }).then(r => { if (!r.ok) throw 0; AF.req = null; toast('Marked as done.'); render(true); }).catch(() => toast('That did not save. Try again.', false)); },
   'ask-yes': () => { const q = UI.ask; if (!q) return;
+    if (q.form === 'mk') { const notes = (document.getElementById('mk-notes') || {}).value || ''; UI.ask = null;
+      const team = !!(ME && ME.agencies), ag = team ? ME.agencies.find(a => a.id === UI.apAg) : null, qs = ag ? `?agency=${encodeURIComponent(ag.id)}` : '';
+      fetch('/api/appraisal/files' + qs, { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ notes }) })
+        .then(r => r.json().then(j => ({ r, j }))).then(({ r, j }) => { if (!r.ok) throw new Error(j.error); AF.req = j.request; toast('Sent. We’ll be in touch about your appraisal document.'); render(true); })
+        .catch(e => toast(e.message || 'That did not send. Try again.', false)); return; }
     if (q.form === 'sold') { const v = Math.round(parseFloat(String(q.price).replace(/[^0-9.km]/gi, '').replace(/(\d)(k)$/i, '$1e3').replace(/(\d)(m)$/i, '$1e6')) || 0);
       if (!q.hide && !(v > 10000)) { q.err = q.price.trim() ? 'That price doesn’t look right. Try something like 2,450,000.' : 'Add the sale price, or tick Don’t share the price.'; return; }
       UI.ask = null; A.sold({ id: q.id, price: q.hide ? null : v, share: !q.hide }); return; }
@@ -3683,7 +3705,7 @@ document.addEventListener('click', ev => {
 });
 ['input', 'change'].forEach(t => document.addEventListener(t, ev => { if (B.errs && B.errs.length && ev.target.closest && ev.target.closest('#bookf')) setTimeout(markBookErrs, 0); }));
 
-document.addEventListener('input', ev => { if (ev.target.id === 'sold-price' && UI.ask) { UI.ask.price = ev.target.value; if (UI.ask.err) { UI.ask.err = ''; ev.target.removeAttribute('aria-invalid'); const f = document.querySelector('.sold-f .ferr'); if (f) f.remove(); } } });
+document.addEventListener('input', ev => { if (ev.target.id === 'mk-notes' && UI.ask) UI.ask.notes = ev.target.value; if (ev.target.id === 'sold-price' && UI.ask) { UI.ask.price = ev.target.value; if (UI.ask.err) { UI.ask.err = ''; ev.target.removeAttribute('aria-invalid'); const f = document.querySelector('.sold-f .ferr'); if (f) f.remove(); } } });
 document.addEventListener('change', ev => { if (ev.target.id === 'sold-hide' && UI.ask) { UI.ask.hide = ev.target.checked; const i = document.getElementById('sold-price'); if (i) { i.disabled = ev.target.checked; if (!ev.target.checked) i.focus(); } if (UI.ask.err) { UI.ask.err = ''; const f = document.querySelector('.sold-f .ferr'); if (f) f.remove(); i && i.removeAttribute('aria-invalid'); } } });
 document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.id === 'sold-price') { ev.preventDefault(); document.querySelector('[data-a="ask-yes"]')?.click(); } });
 
