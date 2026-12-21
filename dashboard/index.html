@@ -1858,6 +1858,11 @@ html.hi-on .brand-out{opacity:0}html.hi-in .brand-out{opacity:1;transition:opaci
 .pv-errs button{font:inherit;color:inherit;background:none;border:0;padding:2px 0;text-align:left;text-decoration:underline;text-underline-offset:2px;cursor:pointer;min-height:24px}
 :root[data-theme="dark"] .pv-errs{background:#3A211B;color:#F6D5CB}
 .pv.min .pv-errs{order:0;flex-basis:100%}
+
+/* Team: a change the agent asked for */
+.fixit{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px;padding:12px 14px;border-radius:12px;background:#F8E6E1;color:#6E2A1B}
+.fixit p{margin:0;display:flex;flex-direction:column;gap:2px;font-size:14px;line-height:1.4;min-width:0;flex:1 1 240px}.fixit b{font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:600}
+:root[data-theme="dark"] .fixit{background:#3A211B;color:#F6D5CB}
 </style>
 </head>
 <body>
@@ -2697,7 +2702,9 @@ function itemBody(l, x){
   return '';
 }
 function itemRow(l, x){
-  const acts = waiting(x) ? `<div class="acts"><button class="btn ink sm" data-a="approve-one" data-id="${l.id}" data-k="${x.key}">Approve</button><button class="btn sm" data-a="change" data-id="${l.id}" data-k="${x.key}">Ask for a change</button></div>`
+  const team = ME && ME.role === 'team' && l.notion && x.changed && x.nid;
+  const acts = team ? `<div class="fixit">${x.feedback ? `<p><b>They asked</b>${esc(x.feedback.replace(/^[^:]{1,60}:\s*/, ''))}</p>` : '<p><b>Change requested</b>No note left.</p>'}<button class="btn ink sm" data-a="fixed" data-id="${l.id}" data-k="${x.key}">Fixed, send it back</button></div>`
+    : waiting(x) ? `<div class="acts"><button class="btn ink sm" data-a="approve-one" data-id="${l.id}" data-k="${x.key}">Approve</button><button class="btn sm" data-a="change" data-id="${l.id}" data-k="${x.key}">Ask for a change</button></div>`
     : '';
   return `<div class="it"><div class="ih"><div><strong>${esc(x.name)}</strong><span>${esc(itemMeta(l, x))}${x.changed ? ' · change requested' : ''}</span></div>${chip(itemStatus(l, x))}</div>${!l.shot ? '' : pipe(x)}${itemBody(l, x)}${acts}</div>`;
 }
@@ -3332,6 +3339,14 @@ const A = {
   gallery: () => toast('This opens the listing folder in Drive.'),
   'approve-one': e => { const l = byId(e.id), x = findItem(e); approve(l, x); tell('approve', x.nid); toast(x.key === 'ads' ? 'Approved. The ads launch within 2 days.' : x.key === 'socialAuto' ? 'Approved. Posts are scheduled.' : `${x.name} approved.`); },
   'approve-all': e => { const l = byId(e.id), W = l.items.filter(waiting); W.forEach(x => { approve(l, x); tell('approve', x.nid); }); toast(`${W.length} approved.${W.some(x => x.key === 'ads') ? ' The ads launch within 2 days.' : ''}`); },
+  fixed: e => { const x = findItem(e), l = byId(e.id); if (!x || !x.nid || x.sending) return; x.sending = true;
+    const btn = document.querySelector(`[data-a="fixed"][data-id="${e.id}"][data-k="${e.k}"]`); if (btn) { btn.disabled = true; btn.textContent = 'Sending…'; }
+    fetch('/api/jobs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'fixed', id: x.nid }) })
+      .then(r => r.json().then(j => ({ r, j })))
+      .then(({ r, j }) => { x.sending = false; if (!r.ok) throw new Error(j.error || 'That did not save.');
+        x.changed = false; x.feedback = ''; x.at = x.review >= 0 ? x.review : x.at; render(true);
+        toast(j.emailed ? `Sent back. ${l.agent ? l.agent.split(' ')[0] : 'The agent'} has been emailed to review it.` : `Sent back to the agent, but no email went: ${j.why}`, !!j.emailed); })
+      .catch(err => { x.sending = false; if (btn) { btn.disabled = false; btn.textContent = 'Fixed, send it back'; } toast(err.message || 'That did not save. Try again.', false); }); },
   change: e => { const x = findItem(e); x.at = x.review - 1; x.changed = true; tell('change', x.nid); toast('Sent back to the edit. Tell us what to change and we will text you when it is ready.'); },
   signin: () => { const e = document.getElementById('si-email'); if (!e.value.includes('@')) { e.focus(); toast('Enter your work email', false); return; } toast(`Sign-in link sent to ${e.value}`); location.hash = 'listings'; },
   'm-where': e => { MEET.where = e.v; }, 'm-day': e => { MEET.day = +e.v; MEET.time = null; }, 'm-time': e => { MEET.time = +e.v; },

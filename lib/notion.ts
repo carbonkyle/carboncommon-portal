@@ -24,9 +24,9 @@ async function api<T>(path: string, init: { method?: string; body?: unknown } = 
 }
 
 type Prop = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
-type Page = { id: string; properties: Record<string, Prop> };
+export type Page = { id: string; properties: Record<string, Prop> };
 
-async function queryAll(db: string, filter?: unknown): Promise<Page[]> {
+export async function queryAll(db: string, filter?: unknown): Promise<Page[]> {
   const out: Page[] = [];
   let cursor: string | undefined;
   do {
@@ -40,7 +40,7 @@ async function queryAll(db: string, filter?: unknown): Promise<Page[]> {
   return out;
 }
 
-const text = (p?: Prop) => (p?.title || p?.rich_text || []).map((t: { plain_text: string }) => t.plain_text).join('').trim();
+export const text = (p?: Prop) => (p?.title || p?.rich_text || []).map((t: { plain_text: string }) => t.plain_text).join('').trim();
 const sel = (p?: Prop) => p?.select?.name || p?.status?.name || '';
 const multi = (p?: Prop) => (p?.multi_select || []).map((o: { name: string }) => o.name) as string[];
 const date = (p?: Prop) => (p?.date ? { start: p.date.start as string, end: (p.date.end as string) || null } : null);

@@ -1,4 +1,4 @@
-import { getGoogle, googleGet, googleReady } from '@/lib/google';
+import { getGoogle, googleGet, googleReady, canEmail } from '@/lib/google';
 import { saveGoogleSettings, disconnectGoogle } from './actions';
 import SmsTest from './SmsTest';
 import MetaCheck from './MetaCheck';
@@ -21,6 +21,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
     ? await googleGet<{ items: { id: string; summary: string; primary?: boolean; accessRole: string }[] }>('https://www.googleapis.com/calendar/v3/users/me/calendarList?minAccessRole=writer')
     : null;
   const msg = q ? MSG[q] : null;
+  const mailOn = g?.refresh_token ? await canEmail() : false;
   return (
     <>
     <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -36,6 +37,8 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       ) : (
         <>
           <p>Connected as <b>{g.account_email}</b></p>
+          {mailOn ? <p className="note">Emails to agents are on: booking confirmed, ready to review, ads to approve, ads live and the final report go from this account.</p>
+            : <div className="row" style={{ alignItems: 'center', gap: 12 }}><p className="err" style={{ margin: 0 }}>Emails to agents are off until you reconnect Google and allow sending email.</p><a className="btn go" href="/api/google/connect">Reconnect Google</a></div>}
           <form action={saveGoogleSettings} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <label className="f">Calendar for shoots
               <select name="calendarId" defaultValue={g.settings?.calendarId || cals?.items.find((c) => c.primary)?.id || ''}>

@@ -1,3 +1,5 @@
+import { sendMail } from '@/lib/google';
+import { bookedEmail } from '@/lib/emails';
 import { NextResponse, type NextRequest } from 'next/server';
 import { getMe, type Me } from '@/lib/session';
 import { supabaseAdmin } from '@/lib/supabase/admin';
@@ -136,6 +138,16 @@ export async function POST(request: NextRequest) {
     if (duskMin != null) await insertEventWithGuests({ summary: `🌅 Dusk — ${title}`, location: `${addr}, ${sub} NSW`, description: desc,
       start: { dateTime: at(date, duskMin) }, end: { dateTime: at(date, duskMin + 45) }, extendedProperties: { private: { cc_job: job.id, cc_kind: 'dusk' } } }, agentEmail);
 
+    // 5. Booking confirmed email to the agent (best effort)
+    if (agentEmail) {
+      const clock = (m: number) => { const h = Math.floor(m / 60), mm = m % 60; return `${h % 12 || 12}:${String(mm).padStart(2, '0')}${h < 12 ? 'am' : 'pm'}`; };
+      const dayName = new Date(date + 'T00:00:00').toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' });
+      const mail = bookedEmail({ agent: agentName, addr: title, when: `${dayName} at ${clock(startMin)}`, dusk: duskMin != null ? clock(duskMin) : undefined,
+        pkg: PKG_NAME[spec.media], extras: addonNames, ads: spec.ads ? TIER[spec.tier].name : undefined, total, access: notes, id: job.id });
+      const why = await sendMail(agentEmail, mail.subject, mail.text).catch((e) => String(e));
+      if (!why) await patchPage(job.id, { 'Booked email': N.date(new Date().toISOString()) }).catch(() => null);
+      else console.error('booking email not sent:', why);
+    }
     return NextResponse.json({ ok: true, id: job.id, total, drive });
   } catch (e) {
     console.error('booking failed', e);
