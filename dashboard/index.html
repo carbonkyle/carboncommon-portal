@@ -1863,6 +1863,16 @@ html.hi-on .brand-out{opacity:0}html.hi-in .brand-out{opacity:1;transition:opaci
 .fixit{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px;padding:12px 14px;border-radius:12px;background:#F8E6E1;color:#6E2A1B}
 .fixit p{margin:0;display:flex;flex-direction:column;gap:2px;font-size:14px;line-height:1.4;min-width:0;flex:1 1 240px}.fixit b{font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:600}
 :root[data-theme="dark"] .fixit{background:#3A211B;color:#F6D5CB}
+
+/* Mark as sold: the price */
+.sold-f{display:flex;flex-direction:column;gap:10px;margin:4px 0 8px;text-align:left}
+.sold-f input[type=text]{font-size:20px;font-variant-numeric:tabular-nums}
+.sold-f input[aria-invalid="true"],.sold-f input[aria-invalid="true"]:focus{outline:2px solid #C0583F;border-color:#C0583F!important;box-shadow:0 0 0 4px rgba(192,88,63,.18)!important}
+.dlg .sold-f .ferr{color:#B4533C;margin:0;font-size:14px}
+.sold-f input:disabled{opacity:.45}
+.sold-hide{display:flex;gap:10px;align-items:flex-start;cursor:pointer;font-size:15px}
+.sold-hide input{width:18px;height:18px;min-height:0;margin-top:2px;accent-color:#5F7A4B;flex:none}
+.sold-hide span{display:flex;flex-direction:column;gap:1px}.sold-hide small{font-size:13px;color:var(--mute)}
 </style>
 </head>
 <body>
@@ -2137,7 +2147,7 @@ function fromNotion(j, i){
     spec: { media: N_PKG[j.pkg] || 'pm', social: j.addons.includes('Social suite') ? 'suite' : 'none', post: 'drive', sx, ads: !!j.camp, tier: N_TIER[j.camp] ?? 0,
       addons: j.addons.map(a => N_ADDON[a]).filter(Boolean), rooms: j.rooms || 0 },
     shoot: { d: s0 ? dayOf(j.shoot.start) : TODAY, t: s0 && j.shoot.start.length > 10 ? hm(s0) : '9:00am' },
-    access: j.access || '', photos: 0, sent: true, drive: j.drive || '', invoice: j.invoice ?? null, agency: j.agency || '', inv: { status: j.invStatus || '', date: j.invDate || null, no: j.invNo || '' } };
+    access: j.access || '', photos: 0, sent: true, drive: j.drive || '', invoice: j.invoice ?? null, soldPrice: j.soldPrice ?? null, priceShown: j.priceShown || '', agency: j.agency || '', inv: { status: j.invStatus || '', date: j.invDate || null, no: j.invNo || '' } };
   l.sale = j.auction ? { method: 'Auction', d: dayOf(j.auction) } : { method: 'Private treaty' };
   // Start from what the package says, then put each item where Notion has it.
   l.items = buildItems(l);
@@ -2902,9 +2912,9 @@ V.listing = id => {
     return `<section class="card vrp"><div class="ch"><h2>${l.sold ? 'Final vendor report' : 'Vendor report'}</h2></div><div class="vr-lead"><b>${n(a.stats.impr)}</b><span>times the home was shown</span></div><p class="vr-sub">to ${n(a.stats.reach)} people across Sydney · ${n(a.stats.clicks)} ${a.stats.clicks === 1 ? 'click' : 'clicks'} to the listing${a.stats.enq ? ` · ${n(a.stats.enq)} enquiries` : ''}</p><p class="vr-lab">Weekly reports</p><ul class="rep">${rows}</ul><p class="vr-foot">One-page PDFs, ready to pass on to the vendor.</p></section>`;
   })() : '';
   const ok = W.length ? `<section class="card"><div class="ch"><h2>Ready for your OK</h2>${chip(['wait', W.length + ' to approve'])}</div><p>${esc(and(W.map(x => x.name)))}. Look through each one below and ask for a change if anything is off.${W.some(x => x.key === 'ads') ? ' Ads launch within 2 days of your approval.' : ''}</p><div class="acts"><button class="btn go" data-a="approve-all" data-id="${l.id}">Approve all ${W.length}</button></div></section>` : '';
-  const canSell = !l.sold && p === 3;
+  const canSell = !l.sold && l.shot;
   return `<div><a class="back" href="#listings">${ic('back', 16, 2)}Listings</a></div>
-  <section class="hero${hasPic(l) ? '' : ' nopic'}">${hasPic(l) ? `<img src="${coverUrl(l)}" alt="">` : `<span class="hero-np">${shotDone(l) ? (l.notion && !l.media ? 'Loading photos…' : 'Photos show here once they are in') : 'Photos arrive here after the shoot on ' + fd(l.shoot.d)}</span>`}<div class="hero-in"><div><h1>${addrH(l.addr)}</h1><p class="sub">${esc(l.sub)} · ${l.sale.method}${l.sale.d ? ' ' + fd(l.sale.d) : ''}</p></div><div class="acts">${chip(status(l))}${canSell ? `<button class="btn sm" data-a="ask-sold" data-id="${l.id}">Mark as sold</button>` : ''}</div></div></section>
+  <section class="hero${hasPic(l) ? '' : ' nopic'}">${hasPic(l) ? `<img src="${coverUrl(l)}" alt="">` : `<span class="hero-np">${shotDone(l) ? (l.notion && !l.media ? 'Loading photos…' : 'Photos show here once they are in') : 'Photos arrive here after the shoot on ' + fd(l.shoot.d)}</span>`}<div class="hero-in"><div><h1>${addrH(l.addr)}</h1><p class="sub">${esc(l.sub)} · ${l.sold ? 'Sold' + (l.soldPrice ? ' for $' + n(l.soldPrice) : '') : l.sale.method + (l.sale.d ? ' ' + fd(l.sale.d) : '')}</p></div><div class="acts">${chip(status(l))}${canSell ? `<button class="btn sm" data-a="ask-sold" data-id="${l.id}">Mark as sold</button>` : ''}</div></div></section>
   <section class="card" aria-label="Where this listing is up to"><ol class="steps${p >= 3 ? ' done' : ''}">${PH.map((s, i) => `<li class="${i < p ? 'on' : i === p ? 'now' : ''}"${i === p ? ' aria-current="step"' : ''}><i class="nd">${i < p ? ic('check', 14, 2.6) : ''}</i><b>${s}</b><span>${esc(stepNote(l, i))}</span></li>`).join('')}</ol></section>
   <section class="card plan" aria-label="Campaign plan"><div class="ch"><h2>Campaign plan</h2><span class="note">From the shoot on ${fd(l.shoot.d)}</span></div><div class="tl" data-tl="${l.id}"></div></section>
   ${ok}
@@ -3274,8 +3284,8 @@ function render(keep){
   document.getElementById('nav').innerHTML = `<a class="nv" href="#home"${v === 'home' ? ' aria-current="page"' : ''}>${ic('home')}<span>Home</span></a><a class="nv" href="#listings"${v === 'listings' ? ' aria-current="page"' : ''}>${ic('list')}<span>Listings</span><b>${L.length}</b></a><a class="nv" href="#campaigns"${v === 'campaigns' ? ' aria-current="page"' : ''}>${ic('megaphone')}<span>Campaigns</span></a><a class="nv" href="#invoices"${v === 'invoices' ? ' aria-current="page"' : ''}>${ic('receipt')}<span>Invoices</span></a><a class="nv" href="#appraisal"${v === 'appraisal' ? ' aria-current="page"' : ''}>${ic('book')}<span>Appraisal document</span></a>${need.length ? `<p class="lab">Needs you</p><div class="tree">${need.map(l => `<a class="nv sub" href="#listing-${l.id}"${id === l.id ? ' aria-current="page"' : ''}><i class="dot wait"></i><span>${esc(l.addr)}<small>${esc(and(l.items.filter(waiting).map(x => x.short)))}</small></span></a>`).join('')}</div>` : ''}`;
   const dl = document.getElementById('dlg'), q = UI.ask;
   document.body.classList.toggle('asking', !!q);
-  dl.innerHTML = q ? `<div class="scrim" data-a="ask-no"></div><div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dlg-t"><h3 id="dlg-t">${q.t}</h3><p>${esc(q.b)}</p><div class="dlg-a"><button class="btn" data-a="ask-no" autofocus>${q.n}</button><button class="btn go" data-a="ask-yes">${q.y}</button></div></div>` : '';
-  if (q) dl.querySelector('[autofocus]').focus();
+  dl.innerHTML = q ? `<div class="scrim" data-a="ask-no"></div><div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dlg-t"><h3 id="dlg-t">${q.t}</h3><p>${esc(q.b)}</p>${q.form === 'sold' ? `<div class="sold-f"><label class="f" for="sold-price">Sale price<input id="sold-price" type="text" inputmode="numeric" autocomplete="off" placeholder="$2,450,000" value="${esc(q.price)}" ${q.hide ? 'disabled' : ''} ${q.err ? 'aria-invalid="true"' : ''}></label><label class="sold-hide"><input type="checkbox" id="sold-hide" ${q.hide ? 'checked' : ''}><span>Don’t share the price<small>The reel just says Sold</small></span></label>${q.err ? `<p class="ferr" role="alert">${q.err}</p>` : ''}</div>` : ''}<div class="dlg-a"><button class="btn" data-a="ask-no" autofocus>${q.n}</button><button class="btn go" data-a="ask-yes">${q.y}</button></div></div>` : '';
+  if (q) (q.form === 'sold' && !q.hide ? dl.querySelector('#sold-price') : dl.querySelector('[autofocus]')).focus();
   scrollTo(0, keep ? y : 0);
   if (UI.flip && !matchMedia('(prefers-reduced-motion: reduce)').matches) { const F = UI.flip; document.querySelectorAll('.lr').forEach((r, i) => { const t0 = F[r.id], t1 = r.getBoundingClientRect().top; r.animate(t0 == null ? [{ opacity: 0, transform: 'translateY(3px)' }, { opacity: 1, transform: 'none' }] : [{ transform: `translateY(${t0 - t1}px)` }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.22,.75,.25,1)', delay: t0 == null ? Math.min(i * 8, 80) : 0, fill: 'backwards' }); }); }
   UI.flip = null; UI.calDir = 0; UI.hmDir = 0;
@@ -3354,7 +3364,9 @@ const A = {
     if (miss) { toast(`Add your ${miss}`, false); document.getElementById('m-' + miss)?.focus(); return; }
     if (M.day == null || M.time == null) { toast('Pick a day and time', false); return; }
     M.done = true; },
-  sold: e => { const l = byId(e.id), a = adsOf(l); l.sold = true; if (l.notion) tell('sold', l.id); l.sent = false; l.items.forEach(x => { if (x.key === 'socialAuto' && x.at >= 2) x.at = 3; }); if (a && a.at === 2) { a.at = 3; a.status = 'ended'; a.days = a.day; } toast('Marked as sold.' + (a && a.day ? ' The ads have stopped and the final report is ready.' : '')); },
+  sold: e => { const l = byId(e.id), a = adsOf(l); l.sold = true; l.soldPrice = e.price || null;
+    if (l.notion) fetch('/api/jobs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'sold', id: l.id, price: e.price || null, share: !!e.share }) })
+      .then(r => r.ok ? null : r.json().then(j => toast(j.error || 'That did not save. Refresh and try again.', false))).catch(() => toast('That did not save. Check your connection and try again.', false)); l.sent = false; l.items.forEach(x => { if (x.key === 'socialAuto' && x.at >= 2) x.at = 3; }); if (a && a.at === 2) { a.at = 3; a.status = 'ended'; a.days = a.day; } toast('Marked as sold.' + (a && a.day ? ' The ads have stopped and the final report is ready.' : '')); },
   'add-social': e => { const l = byId(e.id); l.spec.social = e.v; const s0 = wd(2, TODAY); addItem(l, 'social', 'socialAuto', 'Social suite', { posts: BASIC.map((p, i) => ({ type: p[0], n: p[1], d: p[1] === 'Just Sold' ? null : wd(i * 2, s0) })) }); toast('Socials added. They come to you to approve first.'); },
   'add-ads': e => { const l = byId(e.id); l.spec.ads = true; addItem(l, 'ads', 'ads', CFG.tiers[0].name + ' campaign', { k: 1 }); toast('Campaign added. The ads come to you to approve first.'); },
   'add-addon': e => { const l = byId(e.id), a = CFG.addons.find(x => x.id === e.v); l.spec.addons.push(a.id); addItem(l, 'addon', a.id, a.name); toast(`${a.name} added. Kyle will confirm the price and timing.`); },
@@ -3367,9 +3379,13 @@ const A = {
       moveReal(l.id, day, time).then(() => { l.shoot = { d: DAYS[day], t: CFG.times[time] }; UI.rs = null; AV.key = ''; toast(`Moved to ${fd(l.shoot.d)}, ${l.shoot.t}. The calendar and due dates are updated.`); render(true); }).catch(e => toast(e.message)); return; } l.shoot = { d: DAYS[UI.rs.day], t: CFG.times[UI.rs.time] }; UI.rs = null; toast(`Moved to ${fd(l.shoot.d)}, ${l.shoot.t}.`); },
   cancel: e => UI.cancel = e.id, 'cancel-no': () => UI.cancel = null,
   'ask-cancel': e => UI.ask = { id: e.id, act: 'cancel-yes', t: 'Cancel this shoot?', b: `${byId(e.id).addr} comes off the calendar and nothing is charged.`, y: 'Cancel shoot', n: 'Keep it' },
-  'ask-sold': e => UI.ask = { id: e.id, act: 'sold', t: 'Mark it as sold?', b: 'The ads stop today, the Just Sold reel goes into the edit and the final vendor report is prepared.', y: 'Mark as sold', n: 'Not yet' },
+  'ask-sold': e => UI.ask = { id: e.id, act: 'sold', form: 'sold', price: '', hide: false, err: '', t: 'Congratulations. What did it sell for?', b: 'We put the price on the Just Sold reel. The ads stop today and the final vendor report is prepared.', y: 'Mark as sold', n: 'Not yet' },
   'ask-no': () => UI.ask = null,
-  'ask-yes': () => { const q = UI.ask; UI.ask = null; if (q) A[q.act]({ id: q.id }); },
+  'ask-yes': () => { const q = UI.ask; if (!q) return;
+    if (q.form === 'sold') { const v = Math.round(parseFloat(String(q.price).replace(/[^0-9.km]/gi, '').replace(/(\d)(k)$/i, '$1e3').replace(/(\d)(m)$/i, '$1e6')) || 0);
+      if (!q.hide && !(v > 10000)) { q.err = q.price.trim() ? 'That price doesn’t look right. Try something like 2,450,000.' : 'Add the sale price, or tick Don’t share the price.'; return; }
+      UI.ask = null; A.sold({ id: q.id, price: q.hide ? null : v, share: !q.hide }); return; }
+    UI.ask = null; A[q.act]({ id: q.id }); },
   'cancel-now': e => { if (byId(e.id).notion) return A['cancel-yes'](e); const i = S.listings.findIndex(l => l.id === e.id), l = S.listings[i]; S.listings.splice(i, 1); UI.undo = () => { S.listings.splice(i, 0, l); location.hash = 'listing-' + l.id; toast('Shoot restored.'); }; toast('Shoot cancelled.', true, true); location.hash = 'listings'; },
   undo: () => { const u = UI.undo; UI.undo = null; document.getElementById('toast').innerHTML = ''; if (u) u(); },
   'cancel-yes': e => { if (byId(e.id) && byId(e.id).notion) { cancelReal(e.id).then(() => { S.listings = S.listings.filter(l => l.id !== e.id); UI.cancel = null; AV.key = ''; toast('Shoot cancelled. It is off the calendar.'); location.hash = 'listings'; render(true); }).catch(x => toast(x.message)); return; } S.listings = S.listings.filter(l => l.id !== e.id); UI.cancel = null; toast('Shoot cancelled.'); location.hash = 'listings'; },
@@ -3574,6 +3590,10 @@ document.addEventListener('click', ev => {
   el.scrollIntoView({ block: 'center', behavior: 'smooth' }); if (el.tagName !== 'DIV') setTimeout(() => el.focus({ preventScroll: true }), 350);
 });
 ['input', 'change'].forEach(t => document.addEventListener(t, ev => { if (B.errs && B.errs.length && ev.target.closest && ev.target.closest('#bookf')) setTimeout(markBookErrs, 0); }));
+
+document.addEventListener('input', ev => { if (ev.target.id === 'sold-price' && UI.ask) { UI.ask.price = ev.target.value; if (UI.ask.err) { UI.ask.err = ''; ev.target.removeAttribute('aria-invalid'); const f = document.querySelector('.sold-f .ferr'); if (f) f.remove(); } } });
+document.addEventListener('change', ev => { if (ev.target.id === 'sold-hide' && UI.ask) { UI.ask.hide = ev.target.checked; const i = document.getElementById('sold-price'); if (i) { i.disabled = ev.target.checked; if (!ev.target.checked) i.focus(); } if (UI.ask.err) { UI.ask.err = ''; const f = document.querySelector('.sold-f .ferr'); if (f) f.remove(); i && i.removeAttribute('aria-invalid'); } } });
+document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.id === 'sold-price') { ev.preventDefault(); document.querySelector('[data-a="ask-yes"]')?.click(); } });
 async function bookReal(){
   if (B.busy) return;
   B.busy = true; B.err = ''; document.querySelectorAll('#bookf [type=submit], .pv-book').forEach(b => { b.disabled = true; b.dataset.was = b.textContent; b.textContent = 'Booking…'; });

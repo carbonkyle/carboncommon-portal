@@ -12,7 +12,8 @@ export async function POST(request: NextRequest) {
   const me = await getMe();
   if (!me) return NextResponse.json({ error: 'Sign in again.' }, { status: 401 });
   if (!notionReady()) return NextResponse.json({ error: 'Notion is not connected yet.' }, { status: 503 });
-  const { action, id, note } = (await request.json().catch(() => ({}))) as { action?: string; id?: string; note?: string };
+  const body = (await request.json().catch(() => ({}))) as { action?: string; id?: string; note?: string; price?: number; share?: boolean };
+  const { action, id, note } = body;
   if (action === 'cover') {
     // team picks the listing's cover photo (stored by file name on the job)
     if (me.role !== 'team') return NextResponse.json({ error: 'Team only' }, { status: 403 });
@@ -71,7 +72,13 @@ export async function POST(request: NextRequest) {
         'Agent feedback': { rich_text: [{ text: { content: `${me.name}: ${words}` } }] },
       });
     } else if (action === 'sold') {
-      await patchPage(id, { Stage: { status: { name: 'Sold' } } });
+      // The sale price is for the Just Sold reel; the agent can choose not to share it
+      const b2 = body as { price?: unknown; share?: unknown };
+      const price = typeof b2.price === 'number' && b2.price > 0 && b2.price < 1e9 ? Math.round(b2.price) : null;
+      const share = b2.share !== false && price != null;
+      const today2 = new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' });
+      await patchPage(id, { Stage: { status: { name: 'Sold' } }, 'Sold on': { date: { start: today2 } },
+        'Sold price': { number: share ? price : null }, 'Price on reel': { select: { name: share ? 'Show the price' : 'Don\'t share the price' } } });
     } else {
       return NextResponse.json({ error: 'Unknown action' }, { status: 400 });
     }
