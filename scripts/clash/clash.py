@@ -19,7 +19,7 @@ DETECT = r"""
   const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => n.textContent.trim() ? 1 : 2 });
   for (let n; (n = tw.nextNode());) {
     const el = n.parentElement; if (!el || !vis(el) || el.closest('svg, script, style, .sr-only, .sr, .mapwrap, details:not([open]) > :not(summary), [aria-hidden="true"] svg')) continue;
-    if (el.closest('.um-pop, .um-pill, #toast, #dlg')) continue;   // overlays sit on top on purpose
+    if (el.closest('.um-pop, .um-pill, #toast, #dlg, .tabbar, .more')) continue;   // overlays sit on top on purpose
     const r = document.createRange(); r.selectNodeContents(n);
     let clip = null;
     for (let e = el; e && e !== document.body; e = e.parentElement) { const cs = getComputedStyle(e); if (/hidden|clip|auto|scroll/.test(cs.overflowX + cs.overflowY)) { const cb = e.getBoundingClientRect(); clip = clip ? { left: Math.max(clip.left, cb.left), right: Math.min(clip.right, cb.right), top: Math.max(clip.top, cb.top), bottom: Math.min(clip.bottom, cb.bottom) } : { left: cb.left, right: cb.right, top: cb.top, bottom: cb.bottom }; } }
@@ -34,7 +34,7 @@ DETECT = r"""
     const a = inter(A.b, B.b); if (a > Math.min(A.b.width * A.b.height, B.b.width * B.b.height) * 0.12 && a > 12) out.push({ type: 'text over text', a: `"${A.t}"`, b: `"${B.t}"` });
   }
   // text under a control it doesn't belong to
-  const ctrls = [...root.querySelectorAll('button, a, input, select, textarea, .um-t, .tl-m span')].filter(vis).filter(el => !el.closest('.um-pop, .um-pill, .mapwrap, .mapc, details:not([open]) > :not(summary)')).map(el => ({ el, b: el.getBoundingClientRect() })).filter(x => x.b.width > 4 && x.b.height > 4);
+  const ctrls = [...root.querySelectorAll('button, a, input, select, textarea, .um-t, .tl-m span')].filter(vis).filter(el => !el.closest('.um-pop, .um-pill, .tabbar, .more, .mapwrap, .mapc, details:not([open]) > :not(summary)')).map(el => ({ el, b: el.getBoundingClientRect() })).filter(x => x.b.width > 4 && x.b.height > 4);
   for (const T of texts) for (const C of ctrls) {
     if (C.el.contains(T.el) || T.el.contains(C.el)) continue;
     const a = inter(T.b, C.b); if (a > T.b.width * T.b.height * 0.25 && a > 20) out.push({ type: 'text under control', a: `"${T.t}"`, b: label(C.el) });

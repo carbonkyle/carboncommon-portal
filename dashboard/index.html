@@ -1873,6 +1873,35 @@ html.hi-on .brand-out{opacity:0}html.hi-in .brand-out{opacity:1;transition:opaci
 .sold-hide{display:flex;gap:10px;align-items:flex-start;cursor:pointer;font-size:15px}
 .sold-hide input{width:18px;height:18px;min-height:0;margin-top:2px;accent-color:#5F7A4B;flex:none}
 .sold-hide span{display:flex;flex-direction:column;gap:1px}.sold-hide small{font-size:13px;color:var(--mute)}
+
+/* ===== Phone and tablet (21 Dec): slim header, tab bar along the bottom ===== */
+.tabbar,.more{display:none}
+@media (max-width:920px){
+  .sidecol .side{min-height:0!important;height:auto!important;flex-direction:row;align-items:center;gap:8px;padding:6px 6px 6px 14px!important}
+  .sidecol .side > :not(.brand-in):not(.book2){display:none!important}
+  .sidecol .side .brand-in svg{width:28px;height:28px}
+  .side a.btn.book2{margin-left:auto;min-height:38px!important;padding:4px 16px!important;font-size:15px!important}
+  .tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:45;padding:6px 6px calc(6px + env(safe-area-inset-bottom));
+    background:color-mix(in srgb,var(--solid) 78%,transparent);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);border-top:1px solid var(--line)}
+  body.no-tabs .tabbar{display:none}
+  .tb{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:50px;border:0;background:none;font:inherit;font-size:11px;letter-spacing:.01em;color:var(--mute);text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .tb svg{width:24px;height:24px}
+  .tb[aria-current="page"]{color:var(--text)}.tb[aria-current="page"] svg{color:#5F7A4B}
+  .tb:active{opacity:.6}
+  .tb-b{position:absolute;top:4px;left:calc(50% + 6px);min-width:17px;height:17px;padding:0 5px;border-radius:999px;background:#9CAF88;color:#1D2416;font:600 11px/17px var(--font,Arial);font-style:normal}
+  body:not(.no-tabs) .wrap,body:not(.no-tabs) #view{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+  body:not(.no-tabs) #toast{bottom:calc(76px + env(safe-area-inset-bottom))}
+  .more{display:block;position:fixed;inset:0;z-index:60}.more[hidden]{display:none}
+  .more-scrim{position:absolute;inset:0;background:rgba(0,0,0,.28);opacity:0;transition:opacity .25s}
+  .more-sheet{position:absolute;left:8px;right:8px;bottom:8px;padding:8px 8px calc(12px + env(safe-area-inset-bottom));border-radius:22px;background:var(--solid);box-shadow:0 20px 60px rgba(0,0,0,.25);transform:translateY(110%);transition:transform .3s cubic-bezier(.22,.75,.25,1);display:flex;flex-direction:column}
+  .more.on .more-scrim{opacity:1}.more.on .more-sheet{transform:none}
+  .more-grab{width:36px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 8px}
+  .more-r{display:flex;align-items:center;gap:14px;min-height:52px;padding:0 14px;border:0;border-radius:12px;background:none;font:inherit;font-size:17px;color:var(--text);text-decoration:none;text-align:left;cursor:pointer}
+  .more-r svg{width:22px;height:22px;color:var(--mute)}
+  .more-r:active{background:color-mix(in srgb,var(--text) 7%,transparent)}
+  .more-me{margin:8px 14px 0;padding-top:12px;border-top:1px solid var(--line);font-size:15px;display:flex;flex-direction:column;gap:2px}.more-me small{color:var(--mute);font-size:13px}
+}
+@media (max-width:920px) and (prefers-reduced-motion:reduce){.more-sheet,.more-scrim{transition:none}}
 </style>
 </head>
 <body>
@@ -1898,6 +1927,8 @@ html.hi-on .brand-out{opacity:0}html.hi-in .brand-out{opacity:1;transition:opaci
     </div>
   </aside>
   </div>
+  <nav class="tabbar" id="tabbar" aria-label="Portal"></nav>
+  <div class="more" id="more" hidden></div>
   <div class="main">
     <div class="umenu" id="umenu">
       <div class="um-pill" role="toolbar" aria-label="Your account">
@@ -3281,6 +3312,7 @@ function render(keep){
   if (slot) { const el = mapEl(), first = !el.isConnected, prev = M.shown.map(l => l.id).join(); slot.replaceWith(el); const F = UI.filter, shown = sorted(F < 0 ? L : L.filter(l => phase(l) === F)); setMapData(L, shown); if (M.data) { if (!M.vb) fitTo(shown, false); else if (prev !== shown.map(l => l.id).join()) fitTo(shown, true); else { M.vb = clampVB({ ...M.vb }); place(); } } }
   const need = sorted(L).filter(l => phase(l) === 2);
   const live = L.filter(l => { const a = adsOf(l); return a && a.at === 2 && a.status === 'live' && a.day; }), sumK = k => live.reduce((t, l) => t + adsOf(l).stats[k], 0);
+  tabbar(v, need.length);
   document.getElementById('nav').innerHTML = `<a class="nv" href="#home"${v === 'home' ? ' aria-current="page"' : ''}>${ic('home')}<span>Home</span></a><a class="nv" href="#listings"${v === 'listings' ? ' aria-current="page"' : ''}>${ic('list')}<span>Listings</span><b>${L.length}</b></a><a class="nv" href="#campaigns"${v === 'campaigns' ? ' aria-current="page"' : ''}>${ic('megaphone')}<span>Campaigns</span></a><a class="nv" href="#invoices"${v === 'invoices' ? ' aria-current="page"' : ''}>${ic('receipt')}<span>Invoices</span></a><a class="nv" href="#appraisal"${v === 'appraisal' ? ' aria-current="page"' : ''}>${ic('book')}<span>Appraisal document</span></a>${need.length ? `<p class="lab">Needs you</p><div class="tree">${need.map(l => `<a class="nv sub" href="#listing-${l.id}"${id === l.id ? ' aria-current="page"' : ''}><i class="dot wait"></i><span>${esc(l.addr)}<small>${esc(and(l.items.filter(waiting).map(x => x.short)))}</small></span></a>`).join('')}</div>` : ''}`;
   const dl = document.getElementById('dlg'), q = UI.ask;
   document.body.classList.toggle('asking', !!q);
@@ -3594,6 +3626,41 @@ document.addEventListener('click', ev => {
 document.addEventListener('input', ev => { if (ev.target.id === 'sold-price' && UI.ask) { UI.ask.price = ev.target.value; if (UI.ask.err) { UI.ask.err = ''; ev.target.removeAttribute('aria-invalid'); const f = document.querySelector('.sold-f .ferr'); if (f) f.remove(); } } });
 document.addEventListener('change', ev => { if (ev.target.id === 'sold-hide' && UI.ask) { UI.ask.hide = ev.target.checked; const i = document.getElementById('sold-price'); if (i) { i.disabled = ev.target.checked; if (!ev.target.checked) i.focus(); } if (UI.ask.err) { UI.ask.err = ''; const f = document.querySelector('.sold-f .ferr'); if (f) f.remove(); i && i.removeAttribute('aria-invalid'); } } });
 document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.id === 'sold-price') { ev.preventDefault(); document.querySelector('[data-a="ask-yes"]')?.click(); } });
+
+/* ---------- Phone: Apple-style tab bar along the bottom, and a More sheet ---------- */
+function tabbar(v, needN){
+  const tb = document.getElementById('tabbar'); if (!tb) return;
+  const t = (href, icon, label, on, badge) => `<a class="tb" href="${href}"${on ? ' aria-current="page"' : ''}>${ic(icon)}${badge ? `<i class="tb-b">${badge}</i>` : ''}<span>${label}</span></a>`;
+  const moreOn = ['invoices', 'appraisal'].includes(v);
+  tb.innerHTML = t('#home', 'home', 'Home', v === 'home', needN) + t('#listings', 'list', 'Listings', v === 'listings' || v === 'listing')
+    + t('#campaigns', 'megaphone', 'Campaigns', v === 'campaigns') + t('#invoices', 'receipt', 'Invoices', v === 'invoices')
+    + `<button type="button" class="tb" id="tb-more" aria-expanded="false" aria-controls="more"${moreOn && v !== 'invoices' ? ' aria-current="page"' : ''}>${ic('gear')}<span>More</span></button>`;
+  document.body.classList.toggle('no-tabs', v === 'book' || v === 'signin' || v === 'meet');
+}
+function moreOpen(open){
+  const m = document.getElementById('more'), b = document.getElementById('tb-more'); if (!m) return;
+  if (open) {
+    const team = document.getElementById('team-link'), dark = document.documentElement.dataset.theme === 'dark';
+    m.innerHTML = `<div class="more-scrim" data-more="close"></div><div class="more-sheet" role="dialog" aria-modal="true" aria-label="More">
+      <span class="more-grab" aria-hidden="true"></span>
+      <a class="more-r" href="#appraisal" data-more="close">${ic('book')}<span>Appraisal document</span></a>
+      ${team && !team.hidden ? `<a class="more-r" href="/team">${ic('gear')}<span>Team back end</span></a>` : ''}
+      <button type="button" class="more-r" data-more="theme">${ic(dark ? 'sun' : 'moon')}<span>${dark ? 'Light mode' : 'Night mode'}</span></button>
+      <a class="more-r" href="/set-password">${ic('user')}<span>Change password</span></a>
+      <a class="more-r" href="/auth/signout">${ic('back')}<span>Sign out</span></a>
+      <p class="more-me">${esc(document.getElementById('me-name')?.textContent || '')}<small>${esc(document.getElementById('me-agency')?.textContent || '')}</small></p></div>`;
+    m.hidden = false; requestAnimationFrame(() => m.classList.add('on'));
+  } else { m.classList.remove('on'); setTimeout(() => { if (!m.classList.contains('on')) m.hidden = true; }, 250); }
+  if (b) b.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+document.addEventListener('click', ev => {
+  if (ev.target.closest('#tb-more')) { const m = document.getElementById('more'); moreOpen(m.hidden); return; }
+  const a = ev.target.closest('[data-more]'); if (!a) return;
+  if (a.dataset.more === 'theme') { document.getElementById('theme').click(); moreOpen(false); return; }
+  moreOpen(false);
+});
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !document.getElementById('more')?.hidden) moreOpen(false); });
+window.addEventListener('hashchange', () => moreOpen(false));
 async function bookReal(){
   if (B.busy) return;
   B.busy = true; B.err = ''; document.querySelectorAll('#bookf [type=submit], .pv-book').forEach(b => { b.disabled = true; b.dataset.was = b.textContent; b.textContent = 'Booking…'; });
