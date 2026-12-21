@@ -1845,6 +1845,19 @@ html.hi-on .brand-out{opacity:0}html.hi-in .brand-out{opacity:1;transition:opaci
 :root a.btn[href="#book"] svg{color:#fff!important}
 :root .side a.btn.book2{padding:4px 16px!important}
 :root .side a.btn.book2 .b2-c{display:none}
+
+/* Booking: what's missing (21 Dec) */
+#bookf input[aria-invalid="true"],#bookf select[aria-invalid="true"]{outline:2px solid #C0583F;outline-offset:0;background:color-mix(in srgb,#C0583F 5%,var(--solid))}
+#bookf .cal.bad{outline:2px solid #C0583F;outline-offset:4px;border-radius:18px}
+#bookf input[aria-invalid="true"]:focus,#bookf select[aria-invalid="true"]:focus{border-color:#C0583F!important;box-shadow:0 0 0 4px rgba(192,88,63,.18)!important}
+.ferr{margin:6px 0 0;font-size:13px;line-height:1.35;color:#B4533C}
+:root[data-theme="dark"] .ferr{color:#F0A08C}
+.pv-errs{display:flex;flex-direction:column;gap:6px;width:100%;padding:12px 14px;border-radius:12px;background:#F8E6E1;color:#6E2A1B;font-size:13px;line-height:1.35}
+.pv-errs[hidden]{display:none}
+.pv-errs b{font-weight:600;font-size:14px}.pv-errs ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:2px}
+.pv-errs button{font:inherit;color:inherit;background:none;border:0;padding:2px 0;text-align:left;text-decoration:underline;text-underline-offset:2px;cursor:pointer;min-height:24px}
+:root[data-theme="dark"] .pv-errs{background:#3A211B;color:#F6D5CB}
+.pv.min .pv-errs{order:0;flex-basis:100%}
 </style>
 </head>
 <body>
@@ -3135,7 +3148,7 @@ function pvEl(){
   el.innerHTML = `<div class="pv-h"><div class="pv-t"><h2>Your campaign</h2><p class="pv-addr"></p></div><div class="pv-mini" aria-hidden="true"></div>
       <button type="button" class="pv-tog" aria-expanded="${!PV.min}" aria-label="Minimise the campaign preview">${glyph("up",16,2.2)}</button></div>
     <div class="pv-body"><div class="pv-in"><div class="tl" id="pvtl"></div></div></div>
-    <div class="pv-f"><div class="pv-total"><span><b class="pv-sum">$0</b><small class="pv-z">incl. GST</small></span><span class="pv-when"></span></div>
+    <div class="pv-f"><div class="pv-errs" role="alert" hidden></div><div class="pv-total"><span><b class="pv-sum">$0</b><small class="pv-z">incl. GST</small></span><span class="pv-when"></span></div>
       <button type="submit" class="btn go pv-book">Book this shoot</button></div>`;
   el.querySelector('.pv-tog').addEventListener('click', () => { const flip = () => {
     PV.min = !PV.min; el.classList.toggle('min', PV.min); const f = el.closest('.bookcols'); if (f) f.classList.toggle('pvmin', PV.min);
@@ -3155,7 +3168,7 @@ function updatePV(){
   tlUpdate(el.querySelector('#pvtl'), c, null);
   el.querySelector('.pv-mini').innerHTML = `<span class="mt" style="--mh:${c.bars.length * 4}px">${tlMini(c)}</span>`;
   el.querySelector('.pv-when').innerHTML = free ? `<small>Shoot</small>${fd(shoot)}, ${CFG.times[B.time]}` : 'Pick a free time';
-  el.querySelector('.pv-book').disabled = !free;
+  pvErrs(el);
   const from = PV.shown == null ? tot : PV.shown, out = el.querySelector('.pv-sum'); PV.total = tot; cancelAnimationFrame(PV.raf);
   if (from === tot || matchMedia('(prefers-reduced-motion: reduce)').matches) { out.textContent = '$' + n(tot); PV.shown = tot; return; }
   const t0 = performance.now();
@@ -3246,7 +3259,7 @@ function render(keep){
   placeThumb();
   view.querySelectorAll('[data-tl]').forEach(e => { const l = byId(e.dataset.tl); tlUpdate(e, campaign(l.spec, l.shoot.d, l.sale.d || null, (adsOf(l) || {}).days), dayDiff(l.shoot.d, TODAY)); e.querySelectorAll('.tl-r').forEach(r => { const k = r.dataset.k, x = l.items.find(i => i.key === k || (k === 'social' && i.track === 'social')); r.classList.toggle('done', k === 'shoot' || k === 'dusk' ? !!l.shot : !!(x && final(x))); }); if (!e.querySelector('.tl-key')) e.insertAdjacentHTML('afterbegin', '<div class="tl-key"><span><i></i>Coming up</span><span class="dk"><i></i>Done</span></div>'); });
   const pvs = document.getElementById('pvslot'); if (pvs) { pvs.replaceWith(pvEl()); updatePV(); }
-  if (v === 'book') { UI.agk = undefined; agAnim(); }
+  if (v === 'book') { UI.agk = undefined; agAnim(); markBookErrs(); }
   const slot = document.getElementById('mapslot');
   if (slot) { const el = mapEl(), first = !el.isConnected, prev = M.shown.map(l => l.id).join(); slot.replaceWith(el); const F = UI.filter, shown = sorted(F < 0 ? L : L.filter(l => phase(l) === F)); setMapData(L, shown); if (M.data) { if (!M.vb) fitTo(shown, false); else if (prev !== shown.map(l => l.id).join()) fitTo(shown, true); else { M.vb = clampVB({ ...M.vb }); place(); } } }
   const need = sorted(L).filter(l => phase(l) === 2);
@@ -3487,7 +3500,9 @@ document.addEventListener('input', ev => { if (ev.target.dataset.m) { MEET[ev.ta
 document.addEventListener('submit', ev => {
   ev.preventDefault();
   if (ev.target.id !== 'bookf') return;
-  if (!B.addr.trim() || !B.sub.trim()) { B.err = 'Add the street address and suburb so we know where to go.'; render(true); document.getElementById(B.addr.trim() ? 'b-sub' : 'b-addr').focus(); return; }
+  if (B.busy) return;
+  const probs = bookProblems();
+  if (probs.length) { B.errs = probs; B.err = ''; showBookErrs(); return; }
   if (NOTION) { bookReal(); return; }
   const id = 'n' + Date.now();
   const l = { id, addr: B.addr.trim(), sub: B.sub.trim(), lat: -33.895, lng: 151.250, seed: 11, agent: B.agent.trim() || 'Sam Whitlock', phone: B.mobile.trim(), shot: false, sold: false, sent: false,
@@ -3497,10 +3512,55 @@ document.addEventListener('submit', ev => {
   Object.assign(B, { addr: '', sub: '', auction: '', notes: '', err: '', addons: new Set() });
   toast('Booked. You get a text on shoot day.'); location.hash = 'listing-' + id;
 });
+
+/* ---------- Booking checks: if something is missing, say exactly what and take them to it ---------- */
+function bookProblems(){
+  const p = [];
+  if (!B.addr.trim()) p.push({ id: 'b-addr', m: 'Add the street address.' });
+  if (!B.sub.trim()) p.push({ id: 'b-sub', m: 'Add the suburb.' });
+  if (ME && ME.agencies && !B.agencyId) p.push({ id: 'b-agency', m: 'Pick which agency this shoot is for.' });
+  if (NOTION && !B.agent.trim()) p.push({ id: 'b-agent', m: 'Add the agent we contact on shoot day.' });
+  if (NOTION && !B.mobile.trim()) p.push({ id: 'b-mobile', m: 'Add the agent’s mobile for the shoot-day text.' });
+  if (B.day == null || B.time == null || B.time < 0 || taken(B.day, B.time)) p.push({ id: 'b-when', m: 'Pick a free day and time.' });
+  return p;
+}
+const bookField = id => id === 'b-when' ? document.querySelector('#bookf .cal') : document.getElementById(id);
+function markBookErrs(){
+  const f = document.getElementById('bookf'); if (!f) return;
+  if (B.errs && B.errs.length) { const now = bookProblems(); B.errs = now.filter(x => B.errs.some(e => e.id === x.id)); }
+  f.querySelectorAll('.ferr').forEach(e => e.remove());
+  f.querySelectorAll('[aria-invalid="true"], .cal.bad').forEach(e => { e.removeAttribute('aria-invalid'); e.classList.remove('bad'); });
+  (B.errs || []).forEach(x => {
+    const el = bookField(x.id); if (!el) return;
+    if (x.id === 'b-when') el.classList.add('bad'); else el.setAttribute('aria-invalid', 'true');
+    const lab = el.closest('label'), msg = document.createElement('p');
+    msg.className = 'ferr'; msg.textContent = x.m;
+    if (lab) lab.appendChild(msg); else el.insertAdjacentElement('afterend', msg);
+  });
+  if (PV.el) pvErrs(PV.el);
+}
+function pvErrs(el){
+  const box = el.querySelector('.pv-errs'); if (!box) return;
+  const list = (B.errs || []).slice(), srv = B.err && !list.length ? B.err : '';
+  box.hidden = !list.length && !srv;
+  box.innerHTML = srv ? `<b>The booking didn’t go through</b><span>${esc(srv)}</span>`
+    : list.length ? `<b>Before we can book this shoot</b><ul>${list.map(x => `<li><button type="button" data-goerr="${x.id}">${esc(x.m)}</button></li>`).join('')}</ul>` : '';
+}
+function showBookErrs(){
+  markBookErrs();
+  const first = B.errs[0], el = first && bookField(first.id);
+  toast(B.errs.length === 1 ? first.m : `${B.errs.length} things to fill in before we can book.`, false);
+  if (PV.el && PV.el.classList.contains('min')) PV.el.querySelector('.pv-tog')?.click();
+  if (el) { el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); if (el.focus && el.tagName !== 'DIV') setTimeout(() => el.focus({ preventScroll: true }), 350); }
+}
+document.addEventListener('click', ev => {
+  const g = ev.target.closest('[data-goerr]'); if (!g) return;
+  const el = bookField(g.dataset.goerr); if (!el) return;
+  el.scrollIntoView({ block: 'center', behavior: 'smooth' }); if (el.tagName !== 'DIV') setTimeout(() => el.focus({ preventScroll: true }), 350);
+});
+['input', 'change'].forEach(t => document.addEventListener(t, ev => { if (B.errs && B.errs.length && ev.target.closest && ev.target.closest('#bookf')) setTimeout(markBookErrs, 0); }));
 async function bookReal(){
   if (B.busy) return;
-  if (ME && ME.agencies && !B.agencyId) { B.err = 'Pick which agency this shoot is for.'; render(true); return; }
-  if (taken(B.day, B.time)) { B.err = 'That time is not free. Pick another one.'; render(true); return; }
   B.busy = true; B.err = ''; document.querySelectorAll('#bookf [type=submit], .pv-book').forEach(b => { b.disabled = true; b.dataset.was = b.textContent; b.textContent = 'Booking…'; });
   const body = { addr: B.addr.trim(), sub: B.sub.trim(), agent: B.agent.trim(), mobile: B.mobile.trim(), auction: B.sale === 'Auction' ? B.auction : '', media: B.media, social: B.social, sx: [...B.sx],
     post: B.post, ads: B.ads, tier: B.tier, addons: [...B.addons], rooms: B.rooms, date: isoD(DAYS[B.day]), time: CFG.times[B.time], access: B.access || '', notes: B.notes || '', agencyId: B.agencyId || '', agentEmail: B.agentEmail || '' };
@@ -3512,6 +3572,7 @@ async function bookReal(){
     location.hash = 'listing-' + j.id; location.reload();
   } catch (e) {
     B.busy = false; B.err = e.message; render(true);
+    toast(e.message, false);
     const f = document.querySelector('#bookf .err'); if (f) f.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }
 }
