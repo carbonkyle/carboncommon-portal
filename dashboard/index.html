@@ -1902,6 +1902,18 @@ html.hi-on .brand-out{opacity:0}html.hi-in .brand-out{opacity:1;transition:opaci
   .more-me{margin:8px 14px 0;padding-top:12px;border-top:1px solid var(--line);font-size:15px;display:flex;flex-direction:column;gap:2px}.more-me small{color:var(--mute);font-size:13px}
 }
 @media (max-width:920px) and (prefers-reduced-motion:reduce){.more-sheet,.more-scrim{transition:none}}
+
+/* Appraisal: the agency's own documents */
+.ap-own .ap-h{align-items:center}.af-pick{cursor:pointer}.af-pick.is-busy{opacity:.6;pointer-events:none}
+.af{list-style:none;margin:12px 0 0;padding:0;border-top:1px solid var(--line)}
+.af li{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
+.af-i{flex:none;width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--text) 6%,transparent)}
+.af-n{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.af-n b{font-weight:500;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.af-n small{font-size:13px;color:var(--mute)}
+.af-a{display:flex;gap:6px;flex:none}:root .btn.af-del{color:#B4533C}
+.af-up{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;margin-top:12px;font-size:14px}
+.af-up span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.af-up small{color:var(--mute);font-variant-numeric:tabular-nums}
+.af-up i{grid-column:1/-1;height:6px;border-radius:3px;background:linear-gradient(#5F7A4B,#5F7A4B) 0/var(--p,0%) 100% no-repeat,color-mix(in srgb,var(--text) 8%,transparent);transition:background-size .2s}
+@media (max-width:700px){.af li{flex-wrap:wrap}.af-a{width:100%;padding-left:54px}}
 </style>
 </head>
 <body>
@@ -2819,8 +2831,52 @@ V.appraisal = () => {
       <p class="lab">Digital property campaign</p><div class="ap-ts">${tile('Launch', 'launch', 2, '30,000')}${tile('Growth', 'growth', 2, '100,000')}${tile('Max', 'max', 4, '250,000', 1)}</div>
       <p class="note">No travel fees, ever · No lock-in</p>
     </section>
+    ${apOwn(team, ag)}
   </div>`;
 };
+// The agency's own appraisal documents: uploaded here, kept privately for everyone at the agency
+const AF = { key: null, files: null, err: '', up: null };
+function apOwn(team, ag){
+  if (!NOTION) return '';
+  if (team && !ag) return `<section class="card ap-own"><div class="ap-h"><h2>${team ? 'Their' : 'Your'} own appraisal documents</h2></div><p class="note">Pick an agency above to see the documents its agents have uploaded.</p></section>`;
+  const q = ag ? `?agency=${encodeURIComponent(ag.id)}` : '', key = q || 'me';
+  if (AF.key !== key) { AF.key = key; AF.files = null; AF.err = ''; afLoad(q); }
+  const kb = b => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+  const when = iso => new Date(iso).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
+  const list = AF.files == null ? `<p class="note">${AF.err || 'Loading…'}</p>` : !AF.files.length ? `<p class="note">Nothing uploaded yet. Add the appraisal document ${team ? 'they' : 'you'} use${team ? '' : ' now'}, so it's here with ours whenever ${team ? 'they' : 'you'} need it.</p>`
+    : `<ul class="af">${AF.files.map(f => `<li><span class="af-i">${ic('book')}</span><span class="af-n"><b>${esc(f.name)}</b><small>${kb(f.size)} · added ${when(f.at)}</small></span><span class="af-a"><a class="btn sm" href="/api/appraisal/files${q}${q ? '&' : '?'}file=${encodeURIComponent(f.path)}" target="_blank" rel="noopener">Open</a><a class="btn sm" href="/api/appraisal/files${q}${q ? '&' : '?'}file=${encodeURIComponent(f.path)}&dl=1">Download</a><button type="button" class="btn sm af-del" data-afdel="${esc(f.path)}" aria-label="Delete ${esc(f.name)}">Delete</button></span></li>`).join('')}</ul>`;
+  const up = AF.up ? `<div class="af-up"><span>${esc(AF.up.name)}</span><i style="--p:${AF.up.p}%"></i><small>${AF.up.p}%</small></div>` : '';
+  return `<section class="card ap-own"><div class="ap-h"><h2>${team ? 'Their' : 'Your'} own appraisal documents</h2><label class="btn ${AF.up ? 'is-busy' : 'go'} af-pick">${AF.up ? 'Uploading…' : 'Upload a document'}<input type="file" id="af-file" accept=".pdf,.doc,.docx,.ppt,.pptx,.key,.pages" ${AF.up ? 'disabled' : ''} hidden></label></div>
+    <p class="note">Keep ${team ? 'the agency’s' : 'your agency’s'} own appraisal document here. PDF, Word, PowerPoint, Keynote or Pages, up to 50 MB. Only people at ${team ? 'that agency' : 'your agency'} and our team can see it.</p>${up}${list}</section>`;
+}
+function afLoad(q){
+  fetch('/api/appraisal/files' + q, { credentials: 'same-origin' }).then(r => r.json().then(j => ({ r, j }))).then(({ r, j }) => {
+    if (!r.ok) throw new Error(j.error || 'Could not load the files.'); AF.files = j.files || []; if (location.hash === '#appraisal') render(true);
+  }).catch(e => { AF.err = e.message; AF.files = null; if (location.hash === '#appraisal') render(true); });
+}
+document.addEventListener('change', async ev => {
+  if (ev.target.id !== 'af-file') return;
+  const f = ev.target.files && ev.target.files[0]; if (!f) return;
+  const team = !!(ME && ME.agencies), ag = team ? ME.agencies.find(a => a.id === UI.apAg) : null, q = ag ? `?agency=${encodeURIComponent(ag.id)}` : '';
+  if (f.size > 50 * 1048576) { toast('That file is over 50 MB. Export a smaller PDF and try again.', false); return; }
+  try {
+    const r = await fetch('/api/appraisal/files' + q, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: f.name, size: f.size }) });
+    const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Could not start the upload.');
+    AF.up = { name: f.name, p: 0 }; render(true);
+    await new Promise((ok, no) => {
+      const x = new XMLHttpRequest(); x.open('PUT', j.url);
+      x.setRequestHeader('x-upsert', 'false'); x.setRequestHeader('content-type', f.type || 'application/octet-stream'); if (j.key) x.setRequestHeader('apikey', j.key);
+      x.upload.onprogress = e => { if (e.lengthComputable && AF.up) { AF.up.p = Math.round(e.loaded / e.total * 100); const bar = document.querySelector('.af-up'); if (bar) { bar.querySelector('i').style.setProperty('--p', AF.up.p + '%'); bar.querySelector('small').textContent = AF.up.p + '%'; } } };
+      x.onload = () => x.status < 300 ? ok() : no(new Error('The upload did not finish. Try again.')); x.onerror = () => no(new Error('The upload did not finish. Check your connection and try again.')); x.send(f);
+    });
+    AF.up = null; AF.key = null; toast('Uploaded. It is saved for everyone at the agency.'); render(true);
+  } catch (e) { AF.up = null; toast(e.message, false); render(true); }
+});
+document.addEventListener('click', ev => {
+  const d = ev.target.closest('[data-afdel]'); if (!d) return;
+  const name = d.closest('li')?.querySelector('b')?.textContent || 'this file';
+  UI.ask = { id: d.dataset.afdel, act: 'af-del', t: `Delete ${name}?`, b: 'It is removed for everyone at the agency. This can’t be undone.', y: 'Delete', n: 'Keep it' }; render(true);
+});
 V.campaigns = () => {
   const C = sorted(S.listings).map(l => ({ l, a: adsOf(l) })).filter(x => x.a);
   const has = a => a.stats && a.stats.impr > 0;
@@ -3413,6 +3469,10 @@ const A = {
   'ask-cancel': e => UI.ask = { id: e.id, act: 'cancel-yes', t: 'Cancel this shoot?', b: `${byId(e.id).addr} comes off the calendar and nothing is charged.`, y: 'Cancel shoot', n: 'Keep it' },
   'ask-sold': e => UI.ask = { id: e.id, act: 'sold', form: 'sold', price: '', hide: false, err: '', t: 'Congratulations. What did it sell for?', b: 'We put the price on the Just Sold reel. The ads stop today and the final vendor report is prepared.', y: 'Mark as sold', n: 'Not yet' },
   'ask-no': () => UI.ask = null,
+  'af-del': e => { const team = !!(ME && ME.agencies), ag = team ? ME.agencies.find(a => a.id === UI.apAg) : null, q = ag ? `agency=${encodeURIComponent(ag.id)}&` : '';
+    fetch(`/api/appraisal/files?${q}file=${encodeURIComponent(e.id)}`, { method: 'DELETE', credentials: 'same-origin' }).then(r => r.json().then(j => ({ r, j })))
+      .then(({ r, j }) => { if (!r.ok) throw new Error(j.error || 'Could not delete it.'); AF.files = (AF.files || []).filter(f => f.path !== e.id); toast('Deleted.'); render(true); })
+      .catch(err => toast(err.message, false)); },
   'ask-yes': () => { const q = UI.ask; if (!q) return;
     if (q.form === 'sold') { const v = Math.round(parseFloat(String(q.price).replace(/[^0-9.km]/gi, '').replace(/(\d)(k)$/i, '$1e3').replace(/(\d)(m)$/i, '$1e6')) || 0);
       if (!q.hide && !(v > 10000)) { q.err = q.price.trim() ? 'That price doesn’t look right. Try something like 2,450,000.' : 'Add the sale price, or tick Don’t share the price.'; return; }
