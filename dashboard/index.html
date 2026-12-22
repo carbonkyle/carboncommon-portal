@@ -3056,7 +3056,9 @@ V.meet = () => {
 </div></div>`;
 };
 
-function bookCol(){
+// Team bookings: every price on the form (cards, add-ons, totals) uses the picked agency's prices, or the picked agent's own deal.
+function bookCol(){ return priced(agencyPrices('id', B.agencyId, B.agentEmail), bookCol0); }
+function bookCol0(){
   const z = zoneIx(B.sub), prem = CFG.media.find(m => m.id === B.media).premium, lines = priced(agencyPrices('id', B.agencyId, B.agentEmail), () => priceLines({ rooms: B.rooms, media: B.media, social: B.social, sx: B.sx, post: B.post, ads: B.ads, tier: B.tier, addons: prem ? new Set([...PREM_ADD(), ...B.addons]) : B.addons }, z)), tot = lines.reduce((s, x) => s + (x[2] || 0), 0), free = !taken(B.day, B.time);
   const pick = (a, v, on, name, sub, price, priceSub) => `<button type="button" class="pick" data-a="${a}" data-v="${v}" aria-pressed="${on}"><span class="pl"><b>${name}</b>${sub ? `<small>${sub}</small>` : ''}</span><span class="pr">${price != null ? `<b>${price}</b>` : ''}${priceSub ? `<small>${priceSub}</small>` : ''}</span></button>`;
   const q = (no, t, sub, icon) => `<p class="qn">Step ${no} of 7</p><h2 class="q"><i>${ic(icon)}</i><span><span class="d">${t}.</span> <em>${sub}</em></span></h2>`;
@@ -3263,7 +3265,9 @@ const PLAN_SVG = `<svg viewBox="0 0 160 116" fill="none" stroke="currentColor" s
 /* ---------- Live preview in Book a shoot: an Apple-style stage that changes with every choice ---------- */
 const PV = { el: null, total: null, raf: 0 };
 try { PV.min = localStorage.getItem('cc-pv-dock') === '1'; } catch (e) { PV.min = false; }   // the timeline sits at the bottom of the form, open unless closed
-function pvEl(){
+// Team bookings: every price on the form (cards, add-ons, totals) uses the picked agency's prices, or the picked agent's own deal.
+function pvEl(){ return priced(agencyPrices('id', B.agencyId, B.agentEmail), pvEl0); }
+function pvEl0(){
   if (PV.el) return PV.el;
   const el = document.createElement('aside'); el.className = 'pv card' + (PV.min ? ' min' : ''); el.setAttribute('aria-label', 'Your campaign');
   el.innerHTML = `<div class="pv-h"><div class="pv-t"><h2>Your campaign</h2><p class="pv-addr"></p></div><div class="pv-mini" aria-hidden="true"></div>
@@ -3278,7 +3282,9 @@ function pvEl(){
   }; document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches ? document.startViewTransition(flip) : flip(); });
   PV.el = el; return el;
 }
-function updatePV(){
+// Team bookings: every price on the form (cards, add-ons, totals) uses the picked agency's prices, or the picked agent's own deal.
+function updatePV(){ return priced(agencyPrices('id', B.agencyId, B.agentEmail), updatePV0); }
+function updatePV0(){
   const el = PV.el; if (!el || !el.isConnected) return;
   const f = el.closest('.bookcols'); if (f) f.classList.toggle('pvmin', PV.min);
   const z = zoneIx(B.sub), M = CFG.media.find(m => m.id === B.media), prem = !!M.premium, free = !taken(B.day, B.time), shoot = DAYS[B.day];
