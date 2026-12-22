@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { ITEMS, ZONES, listPrice } from '@/lib/prices';
-import { saveAgency, invitePerson, removePerson, sendPending, dropPending } from '../../actions';
+import { saveAgency, invitePerson, removePerson, sendPending, dropPending, saveAgentPrices } from '../../actions';
 import type { AgencyDetails } from '@/lib/agency';
 
 const ROLE: Record<string, string> = { agent: 'Agent', agency_admin: 'Agency admin', team: 'Carbon Common' };
@@ -18,6 +18,9 @@ export default async function Agency({ params, searchParams }: { params: Promise
   if (!a) notFound();
   const rates = (a.rates || {}) as Record<string, number>;
   const hasDetails = 'details' in a, det = (a.details || {}) as AgencyDetails, pending = det.pending || [];
+  const agentRates = det.agentRates || {};
+  const everyone = [...(people || []).filter((p) => p.role !== 'team').map((p) => ({ name: p.full_name || p.email, email: String(p.email).toLowerCase() })), ...pending.map((p) => ({ name: p.full_name || p.email, email: p.email.toLowerCase() }))];
+  const agencyPrice = (id: string) => rates[id] ?? listPrice(id as never, a.zone);
   const failed = (sp.failed || '').split('\n').filter(Boolean);
   const field = (k: keyof AgencyDetails, label: string, ph = '', type = 'text') => <label className="f">{label}<input name={`d_${k}`} type={type} defaultValue={String(det[k] ?? '')} placeholder={ph} /></label>;
   return (
@@ -59,7 +62,7 @@ export default async function Agency({ params, searchParams }: { params: Promise
             <tbody>
               {ITEMS.map((it) => (
                 <tr key={it.id}>
-                  <td>{it.name}<span className="muted">{it.unit ? ` (${it.unit})` : ''}</span> <span className="tag">{it.group}</span></td>
+                  <td>{it.name}<span className="muted">{it.unit ? ` (${it.unit})` : ''}{it.teamOnly ? ' (booked by us)' : ''}</span> <span className="tag">{it.group}</span></td>
                   <td className="muted">{money(listPrice(it.id, a.zone))}</td>
                   <td style={{ maxWidth: 180 }}><input name={`rate_${it.id}`} inputMode="numeric" defaultValue={rates[it.id] ?? ''} placeholder="Price list" /></td>
                 </tr>
@@ -69,6 +72,32 @@ export default async function Agency({ params, searchParams }: { params: Promise
         </div>
         <button className="btn go" style={{ alignSelf: 'flex-start' }}>Save</button>
       </form>
+
+      {hasDetails && !!everyone.length && (
+        <section className="card">
+          <h2>Agent prices</h2>
+          <p className="note" style={{ margin: '4px 0 12px' }}>For a deal with one agent. Their own price replaces the agency’s for their bookings, their portal and their appraisal document. Leave an item blank to use the agency’s price.</p>
+          {everyone.map((p) => {
+            const own = agentRates[p.email] || {}, n = Object.keys(own).length;
+            return (
+              <details key={p.email} className="ag-pr" open={sp.agent === p.email}>
+                <summary><b>{p.name}</b> <span className="muted">{n ? ITEMS.filter((it) => own[it.id] != null).map((it) => `${it.name} ${money(own[it.id])}`).join(' · ') : 'Agency prices'}</span></summary>
+                <form action={saveAgentPrices} style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 12 }}>
+                  <input type="hidden" name="id" value={a.id} /><input type="hidden" name="email" value={p.email} />
+                  <table>
+                    <thead><tr><th>Item</th><th>Agency price</th><th>{p.name.split(' ')[0]}’s price</th></tr></thead>
+                    <tbody>{ITEMS.map((it) => (
+                      <tr key={it.id}><td>{it.name}{it.teamOnly ? <span className="muted"> (booked by us)</span> : null}</td><td className="muted">{money(agencyPrice(it.id))}</td>
+                        <td style={{ maxWidth: 180 }}><input name={`rate_${it.id}`} inputMode="numeric" defaultValue={own[it.id] ?? ''} placeholder="Agency price" aria-label={`${p.name}'s price for ${it.name}`} /></td></tr>
+                    ))}</tbody>
+                  </table>
+                  <button className="btn go" style={{ alignSelf: 'flex-start' }}>Save {p.name.split(' ')[0]}’s prices</button>
+                </form>
+              </details>
+            );
+          })}
+        </section>
+      )}
 
       <section className="card">
         <h2>People</h2>

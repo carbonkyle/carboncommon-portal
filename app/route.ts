@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { DASHBOARD_HTML } from '@/lib/dashboard-html';
 import { getMe } from '@/lib/session';
 import { supabaseAdmin } from '@/lib/supabase/admin';
-import { clientPrices } from '@/lib/prices';
+import { clientPrices, ratesFor } from '@/lib/prices';
 import { notionReady, listJobs, patchPage, longText, type Job } from '@/lib/notion';
 import { metaReady, campaignIdOf, campaignStats, readSnap, snapText, lastError } from '@/lib/meta';
 
@@ -15,20 +15,26 @@ export async function GET(request: NextRequest) {
   const zone = me.agency?.zone ?? 0;
   // The team books on behalf of an agency, so they get the list of agencies (names only, never zones).
   // The team books on behalf of an agency and its agents, so they get the agencies with their agents (names and contact only, never zones or prices).
-  let agencies: { id: string; name: string; prices: Record<string, number>; people: { name: string; phone: string; email: string }[] }[] | undefined;
+  let agencies: { id: string; name: string; prices: Record<string, number>; people: { name: string; phone: string; email: string; prices?: Record<string, number> }[] }[] | undefined;
   if (me.role === 'team') {
     const db = supabaseAdmin();
     const [{ data: ag }, { data: pp }] = await Promise.all([
-      db.from('agencies').select('id, name, zone, rates').order('name'),
+      db.from('agencies').select('*').order('name'),
       db.from('profiles').select('full_name, phone, email, agency_id').not('agency_id', 'is', null).order('full_name'),
     ]);
-    agencies = (ag || []).map((a) => ({ id: a.id, name: a.name, prices: clientPrices(a.zone ?? 0, a.rates), people: (pp || []).filter((p) => p.agency_id === a.id).map((p) => ({ name: p.full_name || p.email, phone: p.phone || '', email: p.email })) }));
+    agencies = (ag || []).map((a) => {
+      const ar = ((a.details as { agentRates?: Record<string, Record<string, number>> } | null)?.agentRates) || {};
+      return { id: a.id, name: a.name, prices: clientPrices(a.zone ?? 0, a.rates), people: (pp || []).filter((p) => p.agency_id === a.id).map((p) => {
+        const own = ar[String(p.email || '').toLowerCase()];
+        return { name: p.full_name || p.email, phone: p.phone || '', email: p.email, ...(own && Object.keys(own).length ? { prices: clientPrices(a.zone ?? 0, ratesFor(a.rates, ar, p.email)) } : {}) };
+      }) };
+    });
   }
   const payload = {
     agencies,
     name: me.name, email: me.email, phone: me.phone, role: me.role,
     agency: me.agency ? { name: me.agency.name } : null,
-    prices: clientPrices(zone, me.agency?.rates),
+    prices: clientPrices(zone, ratesFor(me.agency?.rates, me.agency?.agentRates, me.email)),   // with this agent's own prices, if they have any
   };
   // Real listings from the Portal Project Tracker in Notion. If Notion can't be reached the page says so rather than showing samples.
   let jobs: Job[] | null = null, jobsError = false;

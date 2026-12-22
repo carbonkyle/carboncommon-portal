@@ -41,6 +41,25 @@ export async function saveAgency(f: FormData) {
   revalidatePath(`/team/agencies/${id}`); revalidatePath('/team/agencies');
 }
 
+/** One agent's own prices (beat the agency's). Blank = use the agency's. Saved in details.agentRates by email. */
+export async function saveAgentPrices(f: FormData) {
+  await requireTeam();
+  const id = str(f, 'id'), email = str(f, 'email').toLowerCase();
+  if (!email.includes('@')) return;
+  const rates: Record<string, number> = {};
+  for (const it of ITEMS) {
+    const v = str(f, `rate_${it.id}`).replace(/[$,\s]/g, '');
+    if (v !== '' && !Number.isNaN(Number(v))) rates[it.id] = Math.round(Number(v));
+  }
+  const { data: cur } = await supabaseAdmin().from('agencies').select('*').eq('id', id).maybeSingle();
+  if (!cur) return;
+  const det = ((cur.details || {}) as AgencyDetails), all = { ...(det.agentRates || {}) };
+  if (Object.keys(rates).length) all[email] = rates; else delete all[email];
+  det.agentRates = all;
+  await saveDetails(id, det);
+  revalidatePath(`/team/agencies/${id}`);
+}
+
 async function originOf() {
   const h = await headers();
   return `${h.get('x-forwarded-proto') || 'https'}://${h.get('host')}`;

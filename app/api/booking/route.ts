@@ -1,6 +1,7 @@
 import { sendMail } from '@/lib/google';
 import { bookedEmail } from '@/lib/emails';
 import { NextResponse, type NextRequest } from 'next/server';
+import { ratesFor } from '@/lib/prices';
 import { getMe, type Me } from '@/lib/session';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { googleAccessToken } from '@/lib/google';
@@ -17,7 +18,7 @@ const err = (m: string, s = 400) => NextResponse.json({ error: m }, { status: s 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
 function specFrom(b: Record<string, unknown>): Spec {
-  const media: Spec['media'] = (['pm', 'sm', 'premium', 'rental'].includes(String(b.media)) ? String(b.media) : 'pm') as Spec['media'];
+  const media: Spec['media'] = (['pm', 'sm', 'premium', 'rental', 'video'].includes(String(b.media)) ? String(b.media) : 'pm') as Spec['media'];
   const arr = (v: unknown) => (Array.isArray(v) ? v : String(v || '').split(',')).map(String).filter(Boolean);
   const social = media === 'premium' ? 'suite' : b.social === 'suite' ? 'suite' : 'none';
   return {
@@ -27,7 +28,7 @@ function specFrom(b: Record<string, unknown>): Spec {
   };
 }
 function specFromJob(j: ReturnType<typeof jobFromPage>): Spec {
-  const media: Spec['media'] = ({ Essentials: 'pm', 'Sales Marketing': 'sm', Premium: 'premium', Rental: 'rental' } as Record<string, Spec['media']>)[j.pkg] || 'pm';
+  const media: Spec['media'] = ({ Essentials: 'pm', 'Sales Marketing': 'sm', Premium: 'premium', Rental: 'rental', 'Video only': 'video' } as Record<string, Spec['media']>)[j.pkg] || 'pm';
   const map: Record<string, string> = { Dusk: 'dusk', iGUIDE: 'iguide', 'Auction video': 'auction', 'Virtual staging': 'staging' };
   return {
     media, social: j.addons.includes('Social suite') || media === 'premium' ? 'suite' : 'none', sx: j.addons.includes('Agent photos') ? ['agentpics'] : [],
@@ -73,6 +74,7 @@ export async function POST(request: NextRequest) {
   const r = ready(); if (r) return err(r, 503);
   const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
   const spec = specFrom(b), date = String(b.date || ''), time = String(b.time || '');
+  if (spec.media === 'video' && me.role !== 'team') return err('Video only is booked by Carbon Common. Call Kyle on 0478 107 244.', 403);
   const addr = String(b.addr || '').trim().slice(0, 200), sub = String(b.sub || '').trim().slice(0, 80);
   if (!addr || !sub) return err('Add the street address and suburb.');
   if (!ISO.test(date) || !TIMES.includes(time)) return err('Pick a day and time.');
@@ -81,7 +83,7 @@ export async function POST(request: NextRequest) {
   let agency = me.agency;
   if (me.role === 'team' && b.agencyId) {
     const { data } = await supabaseAdmin().from('agencies').select('*').eq('id', String(b.agencyId)).maybeSingle();
-    if (data) agency = { id: data.id, name: data.name, notion: ((data.details as { notion?: string } | null)?.notion || data.name).trim(), zone: data.zone, rates: (data.rates || {}) as Record<string, number> };
+    if (data) agency = { id: data.id, name: data.name, notion: ((data.details as { notion?: string } | null)?.notion || data.name).trim(), zone: data.zone, rates: (data.rates || {}) as Record<string, number>, agentRates: ((data.details as { agentRates?: Record<string, Record<string, number>> } | null)?.agentRates || {}) };
   }
   if (!agency) return err(me.role === 'team' ? 'Pick which agency this is for.' : 'Your account is not linked to an agency yet. Call Kyle on 0478 107 244.');
 
@@ -94,7 +96,8 @@ export async function POST(request: NextRequest) {
     const duskMin = dusk ? sunsetMinute(date) - 20 : null;
     const auctionIso = spec.addons.includes('auction') ? parseLooseDate(String(b.auction || '')) : null;
     const list = cards(spec, date, auctionIso), title = `${addr}, ${sub}`;
-    const total = priceTotal(spec, agency.zone, agency.rates);
+    const whoEmail = me.role === 'agent' ? me.email : String(b.agentEmail || '').trim() || me.email;   // per-agent prices follow the agent the shoot is for
+    const total = priceTotal(spec, agency.zone, ratesFor(agency.rates, agency.agentRates, whoEmail) as Record<string, number>);
     const addonNames = [
       ...(spec.social === 'suite' ? ['Social suite'] : []), ...(spec.sx.includes('agentpics') ? ['Agent photos'] : []),
       ...(dusk ? ['Dusk'] : []), ...(spec.media === 'premium' || spec.addons.includes('iguide') ? ['iGUIDE'] : []),

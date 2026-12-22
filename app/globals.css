@@ -209,3 +209,10 @@ input:focus,select:focus,textarea:focus{outline:0;box-shadow:0 0 0 1px var(--acc
 @media (hover:hover){:root .door .btn.go:hover,:root .door-pw .btn.go:hover{background:#91A57C}}
 :root .btn.danger{background:transparent;color:#B4533C}:root .btn.danger.solid{background:#B4533C;color:#fff}
 :root .su-x{background:color-mix(in srgb,var(--text) 7%,transparent)}
+/* agent prices */
+.ag-pr{border-top:1px solid var(--line);padding:12px 0}.ag-pr:last-child{padding-bottom:0}
+.ag-pr summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;min-height:44px;align-items:center;list-style:none}
+.ag-pr summary::-webkit-details-marker{display:none}
+.ag-pr summary::after{content:"Edit";margin-left:auto;font-size:13px;font-weight:600;color:var(--text);background:var(--soft);border-radius:999px;padding:6px 12px}
+.ag-pr[open] summary::after{content:"Close"}
+.ag-pr summary .muted{font-size:13px}

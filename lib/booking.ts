@@ -10,13 +10,13 @@ export const TZ = 'Australia/Sydney';
 export const TIMES = ['9:00am', '9:30am', '10:00am', '10:30am', '11:00am', '11:30am', '12:00pm', '12:30pm', '1:00pm', '1:30pm', '2:00pm', '2:30pm', '3:00pm', '3:30pm'];
 const DAY_END = 17 * 60, MAX_SHOOTS = 3, BUFFER = 10, NO_ADDRESS_TRAVEL = 30, DUSK_LEN = 45;
 export const HOLS = ['2026-12-25', '2026-12-28', '2027-01-01', '2027-01-26', '2027-03-26', '2027-03-29', '2027-04-26', '2027-06-14', '2027-10-04', '2027-12-27', '2027-12-28'];
-const BASE: Record<string, number> = { pm: 60, sm: 90, premium: 240, rental: 45 };
+const BASE: Record<string, number> = { pm: 60, sm: 90, premium: 240, rental: 45, video: 60 };   // Video only: 1h
 
 export type Spec = {
-  media: 'pm' | 'sm' | 'premium' | 'rental'; social: 'suite' | 'none'; sx: string[]; post: 'auto' | 'drive';
+  media: 'pm' | 'sm' | 'premium' | 'rental' | 'video'; social: 'suite' | 'none'; sx: string[]; post: 'auto' | 'drive';
   ads: boolean; tier: number; addons: string[]; rooms: number;
 };
-export const PKG_NAME: Record<string, string> = { pm: 'Essentials', sm: 'Sales Marketing', premium: 'Premium', rental: 'Rental' };
+export const PKG_NAME: Record<string, string> = { pm: 'Essentials', sm: 'Sales Marketing', premium: 'Premium', rental: 'Rental', video: 'Video only' };
 export const TIER = [{ id: 'launch', name: 'Launch', days: 14, len: '2 weeks' }, { id: 'growth', name: 'Growth', days: 14, len: '2 weeks' }, { id: 'max', name: 'Max', days: 28, len: '4 weeks' }] as const;
 
 export const needsDusk = (s: Spec) => s.media === 'premium' || s.addons.includes('dusk');
@@ -193,9 +193,9 @@ export type Card = { name: string; type: string; due: string | null; folder?: st
 /** One card per thing the team makes, with its due date from the turnaround rules. */
 export function cards(spec: Spec, shootIso: string, auctionIso: string | null): Card[] {
   const out: Card[] = [], bd = (n: number) => businessDays(shootIso, n), dusk = needsDusk(spec);
-  out.push(spec.media === 'rental' ? { name: 'Photos', type: 'Photos', due: bd(1), folder: '1 Photos' } : { name: 'Photos & drone', type: 'Photos & drone', due: bd(1), folder: '1 Photos & drone' });
-  if (spec.media !== 'rental') out.push({ name: 'Floor plan', type: 'Floor plan', due: bd(1), folder: '2 Floor plan' });
-  if (spec.media === 'sm' || spec.media === 'premium') out.push({ name: 'Video', type: 'Video', due: bd(spec.media === 'premium' ? 3 : 2), folder: '3 Video' });
+  if (spec.media !== 'video') out.push(spec.media === 'rental' ? { name: 'Photos', type: 'Photos', due: bd(1), folder: '1 Photos' } : { name: 'Photos & drone', type: 'Photos & drone', due: bd(1), folder: '1 Photos & drone' });
+  if (spec.media !== 'rental' && spec.media !== 'video') out.push({ name: 'Floor plan', type: 'Floor plan', due: bd(1), folder: '2 Floor plan' });
+  if (spec.media === 'sm' || spec.media === 'premium' || spec.media === 'video') out.push({ name: 'Video', type: 'Video', due: bd(spec.media === 'premium' ? 3 : 2), folder: '3 Video' });
   // Dusk has no card: it's shot on the day and edited into the photos and video
   if (spec.media === 'premium' || spec.addons.includes('iguide')) out.push({ name: 'iGUIDE', type: 'iGUIDE', due: bd(1) });
   if (spec.social === 'suite' || spec.media === 'premium') out.push({ name: 'Social suite', type: 'Social suite', due: bd(2), folder: '4 Social suite' });

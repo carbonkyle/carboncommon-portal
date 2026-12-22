@@ -1,7 +1,7 @@
 import { type NextRequest } from 'next/server';
 import { getMe } from '@/lib/session';
 import { supabaseAdmin } from '@/lib/supabase/admin';
-import { clientPrices } from '@/lib/prices';
+import { clientPrices, ratesFor } from '@/lib/prices';
 import { buildAppraisal } from '@/lib/appraisal';
 
 export const maxDuration = 30;
@@ -11,7 +11,7 @@ export const maxDuration = 30;
 export async function GET(request: NextRequest) {
   const me = await getMe();
   if (!me) return new Response('Sign in again.', { status: 401 });
-  let name = me.agency?.name || '', zone = me.agency?.zone ?? 0, rates: Record<string, number> | null = me.agency?.rates || null;
+  let name = me.agency?.name || '', zone = me.agency?.zone ?? 0, rates: Record<string, number> | null = me.agency ? ratesFor(me.agency.rates, me.agency.agentRates, me.email) as Record<string, number> : null;   // an agent's booklet shows their own prices
   const q = request.nextUrl.searchParams, want = q.get('agency');
   if (me.role === 'team' && want) {
     const { data: a } = await supabaseAdmin().from('agencies').select('name, zone, rates').eq('id', want).maybeSingle();

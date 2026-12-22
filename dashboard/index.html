@@ -1978,7 +1978,8 @@ const CFG = {
     { id: 'pm', name: 'Essentials', price: [750, 900, 1200], blurb: 'Everything a listing needs', turn: '24 hrs', photos: true, plan: true, drone: true },
     { id: 'sm', name: 'Sales Marketing', price: [1350, 1650, 2100], blurb: 'Essentials plus a listing video', turn: '48 hrs', photos: true, plan: true, drone: true, video: true },
     { id: 'premium', name: 'Premium Listing', price: [2900, 3600, 4550], blurb: 'Our full editorial campaign', turn: '72 hrs', photos: true, plan: true, drone: true, video: true, premium: true },
-    { id: 'rental', name: 'Rental', price: [200, 200, 200], blurb: 'Photography only, for a rental listing', turn: '24 hrs', photos: true }   // Kyle, 9 Dec
+    { id: 'rental', name: 'Rental', price: [200, 200, 200], blurb: 'Photography only, for a rental listing', turn: '24 hrs', photos: true },   // Kyle, 9 Dec
+    { id: 'video', name: 'Video only', price: [600, 750, 900], blurb: 'A listing video on its own', turn: '48 hrs', video: true, teamOnly: true }   // Kyle, 22 Dec: booked by the team in the back end, never by agents
   ],
   socials: [
     { id: 'none', name: 'No socials', price: 0, blurb: 'You can add them later' },
@@ -2037,7 +2038,8 @@ const ME = window.__ME || null;   // set by the server: { name, email, role, age
 const AGENCY = { name: ME?.agency?.name || 'Harbour & Co', zone: 0, rates: ME?.prices || {} };   // prices already resolved for this client; the zone itself never reaches the browser
 [...CFG.media, ...CFG.socials, ...CFG.socialAddons, ...CFG.addons, ...CFG.tiers].forEach(x => { const id = x.id || x.name.toLowerCase(); if (AGENCY.rates[id] != null) x.price = AGENCY.rates[id]; });
 // The team sees every agency's listings, so prices for a listing (or a booking) come from that agency's own rates.
-const agencyPrices = (by, v) => ME && ME.agencies ? (ME.agencies.find(a => a[by] === v) || {}).prices || null : null;
+// A booking for one agent uses their own prices if they have a deal (people[].prices), otherwise the agency's.
+const agencyPrices = (by, v, email) => { if (!ME || !ME.agencies) return null; const a = ME.agencies.find(a => a[by] === v) || {}, p = email ? (a.people || []).find(x => x.email === email) : null; return (p && p.prices) || a.prices || null; };
 function priced(prices, fn){
   if (!prices) return fn();
   const all = [...CFG.media, ...CFG.socials, ...CFG.socialAddons, ...CFG.addons, ...CFG.tiers], saved = all.map(x => x.price);
@@ -2138,7 +2140,7 @@ function mk(i, id, addr, sub, lat, lng, kind, o = {}){
   const seed = (i + 1) * 7, t = CFG.times[seed % 5];
   const back = { booked: -(o.in || 2), edit: 1, review: 2, review2: 3, live: (o.day || 0) + 3, sold: (o.days || 14) + 12 }[kind];
   const l = { id, addr, sub, lat, lng, seed, agent: 'Sam Whitlock', vendor: o.vendor || 'Vendor on file', shot: kind !== 'booked', sold: kind === 'sold',
-    spec: { media: o.media === 'film' ? 'sm' : o.media === 'premium' ? 'premium' : o.media === 'video' ? 'vo' : o.media === 'rental' ? 'rental' : 'pm', social: o.social || 'none', post: o.post || 'auto', ads: o.ads !== false, tier: o.tier ?? (o.media === 'premium' ? 2 : o.media === 'film' ? 1 : 0), addons: o.addons || [] },
+    spec: { media: o.media === 'film' ? 'sm' : o.media === 'premium' ? 'premium' : o.media === 'video' ? 'video' : o.media === 'rental' ? 'rental' : 'pm', social: o.social || 'none', post: o.post || 'auto', ads: o.ads !== false, tier: o.tier ?? (o.media === 'premium' ? 2 : o.media === 'film' ? 1 : 0), addons: o.addons || [] },
     shoot: { d: wd(-back), t }, access: o.access || 'Agent on site', photos: o.media === 'premium' ? 38 : 16 + (seed % 4) * 4, sent: o.sent !== false };
   l.sale = l.spec.addons.includes('auction') ? { method: 'Auction', d: wd(22, l.shoot.d) } : { method: 'Private treaty' };
   l.items = buildItems(l);
@@ -2177,7 +2179,7 @@ const S = {
 /* ---------- Real listings from the Portal Project Tracker in Notion (15 Dec) ----------
    window.__JOBS is set by the server: null = Notion not connected (keep the samples), [] = none yet. */
 const NOTION = Array.isArray(window.__JOBS);
-const N_PKG = { 'Essentials': 'pm', 'Sales Marketing': 'sm', 'Premium': 'premium', 'Rental': 'rental' };
+const N_PKG = { 'Essentials': 'pm', 'Sales Marketing': 'sm', 'Premium': 'premium', 'Rental': 'rental', 'Video only': 'video' };
 const N_TIER = { Launch: 0, Growth: 1, Max: 2 };
 const N_ADDON = { 'Dusk': 'dusk', 'iGUIDE': 'iguide', 'Auction video': 'auction', 'Virtual staging': 'staging' };
 const N_KEY = { 'Photos & drone': 'photos', 'Photos': 'photos', 'Floor plan': 'plan', 'Drone': 'drone', 'Video': 'video', 'Dusk': 'dusk', 'iGUIDE': 'iguide', 'Auction video': 'auction', 'Virtual staging': 'staging', 'Social suite': 'social', 'Ads': 'ads', 'Agent photos': 'agentpics' };
@@ -3055,7 +3057,7 @@ V.meet = () => {
 };
 
 function bookCol(){
-  const z = zoneIx(B.sub), prem = CFG.media.find(m => m.id === B.media).premium, lines = priced(agencyPrices('id', B.agencyId), () => priceLines({ rooms: B.rooms, media: B.media, social: B.social, sx: B.sx, post: B.post, ads: B.ads, tier: B.tier, addons: prem ? new Set([...PREM_ADD(), ...B.addons]) : B.addons }, z)), tot = lines.reduce((s, x) => s + (x[2] || 0), 0), free = !taken(B.day, B.time);
+  const z = zoneIx(B.sub), prem = CFG.media.find(m => m.id === B.media).premium, lines = priced(agencyPrices('id', B.agencyId, B.agentEmail), () => priceLines({ rooms: B.rooms, media: B.media, social: B.social, sx: B.sx, post: B.post, ads: B.ads, tier: B.tier, addons: prem ? new Set([...PREM_ADD(), ...B.addons]) : B.addons }, z)), tot = lines.reduce((s, x) => s + (x[2] || 0), 0), free = !taken(B.day, B.time);
   const pick = (a, v, on, name, sub, price, priceSub) => `<button type="button" class="pick" data-a="${a}" data-v="${v}" aria-pressed="${on}"><span class="pl"><b>${name}</b>${sub ? `<small>${sub}</small>` : ''}</span><span class="pr">${price != null ? `<b>${price}</b>` : ''}${priceSub ? `<small>${priceSub}</small>` : ''}</span></button>`;
   const q = (no, t, sub, icon) => `<p class="qn">Step ${no} of 7</p><h2 class="q"><i>${ic(icon)}</i><span><span class="d">${t}.</span> <em>${sub}</em></span></h2>`;
   const help = t => `<p class="help">${t}</p>`;
@@ -3076,6 +3078,7 @@ function bookCol(){
     <section class="card">${q(3, 'Media', 'Which package suits the listing?', 'image')}
       ${pkgBricks(z)}
       <div class="picks rent" role="group" aria-label="Rental">${(m => pick('b-media', m.id, B.media === m.id, 'Rental listing', 'Photography only, for a rental', $$(pr(m.price, z)), m.turn))(CFG.media.find(m => m.id === 'rental'))}</div>
+      ${ME && ME.role === 'team' ? `<div class="picks rent" role="group" aria-label="Video only">${(m => pick('b-media', m.id, B.media === m.id, 'Video only', 'A listing video on its own. Only the team can book this.', $$(pr(m.price, z)), m.turn))(CFG.media.find(m => m.id === 'video'))}</div>` : ''}
       ${help(`${zoneNote(B.sub)} Photos, video and floor plans are edited by us and delivered to your Drive.`)}
     </section>
     <section class="card">${q(4, 'Socials', 'How much should we post?', 'share')}
@@ -3280,7 +3283,7 @@ function updatePV(){
   const f = el.closest('.bookcols'); if (f) f.classList.toggle('pvmin', PV.min);
   const z = zoneIx(B.sub), M = CFG.media.find(m => m.id === B.media), prem = !!M.premium, free = !taken(B.day, B.time), shoot = DAYS[B.day];
   const sp = { rooms: B.rooms, media: B.media, social: B.social, sx: [...B.sx], post: B.post, ads: B.ads, tier: B.tier, addons: prem ? new Set([...PREM_ADD(), ...B.addons]) : B.addons };
-  const c = campaign(sp, shoot, B.sale === 'Auction' ? parseDay(B.auction, shoot) : null), lines = priced(agencyPrices('id', B.agencyId), () => priceLines(sp, z)), tot = lines.reduce((s, x) => s + (x[2] || 0), 0);
+  const c = campaign(sp, shoot, B.sale === 'Auction' ? parseDay(B.auction, shoot) : null), lines = priced(agencyPrices('id', B.agencyId, B.agentEmail), () => priceLines(sp, z)), tot = lines.reduce((s, x) => s + (x[2] || 0), 0);
   const add = new Set(sp.addons), social = c.social, T = CFG.tiers[B.tier];
   el.querySelector('.pv-addr').textContent = (B.addr.trim() ? B.addr.trim() + (B.sub.trim() ? ', ' + B.sub.trim() : '') : 'New listing') + ' · ' + M.name;
   tlUpdate(el.querySelector('#pvtl'), c, null);
@@ -3443,7 +3446,7 @@ function approve(l, x){
 function addItem(l, track, key, name, extra){ const x = item(track, key, name, extra); if (l.shot && track !== 'ads' && track !== 'social' && key !== 'auction') x.at = 0; l.items.push(x); }
 const A = {
   adm: e => { UI.adm = Object.assign(UI.adm || {}, { [e.id]: e.m }); },
-  'b-media': e => { const was = B.media; B.media = e.v; if (CFG.media.find(m => m.id === e.v).premium && B.social === 'none') B.social = 'suite'; if (e.v === 'rental') { B.social = 'none'; B.ads = false; } else if (was === 'rental') { B.social = 'suite'; B.ads = true; } }, 'b-social': e => B.social = e.v, 'b-post': e => B.post = e.v, 'b-noads': () => B.ads = false, 'b-rooms': e => { B.rooms = Math.min(8, Math.max(1, B.rooms + +e.v)); }, 'b-tier': e => { B.ads = true; B.tier = +e.v; },
+  'b-media': e => { const was = B.media; B.media = e.v; if (CFG.media.find(m => m.id === e.v).premium && B.social === 'none') B.social = 'suite'; if (e.v === 'rental' || e.v === 'video') { B.social = 'none'; B.ads = false; } else if (was === 'rental' || was === 'video') { B.social = 'suite'; B.ads = true; } }, 'b-social': e => B.social = e.v, 'b-post': e => B.post = e.v, 'b-noads': () => B.ads = false, 'b-rooms': e => { B.rooms = Math.min(8, Math.max(1, B.rooms + +e.v)); }, 'b-tier': e => { B.ads = true; B.tier = +e.v; },
   'b-sale': e => { B.sale = e.v; if (e.v !== 'Auction') B.addons.delete('auction'); }, 'b-access': e => B.access = e.v,
   'b-addon': e => B.addons.has(e.v) ? B.addons.delete(e.v) : B.addons.add(e.v),
   'b-day': e => { B.day = +e.i; if (taken(B.day, B.time)) B.time = CFG.times.findIndex((_, j) => !taken(B.day, j)); }, 'b-time': e => B.time = +e.i, 'b-mon': e => { const d = DAYS[B.day]; UI.cm_b = (UI.cm_b ?? d.getFullYear() * 12 + d.getMonth()) + +e.i; UI.calDir = +e.i; },

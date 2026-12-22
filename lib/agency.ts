@@ -13,6 +13,7 @@ export type AgencyDetails = {
   fbPage?: string;          // Facebook Page link
   adAccount?: string;       // Meta ad account id
   notes?: string;
+  agentRates?: Record<string, Record<string, number>>;   // per-agent prices, keyed by lower-case email; beat the agency's
   pending?: Person[];       // agents added but not yet invited
   setupAt?: string;
 };
