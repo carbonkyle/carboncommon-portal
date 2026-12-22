@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { ITEMS, ZONES, listPrice } from '@/lib/prices';
-import { saveAgency, invitePerson, removePerson, sendPending, dropPending, saveAgentPrices } from '../../actions';
+import { saveAgency, invitePerson, removePerson, sendPending, dropPending, saveAgentPrices, addPending } from '../../actions';
 import type { AgencyDetails } from '@/lib/agency';
 
 const ROLE: Record<string, string> = { agent: 'Agent', agency_admin: 'Agency admin', team: 'Carbon Common' };
@@ -132,9 +132,12 @@ export default async function Agency({ params, searchParams }: { params: Promise
           <label className="f" style={{ flex: 2, minWidth: 200 }}>Email<input name="email" type="email" placeholder="sam@agency.com.au" required /></label>
           <label className="f" style={{ flex: 1, minWidth: 140 }}>Mobile<input name="phone" type="tel" placeholder="0412 345 678" /></label>
           <label className="f" style={{ flex: 1, minWidth: 140 }}>Role<select name="role" defaultValue="agent"><option value="agent">Agent</option><option value="agency_admin">Agency admin</option></select></label>
-          <button className="btn go">Send invite</button>
+          <div className="row" style={{ gap: 8 }}>
+            {hasDetails && <button className="btn" formAction={addPending}>Add, invite later</button>}
+            <button className="btn go">Send invite</button>
+          </div>
         </form>
-        <p className="note" style={{ marginTop: 8 }}>They get an email with a link that signs them in. Agents see their own listings; agency admins see everyone's at this agency.</p>
+        <p className="note" style={{ marginTop: 8 }}>Send invite emails them a link that signs them in. Add, invite later keeps them on a waiting list here until you send it. Agents see their own listings; agency admins see everyone's at this agency.</p>
       </section>
     </>
   );

@@ -41,6 +41,20 @@ export async function saveAgency(f: FormData) {
   revalidatePath(`/team/agencies/${id}`); revalidatePath('/team/agencies');
 }
 
+/** Adds someone to the agency's waiting list without emailing them. "Send invite" on the agency page sends it later. */
+export async function addPending(f: FormData) {
+  await requireTeam();
+  const id = str(f, 'agency_id'), email = str(f, 'email').toLowerCase();
+  if (!id || !email.includes('@')) return;
+  const { data: cur } = await supabaseAdmin().from('agencies').select('*').eq('id', id).maybeSingle();
+  if (!cur) return;
+  const det = ((cur.details || {}) as AgencyDetails);
+  const role = (str(f, 'role') === 'agency_admin' ? 'agency_admin' : 'agent') as Person['role'];
+  det.pending = [...(det.pending || []).filter((p) => p.email.toLowerCase() !== email), { full_name: str(f, 'full_name'), email, phone: str(f, 'phone') || undefined, role }];
+  if (!(await saveDetails(id, det))) throw new Error('Run supabase/migrations/0003_agency_details.sql first.');
+  revalidatePath(`/team/agencies/${id}`);
+}
+
 /** One agent's own prices (beat the agency's). Blank = use the agency's. Saved in details.agentRates by email. */
 export async function saveAgentPrices(f: FormData) {
   await requireTeam();
