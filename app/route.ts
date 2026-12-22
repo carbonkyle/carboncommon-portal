@@ -23,8 +23,12 @@ export async function GET(request: NextRequest) {
       db.from('profiles').select('full_name, phone, email, agency_id').not('agency_id', 'is', null).order('full_name'),
     ]);
     agencies = (ag || []).map((a) => {
-      const ar = ((a.details as { agentRates?: Record<string, Record<string, number>> } | null)?.agentRates) || {};
-      return { id: a.id, name: a.name, prices: clientPrices(a.zone ?? 0, a.rates), people: (pp || []).filter((p) => p.agency_id === a.id).map((p) => {
+      const det = (a.details || {}) as { agentRates?: Record<string, Record<string, number>>; pending?: { full_name: string; email: string; phone?: string }[] };
+      const ar = det.agentRates || {};
+      // invited people, plus anyone added but not invited yet (so the team can book for them now)
+      const invited = (pp || []).filter((p) => p.agency_id === a.id), seen = new Set(invited.map((p) => String(p.email || '').toLowerCase()));
+      const waiting = (det.pending || []).filter((p) => !seen.has(p.email.toLowerCase())).map((p) => ({ full_name: p.full_name, phone: p.phone || '', email: p.email, agency_id: a.id }));
+      return { id: a.id, name: a.name, prices: clientPrices(a.zone ?? 0, a.rates), people: [...invited, ...waiting].sort((x, y) => String(x.full_name || x.email).localeCompare(String(y.full_name || y.email))).map((p) => {
         const own = ar[String(p.email || '').toLowerCase()];
         return { name: p.full_name || p.email, phone: p.phone || '', email: p.email, ...(own && Object.keys(own).length ? { prices: clientPrices(a.zone ?? 0, ratesFor(a.rates, ar, p.email)) } : {}) };
       }) };
