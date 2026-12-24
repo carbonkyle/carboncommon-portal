@@ -1930,8 +1930,10 @@ html.hi-on .brand-out{opacity:0}html.hi-in .brand-out{opacity:1;transition:opaci
 .tx.c>b{position:relative;font-weight:inherit}
 /* buttons */
 .fx{overflow:hidden!important;isolation:isolate}
-.fxt{position:absolute;z-index:-1;height:12px;pointer-events:none;background:radial-gradient(circle at 2px 2px,currentColor 1.05px,transparent 1.4px) 0 0/4px 4px;animation:fxt .75s ease-out forwards}
-@keyframes fxt{0%{opacity:.5}55%{opacity:.38}100%{opacity:0}}
+.fxc,.fxt{position:absolute;z-index:-1;pointer-events:none;background:currentColor;-webkit-mask:url(/app/dotcontour.png) 0 0/440px auto;mask:url(/app/dotcontour.png) 0 0/440px auto}
+.fxc{inset:0;opacity:0;transition:opacity .35s}.fx:hover>.fxc{opacity:.16}   /* a still, very faint contour across the whole button */
+.fxt{height:12px;animation:fxt .75s ease-out forwards}   /* the trail lights up the same lines under the cursor */
+@keyframes fxt{0%{opacity:.26}55%{opacity:.2}100%{opacity:0}}
 /* campaign orbit */
 .orb{position:relative;height:380px;min-width:0;overflow:hidden}
 .orb svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
@@ -3873,12 +3875,13 @@ let greeted=false;
 const tx=(h,first)=>{ if(!h||h.querySelector('.tx'))return; const t=[...h.childNodes].find(n=>n.nodeType===3&&n.textContent.trim()); if(!t)return; const s=document.createElement('span');
   if(!first){ s.className='tx'; s.textContent=t.textContent.trim(); t.replaceWith(s); return; }
   const m=t.textContent.match(/^\s*(\S+)([\s\S]*)$/); s.className='tx c'+(greeted?'':' go'); greeted=true; s.innerHTML='<i></i><b></b>'; s.lastChild.textContent=m[1]; const d='-'+(performance.now()/1000%52).toFixed(2)+'s'; s.firstChild.style.animationDelay=s.classList.contains('go')?'0s,'+d:d; t.replaceWith(s,m[2]); };
-// buttons: a dotted trail follows the pointer, behind the label
+// buttons: a faint still contour on hover; the pointer lights up the same lines as it passes, behind the label
 let last='';
-document.addEventListener('pointermove',e=>{ if(still.matches||e.pointerType!=='mouse')return; const b=e.target.closest&&e.target.closest('a.btn[href="#book"],[data-a="approve-one"],[data-a="approve-all"],.ap-b .btn.go,.pv-book'); if(!b||b.disabled)return;
+document.addEventListener('pointermove',e=>{ if(e.pointerType!=='mouse')return; const b=e.target.closest&&e.target.closest('a.btn[href="#book"],[data-a="approve-one"],[data-a="approve-all"],.ap-b .btn.go,.pv-book'); if(!b||b.disabled)return;
   if(!b.classList.contains('fx')){ b.classList.add('fx'); if(getComputedStyle(b).position==='static')b.style.position='relative'; }
+  if(!b.querySelector('.fxc')){ const c=document.createElement('span'); c.className='fxc'; c.setAttribute('aria-hidden','true'); b.appendChild(c); void c.offsetWidth; } if(still.matches)return;
   const r=b.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/12),y=Math.floor((e.clientY-r.top)/12),k=x+','+y; if(k===last)return; last=k;
-  for(const [cx,cy] of [[x-1,y],[x-3,y+1],[x,y-1]]){ if(cy<0||cy*12>=r.height)continue; const w=(2+Math.floor(Math.random()*4))*12,el=document.createElement('span'); el.className='fxt'; el.setAttribute('aria-hidden','true'); el.style.cssText=`left:${cx*12}px;top:${cy*12}px;width:${w}px`; b.appendChild(el); el.addEventListener('animationend',()=>el.remove()); } },{passive:true});
+  for(const [cx,cy] of [[x-1,y],[x-3,y+1],[x,y-1]]){ if(cy<0||cy*12>=r.height)continue; const w=(2+Math.floor(Math.random()*4))*12,el=document.createElement('span'); el.className='fxt'; el.setAttribute('aria-hidden','true'); el.style.cssText=`left:${cx*12}px;top:${cy*12}px;width:${w}px;-webkit-mask-position:${-cx*12}px ${-cy*12}px;mask-position:${-cx*12}px ${-cy*12}px`; b.appendChild(el); el.addEventListener('animationend',()=>el.remove()); } },{passive:true});
 // where an item sits: 0 delivered or live, 1 waiting on the agent, 2 still with us
 const ring=x=>waiting(x)?1:final(x)||((x.key==='ads'||x.key==='socialAuto')&&x.at===2)?0:2;
 let spin=0; const kept={};   // both live outside the orbit so a refresh carries on from where it was
