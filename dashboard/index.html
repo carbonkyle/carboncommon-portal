@@ -1922,6 +1922,67 @@ html.hi-on .brand-out{opacity:0}html.hi-in .brand-out{opacity:1;transition:opaci
 :root[data-theme="dark"] .ap-opt.req{background:#2C3626;color:#E6EDDF}:root[data-theme="dark"] .ap-opt.req p,:root[data-theme="dark"] .ap-opt.req small{color:#C5D3B6}
 #mk-notes{width:100%;font:inherit;font-size:16px;padding:12px;border-radius:12px;resize:vertical}
 @media (max-width:700px){.ap-opts{grid-template-columns:1fr}}
+/* ---------- 24 Dec, picks from the new design (Kyle): dotted texture behind headings, the campaign orbit, buttons that follow the cursor */
+:root{--px-dot:rgba(34,33,31,.34);--px-line:rgba(34,33,31,.2);--px-soft:rgba(34,33,31,.1);--px-done:#5C7A48;--px-wait:#8FA779;--px-inv:none}
+:root[data-theme=dark]{--px-dot:rgba(240,236,229,.32);--px-line:rgba(240,236,229,.24);--px-soft:rgba(240,236,229,.11);--px-done:#B9C8A8;--px-wait:#9CAF88;--px-inv:invert(1)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--px-dot:rgba(240,236,229,.32);--px-line:rgba(240,236,229,.24);--px-soft:rgba(240,236,229,.11);--px-done:#B9C8A8;--px-wait:#9CAF88;--px-inv:invert(1)}}
+.tx{padding:.04em .2em .02em;margin-left:-.2em;-webkit-box-decoration-break:clone;box-decoration-break:clone;background:radial-gradient(circle at 2px 2px,var(--px-dot) .8px,transparent 1.15px) 0 0/4px 4px}
+.tx.c>b{position:relative;font-weight:inherit}
+/* buttons */
+.fx{overflow:hidden!important;isolation:isolate}
+.fxt{position:absolute;z-index:-1;height:12px;pointer-events:none;background:radial-gradient(circle at 2px 2px,currentColor 1.05px,transparent 1.4px) 0 0/4px 4px;animation:fxt .75s ease-out forwards}
+@keyframes fxt{0%{opacity:.5}55%{opacity:.38}100%{opacity:0}}
+/* campaign orbit */
+.orb{position:relative;height:380px;min-width:0;overflow:hidden}
+.orb svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.orb .rg{fill:none;stroke:var(--px-line);stroke-width:1}.orb .rg.w{stroke:var(--px-wait);stroke-dasharray:2 5;stroke-linecap:round;stroke-width:1.5}.orb .rg.o{stroke:var(--px-soft)}
+.orb .tk{stroke:var(--px-line);stroke-width:1}.orb .tk.m{stroke:var(--mute)}.orb .ax{stroke:var(--px-soft);stroke-width:1}
+.orb .lk{stroke:var(--px-line);stroke-width:1;transition:stroke .2s}.orb .lk.on{stroke:var(--text)}
+.orb .pu{fill:var(--px-wait)}
+.orb .rl{position:absolute;transform:translate(-50%,-50%);font-size:11px;line-height:1;color:var(--mute);background:var(--solid);padding:3px 6px;border-radius:6px;white-space:nowrap}
+.orb .hub{position:absolute;width:76px;height:76px;margin:-38px 0 0 -38px;border-radius:50%;overflow:hidden;background:var(--ink);box-shadow:0 0 0 4px var(--solid),0 0 0 5px var(--px-line),0 8px 20px -8px rgba(0,0,0,.4)}
+.orb .hub img{width:100%;height:100%;object-fit:cover;display:block}
+.orb .sat{position:absolute;left:0;top:0;display:flex;align-items:center;gap:9px;min-height:44px;margin:-22px 0 0 -22px;padding:0 6px 0 0;border:0;background:none;color:var(--text);font:400 13px/1.25 var(--font);text-align:left;cursor:pointer;white-space:nowrap;will-change:transform;border-radius:22px}
+.orb .sat.l{flex-direction:row-reverse;text-align:right;padding:0 0 0 6px;margin:-22px 0 0 22px}
+.orb .sat:focus-visible{outline:2px solid var(--px-wait)}
+.orb .sat>i{position:relative;flex:none;width:44px;height:44px;margin-right:-10px}.orb .sat.l>i{margin:0 0 0 -10px}
+.orb .sat>i::before{content:"";position:absolute;inset:16px;border-radius:50%;background:var(--solid);border:1.5px solid var(--mute);transition:transform .25s cubic-bezier(.34,1.36,.64,1)}
+.orb .sat:hover>i::before{transform:scale(1.3)}
+.orb .sat.d>i::before{background:var(--px-done);border-color:var(--px-done)}.orb .sat.w>i::before{background:var(--px-wait);border-color:var(--px-wait)}
+.orb .sat.w>i::after{content:"";position:absolute;inset:10px;border-radius:50%;border:1.5px solid var(--px-wait);animation:orbp 2.6s ease-out infinite}
+@keyframes orbp{0%{transform:scale(.6);opacity:.9}70%,100%{transform:scale(1.5);opacity:0}}
+.orb .sat span{background:color-mix(in srgb,var(--solid) 88%,transparent);border-radius:7px;padding:2px 5px}.orb .sat b{display:block;font-weight:500}.orb .sat small{display:block;font-size:12px;color:var(--mute)}
+.orbc .okg{display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr);gap:8px 24px;align-items:center}
+.orbc .okl>.acts{margin-top:16px}.orbc .orbk{margin:14px 0 0;font-size:13px;color:var(--mute)}
+.it.ping{animation:ping 1.5s ease-out}@keyframes ping{0%,45%{background:color-mix(in srgb,var(--px-wait) 20%,transparent);box-shadow:0 0 0 8px color-mix(in srgb,var(--px-wait) 20%,transparent);border-radius:8px}}
+@media (max-width:820px){.orbc .okg{grid-template-columns:minmax(0,1fr)}.orb{height:360px}.orb .hub{width:56px;height:56px;margin:-28px 0 0 -28px}.orb .sat small{display:none}.orb .rl{font-size:11px}}
+@media (prefers-reduced-motion:reduce){.orb .sat.w>i::after,.tx.c.go>i,.it.ping{animation:none}}
+/* Hello: bigger, with the original dotted contour drifting slowly behind it */
+.hhead h1{font-size:clamp(46px,min(5.8vw,8.8vh),92px)!important;line-height:1!important}.hhead .sub{margin-top:14px!important}
+.tx.c{position:relative;display:inline-block;background:none;padding:.02em .22em 0 .2em;margin:0 .02em 0 0}
+.tx.c>i{position:absolute;inset:0;background:url(/app/dotcontour.png) 0 50%/220% auto;opacity:.7;filter:var(--px-inv);animation:hcd 26s ease-in-out infinite alternate}
+.tx.c.go>i{animation:txw 1s cubic-bezier(.22,.75,.25,1) both,hcd 26s ease-in-out infinite alternate}
+@keyframes hcd{to{background-position:100% 50%}}@keyframes txw{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+@media (prefers-reduced-motion:reduce){.tx.c>i,.tx.c.go>i{animation:none}}
+/* Your listings as figures */
+.eco.figs{display:flex;flex-direction:column}.eco.figs .tray-h{display:flex;justify-content:space-between;align-items:center;gap:12px}.eco.figs .tray-h .note{font-size:13px;color:var(--mute);margin:0}
+.eco.figs .eco-in{flex:1;padding:0;overflow:hidden}.eco.figs .eco-g{flex:1;overflow:visible;padding:0;min-height:150px}
+.eco.figs .eco-c{flex:1 1 0;padding:0;align-items:stretch}.eco.figs .eco-a{margin:0;background:repeating-linear-gradient(to bottom,var(--px-line) 0 4px,transparent 4px 8px)}
+.eco.figs .eco-l{flex:1;align-items:center;justify-content:center;gap:16px;padding:22px 8px;text-align:center;border-radius:0}
+.eco.figs .eco-l b{font:400 clamp(48px,4.6vw,72px)/1 var(--disp);letter-spacing:-.01em;padding:.14em .16em .1em;background:radial-gradient(circle at 2px 2px,var(--px-dot) .8px,transparent 1.15px) 0 0/4px 4px;transition:background-color .2s}
+.eco.figs .eco-c.hot .eco-l b{background-image:radial-gradient(circle at 2px 2px,var(--px-wait) 1px,transparent 1.35px)}
+.eco.figs .eco-l>span{font:400 14px/1.2 Arial,Helvetica,sans-serif;letter-spacing:0;text-transform:none;color:var(--mute)}.eco.figs .eco-c.hot .eco-l>span{color:var(--text)}
+@media (hover:hover){.eco.figs .eco-l:hover b{background-color:color-mix(in srgb,var(--px-wait) 24%,transparent)}}
+.eco.figs .eco-l:focus-visible{outline-offset:-6px}
+@media (max-width:760px){.eco.figs .tray-h .note{flex-basis:auto}.eco.figs .eco-g{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));row-gap:0!important}.eco.figs .eco-a{display:none}.eco.figs .eco-c{grid-column:span 2;padding:0!important}.eco.figs .eco-c:nth-of-type(n+4){grid-column:span 3;border-top:1px dashed var(--px-line)}.eco.figs .eco-c+.eco-a+.eco-c:not(:nth-of-type(4)){border-left:1px dashed var(--px-line)}.eco.figs .eco-l b{font-size:46px}}
+@media (min-width:921px){.home .hhead{padding-top:2px!important}.home .htop .hfeat{min-height:0!important}}
+@media (min-width:921px) and (max-height:960px){.eco.figs .eco-l{padding:14px 8px;gap:12px}}
+/* the opening: the contour wipes in once Hello has landed */
+html.hi-on .tx.c.go>i{animation:none}#hi-t .c.sp{margin-right:.24em}
+/* hidden sidebar buttons stay hidden (display:flex was beating the hidden attribute) */
+.side .btn.team-link[hidden],.side .btn.inst[hidden]{display:none!important}
+/* bars still to come are pale in dark mode too, so their labels stay dark */
+.plan .tl-r:not(.done) .tl-s:not(.ext):not(.hollow):not(.tlab) .tl-t b{color:#1E1D1B}.plan .tl-r:not(.done) .tl-s:not(.ext):not(.hollow):not(.tlab) .tl-t small{color:rgba(30,29,27,.72)}
 </style>
 </head>
 <body>
@@ -3805,6 +3866,66 @@ if (matchMedia('(hover: hover) and (pointer: fine)').matches && !matchMedia('(pr
 }
 render();
 
+/* ---------- 24 Dec, picks from the new design (Kyle): dotted headings, listing figures, the campaign orbit and buttons that follow the cursor. Runs after each render. ---------- */
+{
+const still=matchMedia('(prefers-reduced-motion: reduce)'),$$$=(s,r=document)=>[...r.querySelectorAll(s)],NS='http://www.w3.org/2000/svg';
+let greeted=false;
+const tx=(h,first)=>{ if(!h||h.querySelector('.tx'))return; const t=[...h.childNodes].find(n=>n.nodeType===3&&n.textContent.trim()); if(!t)return; const s=document.createElement('span');
+  if(!first){ s.className='tx'; s.textContent=t.textContent.trim(); t.replaceWith(s); return; }
+  const m=t.textContent.match(/^\s*(\S+)([\s\S]*)$/); s.className='tx c'+(greeted?'':' go'); greeted=true; s.innerHTML='<i></i><b></b>'; s.lastChild.textContent=m[1]; const d='-'+(performance.now()/1000%52).toFixed(2)+'s'; s.firstChild.style.animationDelay=s.classList.contains('go')?'0s,'+d:d; t.replaceWith(s,m[2]); };
+// buttons: a dotted trail follows the pointer, behind the label
+let last='';
+document.addEventListener('pointermove',e=>{ if(still.matches||e.pointerType!=='mouse')return; const b=e.target.closest&&e.target.closest('a.btn[href="#book"],[data-a="approve-one"],[data-a="approve-all"],.ap-b .btn.go,.pv-book'); if(!b||b.disabled)return;
+  if(!b.classList.contains('fx')){ b.classList.add('fx'); if(getComputedStyle(b).position==='static')b.style.position='relative'; }
+  const r=b.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/12),y=Math.floor((e.clientY-r.top)/12),k=x+','+y; if(k===last)return; last=k;
+  for(const [cx,cy] of [[x-1,y],[x-3,y+1],[x,y-1]]){ if(cy<0||cy*12>=r.height)continue; const w=(2+Math.floor(Math.random()*4))*12,el=document.createElement('span'); el.className='fxt'; el.setAttribute('aria-hidden','true'); el.style.cssText=`left:${cx*12}px;top:${cy*12}px;width:${w}px`; b.appendChild(el); el.addEventListener('animationend',()=>el.remove()); } },{passive:true});
+// where an item sits: 0 delivered or live, 1 waiting on the agent, 2 still with us
+const ring=x=>waiting(x)?1:final(x)||((x.key==='ads'||x.key==='socialAuto')&&x.at===2)?0:2;
+let spin=0; const kept={};   // both live outside the orbit so a refresh carries on from where it was
+const orbit=(host,l)=>{ const w=document.createElement('div'); w.className='orb'; w.setAttribute('role','group'); w.setAttribute('aria-label','Everything on this listing and where it is up to');
+  w.innerHTML='<svg aria-hidden="true"></svg>'; const svg=w.firstChild,el=(n,c)=>{const o=document.createElementNS(NS,n);o.setAttribute('class',c);svg.appendChild(o);return o},at=(o,a)=>{for(const k in a)o.setAttribute(k,a[k])};
+  const axh=el('line','ax'),axv=el('line','ax'),rg=[el('ellipse','rg'),el('ellipse','rg w'),el('ellipse','rg o')],tk=Array.from({length:120},(_,i)=>el('line','tk'+(i%10?'':' m')));
+  const its=l.items.slice(0,12).map(x=>({x,r:ring(x),lk:el('line','lk'),pu:el('circle','pu')}));
+  const used=[0,1,2].map(k=>its.some(i=>i.r===k)),rl=['Delivered or live','Your review','In progress'].map(t=>{const s=document.createElement('span');s.className='rl';s.textContent=t;w.appendChild(s);return s});
+  const hub=document.createElement('div'); hub.className='hub'; hub.setAttribute('aria-hidden','true'); if(hasPic(l))hub.innerHTML=`<img src="${coverUrl(l)}" alt="">`; else hub.innerHTML='<svg viewBox="0 0 40 40" style="position:static;width:38%;height:100%;margin:auto;display:block;color:var(--on-ink)"><circle cx="9.15" cy="30.85" r="9.15" fill="currentColor"/><circle cx="30.85" cy="9.15" r="9.15" fill="currentColor"/></svg>',hub.classList.add('mk'); w.appendChild(hub);
+  its.forEach(o=>{ const b=document.createElement('button'); b.type='button'; b.className='sat '+['d','w',''][o.r]; b.innerHTML='<i></i><span><b></b><small></small></span>'; b.querySelector('b').textContent=(innerWidth<700?o.x.name.replace(/ campaign$/,' ads').replace(/^iGUIDE 3D tour$/,'iGUIDE'):o.x.name); b.querySelector('small').textContent=itemStatus(l,o.x)[1]; b.setAttribute('aria-label',`${o.x.name}, ${itemStatus(l,o.x)[1]}. Go to it`);
+    b.onclick=()=>{ const it=$$$('#view .it').find(n=>{const s=n.querySelector('.ih strong,.ih b');return s&&s.textContent===o.x.name}); if(!it)return; it.scrollIntoView({block:'center',behavior:still.matches?'auto':'smooth'}); it.classList.remove('ping'); void it.offsetWidth; it.classList.add('ping'); };
+    for(const [ev,on] of [['pointerenter',1],['pointerleave',0],['focus',1],['blur',0]])b.addEventListener(ev,()=>o.lk.classList.toggle('on',!!on)); o.b=b; w.appendChild(b); });
+  host.appendChild(w);
+  let W=0,H=0,R=[];
+  const pos=(o,a)=>[W/2+R[o.r][0]*Math.cos(a),H/2+R[o.r][1]*Math.sin(a)];
+  const lay=()=>{ W=w.clientWidth;H=w.clientHeight; if(!W)return; const small=W<520,rx=W/2-(small?26:120),ry=H/2-24; R=[.42,.7,.98].map(k=>[rx*k,ry*k]); if(small)R=[.5,.74,.98].map(k=>[rx*k,ry*k]);
+    at(axh,{x1:0,x2:W,y1:H/2,y2:H/2});at(axv,{x1:W/2,x2:W/2,y1:0,y2:H}); rg.forEach((g,i)=>at(g,{cx:W/2,cy:H/2,rx:R[i][0],ry:R[i][1]}));
+    tk.forEach((t,i)=>{const a=i/120*Math.PI*2,k=i%10?5:10,c=Math.cos(a),s=Math.sin(a);at(t,{x1:W/2+R[2][0]*c,y1:H/2+R[2][1]*s,x2:W/2+(R[2][0]-k)*c,y2:H/2+(R[2][1]-k)*s})});
+    rl.forEach((s,i)=>{s.hidden=!used[i];s.style.left=W/2+'px';s.style.top=H/2+R[i][1]+'px'}); hub.style.left=W/2+'px';hub.style.top=H/2+'px';
+    // place the items so no two labels touch: try many arrangements, keep the clearest
+    const box=its.map(o=>o.b.getBoundingClientRect().width),hr=hub.offsetWidth/2+8,n=its.length,bh=small?13:20; let seed=7; const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+    const ov=(a,b,p)=>Math.max(0,Math.min(a[2],b[2])-Math.max(a[0],b[0])+p)*Math.max(0,Math.min(a[3],b[3])-Math.max(a[1],b[1])+p);
+    const cost=P=>{ let c=0; const D=[],B=its.map((o,i)=>{const [x,y]=pos(o,P[i].a);D.push([x-9,y-9,x+9,y+9]);return P[i].l?[x-box[i]+22,y-bh,x-8,y+bh]:[x+8,y-bh,x+box[i]-22,y+bh]});
+      B.forEach((a,i)=>{ c+=(Math.max(0,2-a[0])+Math.max(0,a[2]-W+2)+Math.max(0,-a[1])+Math.max(0,a[3]-H))*60; for(const z of [a,D[i]]){ c+=ov(z,[W/2-hr,H/2-hr,W/2+hr,H/2+hr],4); rl.forEach((_,k)=>{if(used[k])c+=ov(z,[W/2-(k?38:52),H/2+R[k][1]-9,W/2+(k?38:52),H/2+R[k][1]+9],3)}); } for(let j=0;j<n;j++)if(j!==i){c+=ov(a,B[j],6)/2+ov(a,D[j],4)+ov(D[i],D[j],10)/2} if(P[i].l!==(Math.cos(P[i].a)<0))c+=6; }); return c; };
+    const key=[l.id,W,H,...its.map(o=>o.r),...box.map(Math.round)].join(); let pick=kept[key]||null,best=pick?0:1e9; const tryIt=P=>{const c=cost(P);if(c<best){best=c;pick=P}};
+    for(let t=0;t<250&&best>1;t++){ const off=rnd()*6.283,ord=its.map((_,i)=>i).sort(()=>rnd()-.5),P=[]; ord.forEach((i,j)=>{const a=off+j/n*6.283+(rnd()-.5)*.6;P[i]={a,l:Math.cos(a)<0}}); tryIt(P); }
+    for(let t=0;t<3500&&best>1;t++){ const P=pick.map(q=>({...q})),q=P[Math.floor(rnd()*n)]; q.a+=(rnd()-.5)*(t%4?1:6); q.l=rnd()<.15?!q.l:Math.cos(q.a)<0; tryIt(P); }
+    kept[key]=pick; its.forEach((o,i)=>{o.a=pick[i].a;o.left=pick[i].l;o.b.classList.toggle('l',o.left);o.w=box[i]}); w.dataset.clash=Math.round(best); };
+  let hold=0;w.addEventListener('pointerenter',()=>hold=1);w.addEventListener('pointerleave',()=>hold=0);
+  let prev=performance.now(),amp=1; const draw=now=>{ if(!w.isConnected)return; const dt=Math.min(50,now-prev);prev=now; amp+=((hold?0:1)-amp)*.08; spin+=dt*amp/1000; const clock=spin; if(W){ its.forEach((o,i)=>{ const [x,y]=pos(o,o.a+.03*Math.sin(clock*.45+i*1.9)); o.b.style.transform=o.left?`translate(${x-o.w}px,${y}px)`:`translate(${x}px,${y}px)`; at(o.lk,{x1:W/2,y1:H/2,x2:x,y2:y}); const k=(clock*.16+i*.27)%1,q=o.r===0?1-k:k; at(o.pu,{cx:W/2+(x-W/2)*q,cy:H/2+(y-H/2)*q,r:2.2,opacity:(Math.sin(Math.PI*k)*.9).toFixed(2)}); });
+      const s=clock*.8; tk.forEach((t,i)=>{const a=i/120*6.2832+s*.02,k=i%10?5:10,c=Math.cos(a),z=Math.sin(a);at(t,{x1:W/2+R[2][0]*c,y1:H/2+R[2][1]*z,x2:W/2+(R[2][0]-k)*c,y2:H/2+(R[2][1]-k)*z})}); }
+    if(!still.matches)requestAnimationFrame(draw); };
+  lay(); draw(performance.now()); let lw=W; new ResizeObserver(()=>{if(w.clientWidth!==lw){lw=w.clientWidth;lay();if(still.matches)draw(performance.now())}}).observe(w); };
+const add=()=>{ const v=document.getElementById('view'),[r,id]=route();
+  tx(document.getElementById('hello')||v.querySelector('.hhead h1'),true); if(['listings','campaigns','invoices','appraisal','book'].includes(r))$$$('h1',v).slice(0,1).forEach(h=>tx(h));
+  // Your listings: five big figures, no counting dots. Each one still opens that stage on Listings
+  const eco=v.querySelector('.eco'); if(eco&&!eco.classList.contains('figs')){ eco.classList.add('figs'); $$$('.eco-m,.eco-lg,.eco-l b small',eco).forEach(n=>n.remove()); const t=eco.querySelector('.eco-n'),need=t.querySelector('small').textContent,nt=document.createElement('span'); nt.className='note'; nt.textContent=S.listings.length?`${S.listings.length} in total, ${need}`:'No listings yet'; eco.querySelector('.tray-h').append(nt); t.remove(); }
+  if(r!=='listing'||v.querySelector('.orb'))return; const l=byId(id); if(!l||!l.items.length)return;
+  const b=v.querySelector('[data-a="approve-all"]'); let card=b&&b.closest('.card');
+  if(!card){ const plan=v.querySelector('.card.plan'); if(!plan)return; const n=l.items.filter(x=>ring(x)===0).length; card=plan.cloneNode(false); card.classList.remove('plan'); card.setAttribute('aria-label','Everything on this listing');
+    const h2=plan.querySelector('h2'),hd=(h2.closest('.tray-h,.tray-hd')||h2.closest('.ch')).cloneNode(true),nt=hd.querySelector('.note'); hd.querySelector('h2').textContent='Everything on this listing'; if(nt)nt.textContent=`${n} of ${l.items.length} delivered or live`; const t=document.createElement('div'); t.className=(plan.querySelector('.tin,.inset')||{}).className||'tin'; card.append(hd,t); plan.after(card); }
+  card.classList.add('orbc'); const tin=card.querySelector('.tin,.inset')||card;
+  if(b){ const g=document.createElement('div'),lf=document.createElement('div'); g.className='okg'; lf.className='okl'; lf.append(...tin.childNodes); lf.insertAdjacentHTML('beforeend','<p class="orbk">The closer to the property, the closer to done. Tap anything to jump to it.</p>'); g.append(lf); tin.append(g); orbit(g,l); }
+  else orbit(tin,l); };
+const base=window.render; window.render=function(k){ base(k); add(); }; add();
+}
+
 /* Opening (once per visit, Home only): "Hello, Kyle." writes itself on black, then moves to the top left of Home. */
 (function(){
   const d = document.documentElement;
@@ -3815,7 +3936,7 @@ render();
   d.classList.add('hi-on');
   const ov = document.createElement('div'); ov.id = 'hi'; ov.setAttribute('aria-hidden', 'true');
   const t = document.createElement('p'); t.id = 'hi-t'; t.setAttribute('aria-hidden', 'true');
-  const txt = target.textContent; t.innerHTML = [...txt].map(ch => `<span class="c">${ch === ' ' ? '&nbsp;' : esc(ch)}</span>`).join('');
+  const txt = target.textContent; t.innerHTML = [...txt].map((ch, i) => `<span class="c${i === 5 ? ' sp' : ''}">${ch === ' ' ? '&nbsp;' : esc(ch)}</span>`).join('');
   document.body.append(ov, t);
   const cs = [...t.querySelectorAll('.c')], greet = 'Hello,'.length;
   let k = 0;
@@ -3824,7 +3945,8 @@ render();
     setTimeout(fly, 650);
   };
   const fly = () => {
-    const a = t.getBoundingClientRect(), b = target.getBoundingClientRect(), sc = b.height / a.height;
+    const a = t.getBoundingClientRect(), w = target.querySelector('.tx b') || target, sc = parseFloat(getComputedStyle(target).fontSize) / parseFloat(getComputedStyle(t).fontSize);
+    const wr = w.getBoundingClientRect(), b = { left: wr.left, top: wr.top + wr.height / 2 - a.height * sc / 2 };   // land on the word itself, not on the texture's edge
     t.style.transform = 'none'; t.style.left = a.left + 'px'; t.style.top = a.top + 'px';
     void t.offsetWidth;
     t.style.transition = 'transform 1.05s cubic-bezier(.7,0,.2,1), color .9s ease';
