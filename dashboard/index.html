@@ -846,6 +846,7 @@ form.bookcols.bookdock.pvmin{padding-bottom:0}
 .pk-h{height:128px;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;padding:0 14px 14px;position:relative}
 .pk-r{height:40px;display:flex;align-items:center;justify-content:center;font-size:13px;border-top:1px solid var(--line)}
 .pk-lab .pk-r{justify-content:flex-start;color:var(--mute);padding-left:2px}
+button{align-items:normal}   /* iPad and iPhone Safari start a button's contents at the left; every other browser stretches them */
 .pk{display:flex;flex-direction:column;text-align:center;padding:0 0 14px;border-radius:20px;background:var(--solid);border:0;color:var(--text);cursor:pointer;box-shadow:0 0 0 1px var(--line),0 8px 24px rgba(30,25,20,.05);transition:box-shadow .3s var(--ease),transform .3s var(--spring);font:inherit}
 .pk:hover{transform:translateY(-2px)}
 .pk:active{transform:scale(.985)}
@@ -2108,7 +2109,7 @@ function priced(prices, fn){
 }
 const SAMPLE_ZONE = AGENCY.zone;
 const zoneIx = sub => AGENCY.zone;   // the client's zone, not the listing's suburb
-const zoneNote = sub => 'Sample prices shown at our lowest tier.';
+const zoneNote = sub => ME ? 'Prices include GST.' : 'Sample prices shown at our lowest tier.';
 const pr = (x, z = SAMPLE_ZONE) => Array.isArray(x) ? x[z] : x;
 const $$ = x => x == null ? 'Quoted' : x === 0 ? 'Included' : x < 0 ? '−$' + n(-x) : '$' + n(x);
 const TODAY = (() => { const d = new Date(); d.setHours(0,0,0,0); return d; })();
