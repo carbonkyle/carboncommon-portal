@@ -2,7 +2,6 @@ import { NextResponse } from 'next/server';
 import { getMe } from '@/lib/session';
 import { notionReady, boardData } from '@/lib/notion';
 import { PLAN_MONTHLY, GOAL_YEAR, REVENUE_GOAL } from '@/lib/board-plan';
-import { googleReady } from '@/lib/google';
 import { callList, type CallData } from '@/lib/calls';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 
@@ -13,7 +12,6 @@ export const dynamic = 'force-dynamic';
 // Kept for 5 minutes so a TV left open all day doesn't hammer Notion.
 const KEEP = 5 * 60 * 1000;
 let cache: { at: number; data: Awaited<ReturnType<typeof boardData>> } | null = null;
-let callCache: { at: number; data: CallData } | null = null;
 
 export async function GET() {
   const me = await getMe();
@@ -27,11 +25,9 @@ export async function GET() {
     catch (e) { console.error('board notion failed', e); errors.notion = 'Notion unavailable'; }
   }
 
-  if (!googleReady()) errors.calls = 'Google not connected';
-  else if (!callCache || now - callCache.at > KEEP) {
-    try { callCache = { at: now, data: await callList() }; }
-    catch (e) { console.error('board call list failed', e); errors.calls = 'Call list unavailable'; }
-  }
+  let calls: CallData | null = null;   // the call list is in the portal's own database, so it's always read fresh
+  try { calls = await callList(); }
+  catch (e) { console.error('board call list failed', e); errors.calls = 'Call list unavailable'; }
 
   // Client agencies for the region map: every agency in the portal with its office address and how many agents it has.
   let agencies: { name: string; address: string; agents: number }[] | null = null;
@@ -56,7 +52,7 @@ export async function GET() {
       shoot_start: j.shoot?.start ?? null, shoot_is_time: j.shoot?.start?.includes('T') ? 1 : 0,
     })) : null,
     deliv: n ? n.deliverables.map((d) => ({ job: d.job, type: d.type, status: d.status, due: d.due })) : null,
-    calls: callCache?.data ?? null,
+    calls,
     agencies,
     errors,
   }, { headers: { 'cache-control': 'private, no-store' } });

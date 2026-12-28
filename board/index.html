@@ -271,7 +271,7 @@ button:focus-visible{outline:2px solid var(--g);outline-offset:2px}
     <div class="pmore" id="pmore"></div>
   </div>
   <div class="cell calls">
-    <h3><span>Calls this week</span><span class="tag" id="cwk">—</span></h3>
+    <h3><span>Prospecting <span class="opn">Open</span></span><span class="tag" id="cwk">—</span></h3>
     <div class="cstat" id="cstat"></div>
     <div class="cbar"><i id="cbar"></i></div>
     <ol class="clist" id="clist"></ol>
@@ -674,8 +674,259 @@ const load = async () => {
   } catch (e) { S.errors = {net: 'Portal unreachable, retrying'}; }
   render();
 };
-load(); setInterval(load, 5 * 60 * 1000);
-addEventListener('keydown', (e) => { if (e.key === 'f' || e.key === 'F') $('fs').click(); });
+load(); setInterval(load, 5 * 60 * 1000); window.ccbReload = load;
+addEventListener('keydown', (e) => { if (e.metaKey || e.ctrlKey || document.getElementById('pr').classList.contains('on')) return; if (e.key === 'f' || e.key === 'F') $('fs').click(); });
+}
+</script>
+<!-- ---------- Prospecting: the agency call list (29 Dec, Kyle). Opens over the board from its panel. Saved in the portal through /api/prospects, so everyone sees the same list. ---------- -->
+<style>
+.calls{cursor:pointer;transition:background .25s}.calls:hover{background:#f4f9f3}.calls:focus-visible{outline:2px solid var(--g);outline-offset:-4px}
+.calls .opn{display:inline-flex;align-items:center;gap:6px;margin-left:10px;font-size:14px;font-weight:600;color:var(--gd)}
+.pr{position:fixed;inset:0;z-index:20;display:none;flex-direction:column;background:var(--out);font-size:15px;line-height:1.4;padding:14px 18px 18px;gap:12px}
+.pr.on{display:flex;animation:pro .42s cubic-bezier(.22,.75,.25,1)}
+@keyframes pro{from{clip-path:inset(var(--ct,70%) var(--cr,0) var(--cb,0) var(--cl,66%) round 24px);opacity:.4}to{clip-path:inset(0 round 0);opacity:1}}
+.pr [hidden]{display:none!important}.pr button,.pr input,.pr select,.pr textarea{font:inherit;color:inherit}.pr-tabs button,.pr-jump button,.pr-top button{flex:none}.pr button{cursor:pointer}
+.pr :is(button,input,select,textarea,a):focus-visible{outline:2px solid var(--g);outline-offset:1px}
+.pr-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.pr-top h2{margin:0;font-size:21px;font-weight:600;line-height:1.15}.pr-top h2 small{display:block;margin-top:3px;font-size:14px;color:var(--mute);font-weight:500}
+.pr-top .sp{flex:1}
+.pr-b{border:0;border-radius:99px;background:var(--bg);font-weight:600!important;padding:0 16px;min-height:42px;white-space:nowrap}.pr-b:hover{background:#fff}.pr-b.go{background:var(--ink);color:#fff}.pr-b.go:hover{background:#2b302c}.pr-b.sq{width:42px;padding:0;display:grid;place-items:center}
+.pr-s{border:0;border-radius:99px;background:var(--bg);min-height:42px;padding:0 16px;width:230px}
+.pr-main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.pr.sel .pr-main{grid-template-columns:minmax(260px,330px) minmax(380px,1fr) minmax(380px,1.05fr)}
+.pr-c{background:var(--bg);border-radius:24px;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.pr-tabs{display:flex;gap:4px;padding:12px 14px 0;overflow-x:auto;scrollbar-width:none;flex:none}
+.pr-tabs button{border:0;background:none;border-radius:99px;padding:0 14px;min-height:38px;font-weight:600;color:var(--mute);white-space:nowrap}.pr-tabs button[aria-selected=true]{background:var(--ink);color:#fff}.pr-tabs button b{font-weight:600;margin-left:5px;opacity:.65}.pr-tabs button.due b{color:#b33221;opacity:1}.pr-tabs button.due[aria-selected=true] b{color:#ffb3a8}
+.pr-f{display:flex;gap:10px 22px;align-items:center;flex-wrap:wrap;padding:12px 20px;border-bottom:1px solid var(--line);color:var(--mute);font-size:14px;flex:none}
+.pr-f b{color:var(--ink);font-weight:600;font-size:17px;margin-right:3px}.pr-f .sp{flex:1}
+.pr-f select{border:1px solid var(--line);background:#fff;border-radius:10px;min-height:36px;padding:0 8px;max-width:220px;color:var(--ink)}
+.pr-l{flex:1;overflow:auto;min-height:0;overscroll-behavior:contain}
+.pr-t{width:100%;border-collapse:collapse;min-width:1060px}
+.pr-t th{position:sticky;top:0;z-index:1;background:var(--bg);text-align:left;font-weight:500;font-size:13px;color:var(--mute);padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.pr-t td{padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:middle}.pr-t th:first-child,.pr-t td:first-child{padding-left:20px}
+.pr-t tbody tr{cursor:pointer}.pr-t tbody tr:hover{background:#f4f7f2}
+.pr-t .ag{font-weight:600;border:0;background:none;padding:0;text-align:left;display:block}.pr-t .ag+small,.pr-r small{color:var(--mute);font-size:13px}
+.pr-t a{color:inherit;text-decoration:none;white-space:nowrap;font-weight:600}.pr-t a:hover{text-decoration:underline}
+.pr-t .nt{max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mute);font-size:14px}
+.pr-t .d{white-space:nowrap}.pr-t .late,.pr .late{color:#b33221;font-weight:600}
+.pr-t.pln td{cursor:pointer}.pr-t.pln .now{background:#eefaf0}.pr-t.pln .now td:first-child{font-weight:700}
+.flag{display:inline-block;font-size:12px;font-weight:600;background:var(--red2);color:#a32d1e;border-radius:99px;padding:1px 9px;margin-left:8px;vertical-align:1px;white-space:nowrap}
+.stg{appearance:none;-webkit-appearance:none;border:0;border-radius:99px;font-weight:600!important;font-size:13.5px!important;padding:0 26px 0 12px;min-height:34px;cursor:pointer;background:var(--soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%23777' stroke-width='1.6'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 11px center}
+span.stg{display:inline-flex;align-items:center;padding:0 10px;min-height:24px;font-size:12px!important;background-image:none;white-space:nowrap;cursor:inherit}
+.pr .stg{color:var(--ink)}.pr .stg.s1,.pr .stg.s2{background-color:#e3e8e1}.pr .stg.s3{background-color:#dff5e5}.pr .stg.s4,.pr .stg.s5{background-color:var(--g2);color:var(--gd)}.pr .stg.s6{background-color:#8fe8a8;color:#0a4d23}.pr .stg.s7{background-color:#16803a;color:#fff}.pr .stg.s8{background-color:var(--red2);color:#a32d1e}
+.tg{border:1px solid var(--line);background:#fff;border-radius:99px;min-height:34px;padding:0 13px;font-weight:600!important;font-size:13.5px!important;color:var(--mute)!important;white-space:nowrap}.tg[aria-pressed=true]{background:var(--g2);border-color:transparent;color:var(--gd)!important}
+.pr-r{display:block;width:100%;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;padding:11px 16px}.pr-r:hover{background:#f4f7f2}.pr-r[aria-current=true]{background:#eefaf0;box-shadow:inset 3px 0 0 var(--g)}
+.pr-r b{font-weight:600;display:block}.pr-r .m{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:3px}
+.pr-d{padding:20px 22px 26px;overflow:auto;flex:1;min-height:0}
+.pr-d h3{font-size:24px;font-weight:600;display:block;line-height:1.2}.pr-d h3+p{margin:3px 0 0;color:var(--mute)}
+.pr-h button{flex:none}.pr-h{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.pr-w{margin:14px 0 0;background:var(--red2);color:#8c2618;border-radius:14px;padding:11px 14px;font-weight:500}
+.pr-call{display:flex;align-items:center;justify-content:center;margin:16px 0 0;background:#16803a;color:#fff;border-radius:18px;min-height:60px;font-size:22px;font-weight:600;text-decoration:none;letter-spacing:.01em}.pr-call:hover{background:#126b30}.pr-call.no{background:var(--soft);color:var(--mute);font-size:16px}
+.pr-k{font-size:14px;font-weight:600;margin:20px 0 8px}
+.pr-o{display:flex;flex-wrap:wrap;gap:8px}.pr-o button{border:1px solid var(--line);background:#fff;border-radius:99px;min-height:42px;padding:0 15px;font-weight:600}.pr-o button:hover{border-color:#b9c0b7}.pr-o button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.pr-g{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}.pr-g .w{grid-column:1/-1}
+.pr-g label{display:block;font-size:13px;color:var(--mute);font-weight:500}
+.pr-i{display:block;width:100%;margin-top:4px;border:1px solid #dbe0d9;border-radius:12px;background:#fff;min-height:44px;padding:9px 12px;font-size:16px!important;color:var(--ink)!important}textarea.pr-i{min-height:92px;resize:vertical;line-height:1.45}
+.pr-g .stg,.pr-g .tg{min-height:44px;width:100%;margin-top:4px;font-size:15px!important}
+.pr-x{margin:18px 0 0;display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:14px}.pr-x dt{color:var(--mute)}.pr-x dd{margin:0}.pr-x a{color:var(--gd);font-weight:600}
+.pr-hs{list-style:none;margin:0;padding:0;font-size:14px}.pr-hs li{padding:7px 0;border-top:1px solid var(--line)}.pr-hs small{color:var(--mute);display:block}
+.pr-rm{margin-top:18px;border:0;background:none;color:var(--mute)!important;text-decoration:underline;padding:8px 0;font-size:14px!important}
+.pr-sc{padding:20px 24px 40px;overflow:auto;flex:1;min-height:0;font-size:16.5px;line-height:1.55;scroll-behavior:smooth}
+.pr-sc .in{max-width:680px}.pr-sc h4{font-size:20px;font-weight:600;margin:30px 0 8px;scroll-margin-top:6px}.pr-sc h5{font-size:14px;font-weight:600;margin:18px 0 3px;color:var(--gd)}.pr-sc p{margin:0 0 9px}.pr-sc ul,.pr-sc ol{margin:0 0 10px;padding-left:22px}.pr-sc li{margin:4px 0}
+.pr-sc .v{background:var(--g2);border-radius:6px;padding:0 5px}.pr-sc .gap{border-bottom:2px dotted #9aa398;color:#5d655c}
+.pr-sc .ob{border-top:1px solid var(--line);padding:11px 0}.pr-sc .ob b{display:block;font-weight:600}
+.pr-sc .cp{border:1px solid var(--line);background:#fff;border-radius:99px;font-size:13px;font-weight:600;padding:0 12px;min-height:32px;margin:0 0 12px}
+.pr-jump{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:12px 14px;border-bottom:1px solid var(--line);flex:none;align-items:center}.pr-jump button{border:0;background:none;border-radius:99px;min-height:36px;padding:0 12px;font-weight:600;font-size:14px;color:var(--mute);white-space:nowrap}.pr-jump button:hover{background:var(--soft);color:var(--ink)}.pr-jump .ed{margin-left:auto;color:var(--gd);position:sticky;right:-14px;background:var(--bg);border-radius:0;padding:0 14px}.pr-jump .ed:hover{background:var(--bg);text-decoration:underline}
+.pr-ed{flex:1;display:flex;flex-direction:column;gap:12px;padding:18px;min-height:0}.pr-ed textarea{flex:1;border:1px solid #dbe0d9;border-radius:14px;padding:14px;font-size:16px;line-height:1.5;resize:none;background:#fff}.pr-ed p{margin:0;color:var(--mute);font-size:14px}.pr-ed div{display:flex;gap:8px}
+.pr-e{padding:40px 24px;color:var(--mute);text-align:center}
+.pr-n{background:#121513;color:#fff;border-radius:14px;padding:11px 16px;font-weight:500}
+.pr-toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:99px;padding:10px 12px 10px 20px;display:flex;gap:14px;align-items:center;z-index:30;font-weight:500;max-width:92vw}.pr-toast[hidden]{display:none}.pr-toast button{border:0;border-radius:99px;background:rgba(255,255,255,.16);color:#fff;font-weight:600;min-height:32px;padding:0 13px}.pr-toast.bad{background:#a32d1e}
+.pr dialog{border:0;border-radius:26px;padding:24px;width:min(560px,94vw);background:var(--bg);color:var(--ink);box-shadow:0 40px 90px -30px rgba(0,0,0,.5)}.pr dialog::backdrop{background:rgba(18,21,19,.4)}.pr dialog h3{font-size:22px;display:block}.pr dialog .bt{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}.pr dialog .er{color:#a32d1e;margin:12px 0 0}
+.pr-seg{display:none}
+.fresh{animation:frs 1.8s ease-out}@keyframes frs{0%{background:var(--g2)}}
+@media (max-width:1180px){.pr.sel .pr-main{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}.pr.sel .pr-list{display:none}.pr.sel .pr-seg.bk{display:inline-block}}
+@media (max-width:820px){
+  html.prx #stage{display:none}
+  .pr{padding:10px 10px 0;gap:10px}.pr-s{width:auto;flex:1 1 100%;order:9;font-size:16px!important}.pr-c{border-radius:20px 20px 0 0}.pr-top h2{font-size:19px}
+  .pr.sel .pr-main{grid-template-columns:minmax(0,1fr)}.pr.sel[data-v=script] .pr-det,.pr.sel:not([data-v=script]) .pr-scr{display:none}.pr.sel .pr-s,.pr.sel #pr-add{display:none}
+  .pr-seg.sg{display:flex;background:var(--bg);border-radius:99px;padding:4px}.pr-seg.sg button{border:0;background:none;flex:1;border-radius:99px;min-height:40px;font-weight:600;color:var(--mute)}.pr-seg.sg button[aria-pressed=true]{background:var(--ink);color:#fff}.pr:not(.sel) .pr-seg.sg{display:none}
+  .pr-t:not(.pln){min-width:0}.pr-t:not(.pln) thead,.pr-t:not(.pln) .hp{display:none}.pr-t:not(.pln) tr{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:11px 16px;border-bottom:1px solid var(--line)}.pr-t:not(.pln) td{padding:0!important;border:0}.pr-t:not(.pln) td.ph{align-self:center;justify-self:end}.pr-t:not(.pln) td.st{margin-top:5px}
+  .pr-f{padding:10px 16px;gap:6px 14px}.pr-f .sp{display:none}.pr-f select{font-size:16px;flex:1 1 40%;max-width:none;min-height:42px}.pr-d{padding:16px 16px 40px}.pr-sc{padding:16px 16px 60px}
+}
+@media (max-width:420px){.pr-g{grid-template-columns:1fr}}
+</style>
+<div class="pr" id="pr" role="dialog" aria-modal="true" aria-label="Prospecting" tabindex="-1">
+  <div class="pr-top">
+    <button class="pr-b pr-seg bk" id="pr-back" type="button">Back to list</button>
+    <h2>Prospecting<small id="pr-sub"></small></h2><span class="sp"></span>
+    <input class="pr-s" id="pr-q" type="search" placeholder="Search agencies" aria-label="Search agencies, suburbs and contacts">
+    <button class="pr-b go" id="pr-add" type="button">Add agency</button>
+    <button class="pr-b" id="pr-close" type="button">Close</button>
+  </div>
+  <div class="pr-n" id="pr-note" hidden></div>
+  <div class="pr-seg sg" id="pr-seg"><button type="button" data-v="agency" aria-pressed="true">Agency</button><button type="button" data-v="script" aria-pressed="false">Script</button></div>
+  <div class="pr-main">
+    <section class="pr-c pr-list" aria-label="Call list"><div class="pr-tabs" id="pr-tabs" role="tablist"></div><div class="pr-f" id="pr-f"></div><div class="pr-l" id="pr-l"></div></section>
+    <section class="pr-c pr-det" id="pr-det" aria-label="Agency" hidden></section>
+    <section class="pr-c pr-scr" id="pr-scr" aria-label="Call script" hidden></section>
+  </div>
+  <dialog id="pr-dlg"></dialog>
+  <div class="pr-toast" id="pr-toast" role="status" hidden></div>
+</div>
+<script>
+{
+const $ = (id) => document.getElementById(id), P = $('pr');
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const today = () => new Intl.DateTimeFormat('en-CA', {timeZone: 'Australia/Sydney'}).format(new Date());
+const D = (s) => new Date(s + 'T00:00:00Z'), iso = (d) => d.toISOString().slice(0, 10), plus = (s, n) => { const d = D(s); d.setUTCDate(d.getUTCDate() + n); return iso(d); };
+const nice = (s, y) => s ? new Intl.DateTimeFormat('en-AU', {timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short', ...(y ? {year: 'numeric'} : {})}).format(D(s)) : '';
+const tel = (s) => (String(s).split(/[\/,;]| or /)[0].match(/[+\d]/g) || []).join('');
+const web = (u) => { u = String(u || '').trim(); if (!u) return ''; if (!/^https?:\/\//i.test(u)) u = 'https://' + u; try { return new URL(u).href; } catch (e) { return ''; } };
+const cash = (v) => '$' + Math.round(v).toLocaleString('en-AU');
+const X = {rows: new Map(), ready: true, first: '2027-01-19', script: '', me: {name: '', phone: ''}, stages: [], sources: [], from: [], at: null, tab: 'week', wk: 0, area: '', stage: '', q: '', sel: null, open: false, edit: false, loaded: false, hist: []};
+const TRIED = ['Called - no answer', 'Left message'], DONE = ['Client', 'Not interested'], PRES = ['Presentation booked', 'Presentation held', 'Trial shoot', 'Client'];
+const all = () => [...X.rows.values()], sCls = (s) => 's' + Math.max(0, X.stages.indexOf(s));
+const nowWk = () => { const n = Math.floor((D(today()) - D(X.first)) / 6048e5); return n < 0 ? 1 : n % 26 + 1; };
+const starts = (w) => { const n = Math.max(0, Math.floor((D(today()) - D(X.first)) / 6048e5)); return plus(X.first, 7 * (n + ((w - 1 - n % 26) + 26) % 26)); };   // same rule as the old sheet: after week 26 it starts again
+const due = (r) => !DONE.includes(r.stage) && ((r.next_follow_up && r.next_follow_up <= today()) || (!r.week && r.stage === 'Not started'));
+const byPri = (a, b) => a.week - b.week || a.priority - b.priority || a.agency.localeCompare(b.agency);
+const visible = () => { const q = X.q.trim().toLowerCase(); let L = all();
+  if (q) return L.filter((r) => (r.agency + ' ' + r.suburb + ' ' + r.contact + ' ' + r.contact_info + ' ' + r.phone + ' ' + r.phone.replace(/\s/g, '') + ' ' + r.area).toLowerCase().includes(q)).sort(byPri);
+  if (X.tab === 'week') L = L.filter((r) => r.week === (X.wk || nowWk()));
+  else if (X.tab === 'due') return L.filter(due).sort((a, b) => (a.next_follow_up || '0').localeCompare(b.next_follow_up || '0') || byPri(a, b));
+  else L = L.filter((r) => r.list === X.tab);
+  if (X.area && X.tab !== 'week') L = L.filter((r) => r.area === X.area); if (X.stage) L = L.filter((r) => r.stage === X.stage);
+  return L.sort(byPri); };
+
+/* ---- saving and staying in step ---- */
+let tt = null; const toast = (msg, undo, bad) => { const t = $('pr-toast'); t.className = 'pr-toast' + (bad ? ' bad' : ''); t.innerHTML = `<span>${esc(msg)}</span>`; if (undo) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Undo'; b.onclick = () => { t.hidden = true; undo(); }; t.append(b); } t.hidden = false; clearTimeout(tt); tt = setTimeout(() => { t.hidden = true; }, undo ? 7000 : 4000); };
+const api = async (method, body, qs) => { const r = await fetch('/api/prospects' + (qs || ''), {method, credentials: 'same-origin', cache: 'no-store', ...(body ? {headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)} : {})}); if (r.redirected) throw new Error('You’ve been signed out. Sign in again.'); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'That did not save. Try again.'); return d; };
+const pend = {};   // edits on their way to the server, so a refresh can't put the old value back for a moment
+const save = async (id, patch, undo) => { const r = X.rows.get(id); if (!r) return false; if (!X.ready) { toast('Read only until the database step is done.', null, true); return false; }
+  const before = Object.fromEntries(Object.keys(patch).map((k) => [k, r[k]])); if (Object.keys(patch).every((k) => patch[k] === r[k]) && !('stage' in patch)) return true;
+  Object.assign(r, patch); pend[id] = (pend[id] || 0) + 1; paint(id);
+  try { const d = await api('PATCH', {id, patch}); pend[id]--; if (!pend[id]) { if (d.row.archived) X.rows.delete(id); else X.rows.set(id, d.row); } paint(id); if (undo) toast(undo, () => save(id, before)); history(id); return true; }
+  catch (e) { pend[id]--; const cur = X.rows.get(id); if (cur) for (const k in before) if (cur[k] === patch[k]) cur[k] = before[k]; paint(id, true); toast(e.message, null, true); return false; } };
+const pull = async () => { if (!X.open || document.hidden && X.loaded) return;
+  try { const d = await api('GET', null, X.loaded && X.ready && X.at ? '?since=' + encodeURIComponent(X.at) : ''); const first = !X.loaded, ch = [];
+    if (d.stages) { X.stages = d.stages; X.sources = d.sources; X.from = d.from; X.me = d.me; X.rows = new Map(d.rows.map((r) => [r.id, r])); }
+    else for (const r of d.rows) { if (pend[r.id]) continue; const o = X.rows.get(r.id); if (r.archived) { if (o) { X.rows.delete(r.id); ch.push(r.id); } } else if (!o || o.updated_at !== r.updated_at) { X.rows.set(r.id, r); ch.push(r.id); } }
+    X.ready = d.ready; X.at = d.now; const s0 = X.script, f0 = X.first; if (d.firstDay) X.first = d.firstDay; if (d.script != null) X.script = d.script; X.loaded = true;
+    $('pr-note').hidden = X.ready; $('pr-note').textContent = X.ready ? '' : 'Read only for now. The list switches on for everyone once the one-off database step is run in Supabase.';
+    if (first) { render(); if (X.sel) pick(X.sel); } else if (ch.length || X.first !== f0) { list(); ch.forEach((i) => { const el = P.querySelector(`[data-id="${CSS.escape(i)}"]`); if (el) el.classList.add('fresh'); }); if (ch.includes(X.sel)) { if (X.rows.has(X.sel)) { fill(); history(X.sel); } else pick(null); } }
+    if (!first && X.script !== s0 && !X.edit) script();
+  } catch (e) { if (!X.loaded) $('pr-l').innerHTML = `<p class="pr-e">${esc(e.message)}</p>`; } };
+setInterval(pull, 6000); document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); });
+
+/* ---- one call's result: sets the stage, today as last contact, and the next follow-up from the script (day 3, day 7, then 3 months) ---- */
+const workday = (s) => { const g = D(s).getUTCDay(); return g === 6 ? plus(s, 2) : g === 0 ? plus(s, 1) : s; };
+const outcome = (id, stage) => { const r = X.rows.get(id); if (!r) return; const t = today(), p = {stage}; if (stage === 'Not started') return save(id, p, 'Stage changed');
+  p.last_contact = t; let say = stage;
+  if (TRIED.includes(stage)) { p.attempts = r.attempts + 1; if (p.attempts >= 3) { const d = D(t), m = d.getUTCDate(); d.setUTCMonth(d.getUTCMonth() + 3); if (d.getUTCDate() !== m) d.setUTCDate(0); p.next_follow_up = workday(iso(d)); } else p.next_follow_up = workday(plus(t, p.attempts === 1 ? 2 : 4)); say += `. Call again ${nice(p.next_follow_up)}`; }
+  else { if (stage === 'Spoke to agent') p.attempts = r.attempts + 1; if (r.next_follow_up && (r.next_follow_up <= t || DONE.includes(stage) || TRIED.includes(r.stage))) p.next_follow_up = null; }
+  save(id, p, say); };
+
+/* ---- list ---- */
+const stgSel = (r) => `<select class="stg ${sCls(r.stage)}" data-f="stage" aria-label="Stage for ${esc(r.agency)}">${X.stages.map((s) => `<option${s === r.stage ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select>`;
+const flag = (r) => !r.relationship ? '' : `<span class="flag">${/^Existing client/.test(r.relationship) ? 'Existing client' : 'Check first'}</span>`;
+const count = (L) => ({n: L.length, called: L.filter((r) => r.stage !== 'Not started').length, br: L.filter((r) => r.brochure).length, pres: L.filter((r) => PRES.includes(r.stage)).length, cl: L.filter((r) => r.stage === 'Client').length});
+const list = () => { const A = all(), wk = X.wk || nowWk(), nDue = A.filter(due).length, W = A.filter((r) => r.week === wk);
+  const before = D(today()) < D(X.first); $('pr-sub').textContent = X.loaded ? before ? `Calls start ${nice(X.first)}` : `Week ${nowWk()} · ${[...new Set(A.filter((r) => r.week === nowWk()).map((r) => r.area))].join(' / ')}` : 'Loading the call list';
+  $('pr-tabs').innerHTML = [['week', wk === nowWk() ? before ? 'First week' : 'This week' : 'Week ' + wk, W.length], ['due', 'Due now', nDue], ['Residential', 'Residential', A.filter((r) => r.list === 'Residential').length], ['Commercial', 'Commercial', A.filter((r) => r.list === 'Commercial').length], ['plan', 'Plan'], ['script', 'Script']].filter(([k]) => !X.sel || (k !== 'script' && k !== 'plan')).map(([k, t, n]) => `<button type="button" role="tab" data-tab="${k}" class="${k === 'due' && nDue ? 'due' : ''}" aria-selected="${!X.q && X.tab === k}">${t}${n == null ? '' : `<b>${n}</b>`}</button>`).join('');
+  const f = $('pr-f'), box = $('pr-l'); if (!X.loaded) { f.hidden = true; box.innerHTML = '<p class="pr-e">Loading the call list…</p>'; return; }
+  if (!X.q && X.tab === 'plan') return plan(); if (!X.q && X.tab === 'script') { f.hidden = true; if (!X.edit) scriptIn(box); return; }
+  const L = visible(), c = count(L); f.hidden = false;
+  const opt = (k, cur, any, vals) => `<select data-flt="${k}" aria-label="${any}"><option value="">${any}</option>${vals.map((v) => `<option value="${esc(v[0])}"${String(cur) === String(v[0]) ? ' selected' : ''}>${esc(v[1])}</option>`).join('')}</select>`;
+  f.innerHTML = (X.sel ? '' : `<span><b>${c.called} / ${c.n}</b>called</span><span><b>${c.br}</b>brochures dropped</span><span><b>${c.pres}</b>presentations</span><span><b>${c.cl}</b>clients</span><span class="sp"></span>`) + (X.q || X.tab === 'due' ? '' : X.tab === 'week' ? opt('wk', X.wk, `Current week (${nowWk()})`, weeks().map((w) => [w.w, `Week ${w.w} · ${w.area}`])) : opt('area', X.area, 'All areas', [...new Set(A.filter((r) => r.list === X.tab).map((r) => r.area).filter(Boolean))].map((a) => [a, a]))) + (X.sel || X.q || X.tab === 'due' ? '' : opt('stage', X.stage, 'All stages', X.stages.map((s) => [s, s])));
+  if (!f.innerHTML) f.hidden = true;
+  if (!L.length) { box.innerHTML = `<p class="pr-e">${X.q ? 'No agency matches that search.' : X.tab === 'due' ? 'Nothing due. Follow-ups show here on their day, and new leads as soon as they’re added.' : 'No agencies match these filters.'}</p>`; return; }
+  const y = box.scrollTop, t = today();
+  if (X.sel) box.innerHTML = L.map((r) => `<button type="button" class="pr-r" data-id="${esc(r.id)}" data-open aria-current="${r.id === X.sel}"><b>${esc(r.agency)}</b><span class="m"><small>${esc(r.suburb)}</small><span class="stg ${sCls(r.stage)}">${esc(r.stage)}</span></span></button>`).join('');
+  else box.innerHTML = `<table class="pr-t"><thead><tr><th>Week</th><th>Agency</th><th>Office phone</th><th>Stage</th><th>Brochure</th><th>Contact</th><th>Last contact</th><th>Next follow-up</th><th>Notes</th></tr></thead><tbody>${L.map((r) => `<tr data-id="${esc(r.id)}" data-open><td class="hp">${r.week || 'Lead'}</td><td><button type="button" class="ag">${esc(r.agency)}</button><small>${esc(r.suburb)}</small>${flag(r)}</td><td class="ph">${tel(r.phone) ? `<a href="tel:${tel(r.phone)}">${esc(r.phone)}</a>` : esc(r.phone) || '<small>None</small>'}</td><td class="st">${stgSel(r)}</td><td class="hp"><button type="button" class="tg" data-f="brochure" aria-pressed="${r.brochure}">${r.brochure ? 'Dropped' : 'Not yet'}</button></td><td class="hp">${esc(r.contact)}</td><td class="d hp">${nice(r.last_contact)}</td><td class="d hp ${r.next_follow_up && r.next_follow_up <= t && !DONE.includes(r.stage) ? 'late' : ''}">${nice(r.next_follow_up)}</td><td class="hp"><div class="nt">${esc(r.notes)}</div></td></tr>`).join('')}</tbody></table>`;
+  box.scrollTop = y; };
+const weeks = () => { const o = []; for (let w = 1; w <= 26; w++) { const L = all().filter((r) => r.week === w); if (L.length) o.push({w, L, list: [...new Set(L.map((r) => r.list))].join(' / '), area: [...new Set(L.map((r) => r.area).filter(Boolean))].join(' / '), subs: [...new Set(L.map((r) => r.suburb))].join(', '), ...count(L)}); } return o; };
+const plan = () => { const f = $('pr-f'), W = weeks(), A = all(), sum = (k) => W.reduce((s, w) => s + w[k], 0), n = (l, fn) => A.filter((r) => r.list === l && fn(r)).length; f.hidden = false;
+  f.innerHTML = `<label>First call day <input type="date" id="pr-first" value="${X.first}" class="pr-i" style="display:inline-block;width:auto;margin:0 0 0 8px;min-height:38px;padding:4px 10px"></label><span>Every week moves with this date. Weeks run Tuesday to Monday.</span>`;
+  const row = (t, fn) => { const a = n('Residential', fn), b = n('Commercial', fn); return `<tr style="cursor:default"><td style="cursor:default">${esc(t)}</td><td style="cursor:default">${a}</td><td style="cursor:default">${b}</td><td style="cursor:default"><b>${a + b}</b></td></tr>`; };
+  $('pr-l').innerHTML = `<table class="pr-t pln"><thead><tr><th>Week</th><th>Starts</th><th>List</th><th>Call area</th><th>Suburbs</th><th>Calls</th><th>Called</th><th>Brochures</th><th>Presentations</th><th>Clients</th></tr></thead><tbody>${W.map((w) => `<tr data-wk="${w.w}" class="${w.w === nowWk() ? 'now' : ''}"><td>${w.w}</td><td class="d">${nice(starts(w.w))}</td><td>${w.list}</td><td><button type="button" class="ag">${esc(w.area)}</button></td><td style="color:var(--mute);font-size:14px;max-width:420px">${esc(w.subs)}</td><td>${w.n}</td><td>${w.called}</td><td>${w.br}</td><td>${w.pres}</td><td>${w.cl}</td></tr>`).join('')}<tr style="cursor:default;font-weight:600"><td></td><td></td><td></td><td>Total</td><td></td><td>${sum('n')}</td><td>${sum('called')}</td><td>${sum('br')}</td><td>${sum('pres')}</td><td>${sum('cl')}</td></tr></tbody></table>
+  <h3 style="padding:26px 20px 4px">Pipeline</h3><table class="pr-t pln" style="min-width:0;max-width:640px;margin-bottom:30px"><thead><tr><th>Stage</th><th>Residential</th><th>Commercial</th><th>Total</th></tr></thead><tbody>${X.stages.map((s) => row(s, (r) => r.stage === s)).join('')}${row('Brochures dropped', (r) => r.brochure)}${row('Due now', due)}</tbody></table>`; };
+
+/* ---- one agency ---- */
+const F = [['contact', 'Contact name'], ['contact_info', 'Contact mobile or email'], ['listing', 'Listing to mention on the call', 'w', 'Address of one of their live listings'], ['stage'], ['lead_source'], ['last_contact', 'Last contact', '', '', 'date'], ['next_follow_up', 'Next follow-up', '', '', 'date'], ['brochure'], ['week'], ['notes', 'Notes', 'w']];
+const pick = (id) => { flush(); X.sel = id && X.rows.has(id) ? id : null; X.hist = []; P.classList.toggle('sel', !!X.sel); P.dataset.v = 'agency'; seg(); $('pr-det').hidden = $('pr-scr').hidden = !X.sel; if (!X.sel) { X.edit = false; if (['plan', 'script'].includes(X.tab)) X.tab = 'week'; list(); return; } if (['plan', 'script'].includes(X.tab)) X.tab = 'week'; X.edit = false; list(); detail(); script(); history(X.sel); const cur = P.querySelector('.pr-r[aria-current=true]'); if (cur) cur.scrollIntoView({block: 'nearest'}); };
+const detail = () => { const r = X.rows.get(X.sel); if (!r) return; const s = r.stats || {}, map = r.address ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(r.address) : '';
+  const field = ([k, t, w, ph, ty]) => k === 'stage' ? `<label>Stage${stgSel(r)}</label>` : k === 'lead_source' ? `<label>Lead source<select class="pr-i" data-f="lead_source"><option value="">Not set</option>${X.sources.map((o) => `<option${o === r.lead_source ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></label>` : k === 'week' ? `<label>Call week<select class="pr-i" data-f="week"><option value="0">No week (lead)</option>${Array.from({length: 26}, (_, i) => `<option value="${i + 1}"${r.week === i + 1 ? ' selected' : ''}>Week ${i + 1} · ${nice(starts(i + 1))}</option>`).join('')}</select></label>` : k === 'brochure' ? `<label>Brochure<button type="button" class="tg" data-f="brochure" aria-pressed="${r.brochure}">${r.brochure ? 'Dropped' : 'Not yet'}</button></label>` : k === 'notes' ? `<label class="w">Notes<textarea class="pr-i" data-f="notes" placeholder="Their exact words, for the meeting">${esc(r.notes)}</textarea></label>` : `<label class="${w || ''}">${t}<input class="pr-i" type="${ty || 'text'}" data-f="${k}" value="${esc(r[k] || '')}" placeholder="${ph || ''}" autocomplete="off"></label>`;
+  const O = [['Called - no answer', 'No answer'], ['Left message', 'Left message'], ['Spoke to agent', 'Spoke to agent'], ['Presentation booked', 'Presentation booked'], ['Not interested', 'Not interested']];
+  $('pr-det').innerHTML = `<div class="pr-d" data-id="${esc(r.id)}"><div class="pr-h"><div><h3>${esc(r.agency)}</h3><p>${esc([r.suburb, r.list, r.area].filter(Boolean).join(' · '))}</p></div><button type="button" class="pr-b" id="pr-next" style="background:var(--soft)">Next agency</button></div>
+  ${r.relationship ? `<p class="pr-w">${esc(r.relationship)}</p>` : ''}${tel(r.phone) ? `<a class="pr-call" href="tel:${tel(r.phone)}">${esc(r.phone)}</a>` : '<div class="pr-call no">No office phone saved</div>'}
+  <p class="pr-k">How did the call go?</p><div class="pr-o">${O.map(([v, t]) => `<button type="button" data-out="${v}" aria-pressed="${r.stage === v}">${t}</button>`).join('')}</div>
+  <div class="pr-g">${F.map(field).join('')}</div>
+  <dl class="pr-x">${r.zone ? `<dt>Price to quote</dt><dd>From <b>${cash(X.from[r.zone - 1])}</b>, as our standard price</dd><dt>Zone (internal)</dt><dd>${r.zone}${r.region ? ' · ' + esc(r.region) : ''}</dd>` : ''}${r.address ? `<dt>Office</dt><dd><a href="${esc(map)}" target="_blank" rel="noopener">${esc(r.address)}</a>${r.km != null ? ` · ${r.km} km away` : ''}</dd>` : ''}${s.sales != null ? `<dt>Sales a year</dt><dd>${s.sales}${s.median ? ` · median ${cash(s.median)}` : ''}</dd>` : ''}${s.listings != null ? `<dt>Listings a year</dt><dd>${s.listings} · ${s.sold ?? 0} sold and ${s.leased ?? 0} leased in 24 months</dd>` : ''}${web(r.website) || web(r.profile) ? `<dt>Links</dt><dd>${web(r.website) ? `<a href="${esc(web(r.website))}" target="_blank" rel="noopener">Website</a>` : ''}${web(r.website) && web(r.profile) ? ' · ' : ''}${web(r.profile) ? `<a href="${esc(web(r.profile))}" target="_blank" rel="noopener">${/realcommercial/.test(r.profile) ? 'realcommercial profile' : 'realestate.com.au profile'}</a>` : ''}</dd>` : ''}</dl>
+  <p class="pr-k">History</p><ul class="pr-hs" id="pr-hs"></ul><button type="button" class="pr-rm" id="pr-rm">Remove from the list</button></div>`; hist(); };
+const fill = () => { const r = X.rows.get(X.sel), d = $('pr-det'); if (!r || !d.firstChild) return;   // refresh the form without touching the box someone is typing in
+  d.querySelectorAll('[data-f]').forEach((e) => { const k = e.dataset.f; if (k === 'brochure') { e.setAttribute('aria-pressed', r.brochure); e.textContent = r.brochure ? 'Dropped' : 'Not yet'; return; } if (e === document.activeElement && e.tagName !== 'SELECT' || e.dataset.dirty) return; const v = String(r[k] ?? ''); if (e.value !== v) e.value = v; if (k === 'stage') e.className = 'stg ' + sCls(r.stage); });
+  d.querySelectorAll('[data-out]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.out === r.stage)); };
+const hist = () => { const u = $('pr-hs'); if (u) u.innerHTML = X.hist.length ? X.hist.map((h) => `<li>${esc(h.note)}<small>${esc(h.by_name)} · ${new Intl.DateTimeFormat('en-AU', {timeZone: 'Australia/Sydney', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'}).format(new Date(h.at))}</small></li>`).join('') : '<li>No calls logged yet.</li>'; };
+const history = async (id) => { if (id !== X.sel || !X.ready) return; try { const d = await api('GET', null, '?history=' + encodeURIComponent(id)); if (id === X.sel) { X.hist = d.history; hist(); } } catch (e) {} };
+const paint = (id, force) => { list(); if (id === X.sel) { if (X.rows.has(id)) { if (force) detail(); else fill(); if (!X.edit) script(true); } else pick(null); } };
+const flush = () => P.querySelectorAll('#pr-det [data-dirty]').forEach((e) => commit(e));
+const commit = (e) => { const k = e.dataset.f, id = e.closest('[data-id]').dataset.id, v = e.value.trim(); delete e.dataset.dirty; clearTimeout(e._t); return save(id, {[k]: /last_contact|next_follow_up/.test(k) ? v || null : v}); };
+
+/* ---- script: plain text with simple marks, gaps filled in from the agency that's open ---- */
+const caller = () => { const n = (X.me.name || '').trim(); return !n || /^carbon/i.test(n) || n.includes('@') ? 'Kyle' : n.split(/\s+/)[0]; };
+const inline = (t) => { const r = X.sel && X.rows.get(X.sel); let h = esc(t).replace(/\bKyle\b/g, esc(caller())); if (X.me.phone && caller() !== 'Kyle') h = h.replace(/0478 107 244/g, esc(X.me.phone));
+  const V = r ? {'name': r.contact.trim().split(/\s+/)[0], 'address': r.listing, 'office': r.address, '$x': r.zone ? cash(X.from[r.zone - 1]) : ''} : {};
+  return h.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\[([^\]]+)\]/g, (m, k) => { const v = V[k.toLowerCase()]; return v ? `<span class="v">${esc(v)}</span>` : `<span class="gap">[${k}]</span>`; }); };
+const md = (src) => { let h = '', li = '', copy = false; const end = () => { if (li) { h += `</${li}>`; li = ''; } }; let n = 0;
+  for (const raw of src.split('\n')) { const t = raw.trim(); let m; if (!t) { end(); continue; }
+    if ((m = t.match(/^##\s+(.*)/)) && !t.startsWith('###')) { end(); copy = /text/i.test(m[1]); h += `<h4 id="pr-h${n++}">${inline(m[1])}</h4>`; }
+    else if ((m = t.match(/^###\s+(.*)/))) { end(); h += `<h5>${inline(m[1])}</h5>`; }
+    else if ((m = t.match(/^-\s+(.*)/))) { if (li !== 'ul') { end(); h += '<ul>'; li = 'ul'; } h += `<li>${inline(m[1])}</li>`; }
+    else if ((m = t.match(/^\d+\.\s+(.*)/))) { if (li !== 'ol') { end(); h += '<ol>'; li = 'ol'; } h += `<li>${inline(m[1])}</li>`; }
+    else if ((m = t.match(/^\|\s*(.+?)\s*\|\s*(.+?)\s*\|$/))) { end(); h += `<div class="ob"><b>${inline(m[1])}</b>${inline(m[2])}</div>`; }
+    else { end(); h += `<p>${inline(t)}</p>`; if (copy && /“.{40,}”/.test(t)) h += '<button type="button" class="cp" data-copy>Copy text</button>'; } } end(); return h; };
+const scriptIn = (box, keep) => { const sc = box.querySelector('.pr-sc'), y = keep && sc ? sc.scrollTop : 0, H = [...X.script.matchAll(/^##\s+(.+)$/gm)].map((m) => m[1]);
+  box.innerHTML = `<div style="display:flex;flex-direction:column;height:100%"><div class="pr-jump">${H.map((t, i) => `<button type="button" data-jump="${i}">${esc(t)}</button>`).join('')}<button type="button" class="ed" data-edit>Edit script</button></div><div class="pr-sc"><div class="in">${md(X.script)}</div></div></div>`; if (y) { const s = box.querySelector('.pr-sc'); s.style.scrollBehavior = 'auto'; s.scrollTop = y; s.style.scrollBehavior = ''; } };
+const script = (keep) => { if (X.sel) scriptIn($('pr-scr'), keep); else if (X.tab === 'script' && !X.q) scriptIn($('pr-l'), keep); };
+const editor = (box) => { X.edit = true; box.innerHTML = `<div class="pr-ed" style="height:100%"><p>This is the script everyone sees. ## makes a section, ### a step, - a bullet, **bold**. For objections: | They say | You say |. [Name], [address], [office] and [$X] fill in from the open agency.</p><textarea id="pr-ta" aria-label="Call script"></textarea><div><button type="button" class="pr-b go" data-savescript>Save for everyone</button><button type="button" class="pr-b" style="background:var(--soft)" data-cancel>Cancel</button></div></div>`; $('pr-ta').value = X.script; };
+
+/* ---- add an agency ---- */
+const adder = () => { const d = $('pr-dlg'), areas = [...new Set(all().map((r) => r.area).filter(Boolean))]; d.innerHTML = `<form method="dialog"><h3>Add agency</h3><div class="pr-g"><label class="w">Agency name<input class="pr-i" name="agency" required maxlength="160" autocomplete="off"></label><label>Suburb<input class="pr-i" name="suburb" autocomplete="off"></label><label>Office phone<input class="pr-i" name="phone" type="tel" autocomplete="off"></label><label>Contact name<input class="pr-i" name="contact" autocomplete="off"></label><label>Contact mobile or email<input class="pr-i" name="contact_info" autocomplete="off"></label><label>List<select class="pr-i" name="list"><option>Residential</option><option>Commercial</option></select></label><label>Lead source<select class="pr-i" name="lead_source">${X.sources.map((s) => `<option${s === 'Meta lead form' ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select></label><label>Call area<select class="pr-i" name="area"><option value="">Not set</option>${areas.map((a) => `<option>${esc(a)}</option>`).join('')}</select></label><label>Call week<select class="pr-i" name="week"><option value="0">None, call straight away</option>${Array.from({length: 26}, (_, i) => `<option value="${i + 1}">Week ${i + 1} · ${nice(starts(i + 1))}</option>`).join('')}</select></label><label class="w">Notes<textarea class="pr-i" name="notes"></textarea></label></div><p class="er" hidden></p><div class="bt"><button type="button" class="pr-b" style="background:var(--soft)" data-x>Cancel</button><button type="submit" class="pr-b go">Add agency</button></div></form>`;
+  const f = d.querySelector('form'), er = d.querySelector('.er'); d.querySelector('[data-x]').onclick = () => d.close();
+  f.onsubmit = async (e) => { e.preventDefault(); const b = f.querySelector('[type=submit]'), v = Object.fromEntries(new FormData(f)); v.week = Number(v.week); for (const k in v) if (typeof v[k] === 'string') v[k] = v[k].trim(); const dup = all().find((r) => r.agency.toLowerCase() === v.agency.toLowerCase() && r.suburb.toLowerCase() === v.suburb.toLowerCase());
+    if (dup && !f.dataset.sure) { f.dataset.sure = 1; er.hidden = false; er.textContent = `${dup.agency}${dup.suburb ? ' in ' + dup.suburb : ''} is already on the list. Press Add agency again to add it anyway.`; return; }
+    if (!X.ready) { er.hidden = false; er.textContent = 'Read only until the database step is done.'; return; } b.disabled = true; try { const r = (await api('POST', {row: v})).row; X.rows.set(r.id, r); d.close(); pick(r.id); toast(`${r.agency} added`); } catch (x) { er.hidden = false; er.textContent = x.message; b.disabled = false; } };
+  d.showModal(); };
+
+/* ---- opening, closing and clicks ---- */
+const render = () => { list(); }; const seg = () => $('pr-seg').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === (P.dataset.v || 'agency')));
+const cell = document.querySelector('.cell.calls');
+const open = () => { if (X.open) return; const r = cell.getBoundingClientRect(); P.style.setProperty('--ct', r.top + 'px'); P.style.setProperty('--cl', r.left + 'px'); P.style.setProperty('--cr', Math.max(0, innerWidth - r.right) + 'px'); P.style.setProperty('--cb', Math.max(0, innerHeight - r.bottom) + 'px'); X.open = true; P.classList.add('on'); document.documentElement.classList.add('prx'); $('stage').inert = true; P.focus({preventScroll: true}); render(); pull(); if (location.hash !== '#prospecting') window.history.pushState(null, '', '#prospecting'); };
+const close = (back) => { if (!X.open) return; flush(); X.open = false; P.classList.remove('on'); document.documentElement.classList.remove('prx'); $('stage').inert = false; cell.focus({preventScroll: true}); if (!back && location.hash === '#prospecting') window.history.replaceState(null, '', location.pathname); if (window.ccbReload) window.ccbReload(); };
+cell.tabIndex = 0; cell.setAttribute('role', 'button'); cell.setAttribute('aria-label', 'Prospecting. Open the call list'); cell.addEventListener('click', open); cell.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+addEventListener('popstate', () => location.hash === '#prospecting' ? open() : close(true)); addEventListener('hashchange', () => { if (location.hash === '#prospecting') open(); });
+P.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape' && !$('pr-dlg').open) { if (X.edit) return; if (X.sel) pick(null); else close(); } });   // typing "f" here must not toggle full screen
+$('pr-close').onclick = () => { if (X.sel && innerWidth > 1180 || !X.sel) close(); else pick(null); }; $('pr-back').onclick = () => pick(null); $('pr-add').onclick = adder;
+$('pr-q').addEventListener('input', (e) => { X.q = e.target.value; list(); });
+$('pr-seg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { P.dataset.v = b.dataset.v; seg(); } });
+P.addEventListener('click', async (e) => { const q = (s) => e.target.closest(s); let b;
+  if ((b = q('[data-tab]'))) { X.tab = b.dataset.tab; X.q = $('pr-q').value = ''; X.edit = false; if (X.tab === 'week') X.wk = 0; X.area = X.stage = ''; $('pr-l').scrollTop = 0; list(); return; }
+  if ((b = q('[data-wk]'))) { X.wk = +b.dataset.wk; X.tab = 'week'; X.stage = ''; $('pr-l').scrollTop = 0; list(); return; }
+  if ((b = q('[data-out]'))) { flush(); outcome(X.sel, b.dataset.out); return; }
+  if ((b = q('button[data-f=brochure]'))) { const id = b.closest('[data-id]').dataset.id; save(id, {brochure: !X.rows.get(id).brochure}); return; }
+  if (q('#pr-next')) { const L = visible(), i = L.findIndex((r) => r.id === X.sel), after = [...L.slice(i + 1), ...L.slice(0, Math.max(0, i))]; const n = X.tab === 'due' ? after[0] : after.find((r) => r.stage === 'Not started') || L[i + 1]; if (n) pick(n.id); else toast('That’s everyone on this list.'); return; }
+  if (q('#pr-rm')) { const r = X.rows.get(X.sel), keep = {...r}; if (await save(r.id, {archived: true})) toast(`${r.agency} removed`, async () => { try { const d = await api('PATCH', {id: keep.id, patch: {archived: false}}); X.rows.set(d.row.id, d.row); pick(d.row.id); } catch (x) { toast(x.message, null, true); } }); return; }
+  if ((b = q('[data-jump]'))) { const s = b.closest('div').nextElementSibling, h = s.querySelector('#pr-h' + b.dataset.jump); if (h) s.scrollTop = h.offsetTop - s.offsetTop - 6; return; }
+  if (q('[data-edit]')) { editor(X.sel ? $('pr-scr') : $('pr-l')); return; } if (q('[data-cancel]')) { X.edit = false; script(); return; }
+  if ((b = q('[data-savescript]'))) { const v = $('pr-ta').value; if (!v.trim()) return; if (!X.ready) { toast('Read only until the database step is done.', null, true); return; } b.disabled = true; try { await api('PUT', {key: 'script', value: v}); X.script = v; X.edit = false; script(); toast('Script saved for everyone'); } catch (x) { b.disabled = false; toast(x.message, null, true); } return; }
+  if ((b = q('[data-copy]'))) { const c = b.previousElementSibling.cloneNode(true), l = c.querySelector('b'); if (l) l.remove(); const t = c.textContent.trim().replace(/^“|”$/g, ''); try { await navigator.clipboard.writeText(t); toast(/\[[^\]]+\]/.test(t) ? 'Copied. Fill in the gaps in [brackets].' : 'Copied'); } catch (x) { toast('Copy isn’t allowed in this browser.', null, true); } return; }
+  if (q('a,select,input,textarea,label')) return; if ((b = q('[data-open]'))) pick(b.dataset.id); });
+P.addEventListener('change', async (e) => { const t = e.target, fl = t.dataset.flt; if (fl) { X[fl] = fl === 'wk' ? +t.value : t.value; list(); return; }
+  if (t.id === 'pr-first') { if (!t.value || !X.ready) { t.value = X.first; if (!X.ready) toast('Read only until the database step is done.', null, true); return; } try { await api('PUT', {key: 'first_day', value: t.value}); X.first = t.value; list(); toast('First call day saved'); } catch (x) { t.value = X.first; toast(x.message, null, true); } return; }
+  const k = t.dataset.f; if (!k || !t.closest('[data-id]')) return; const id = t.closest('[data-id]').dataset.id; if (k === 'stage') outcome(id, t.value); else if (k === 'week') save(id, {week: +t.value}); else commit(t); });
+P.addEventListener('input', (e) => { const t = e.target; if (t.dataset.f && /^(INPUT|TEXTAREA)$/.test(t.tagName) && t.type !== 'date') { t.dataset.dirty = 1; clearTimeout(t._t); t._t = setTimeout(() => { if (t.isConnected && t.dataset.dirty) commit(t); }, 900); } });
+addEventListener('pagehide', flush);
+if (location.hash === '#prospecting') open();
 }
 </script>
 </body>

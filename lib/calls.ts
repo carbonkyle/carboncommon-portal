@@ -1,89 +1,74 @@
 import 'server-only';
-import { googleAccessToken } from './google';
+import { supabaseAdmin } from './supabase/admin';
+import { PROSPECT_SEED } from './prospects-seed';
+import { CALL_SCRIPT } from './call-script';
 
-// The agency call list (Google Sheet "Carbon Common Call Lists") for the office growth board.
-// Read with the portal's connected Google account (Drive scope). Read only.
-export const CALL_SHEET_ID = process.env.CALL_LIST_SHEET_ID || '1Oz6Nv30JlGvmfjHzxZ6zTkBPKXSr2RRTxPpiJk7SumA';
+// The agency call list ("Prospecting" on the growth board). It lives in Supabase; the old Google Sheet is no longer read.
+export const STAGES = ['Not started', 'Called - no answer', 'Left message', 'Spoke to agent', 'Presentation booked', 'Presentation held', 'Trial shoot', 'Client', 'Not interested'] as const;
+export const SOURCES = ['Cold call', 'Meta lead form', 'Brochure drop', 'Referral', 'Promo video'] as const;
+const FIRST_DAY = '2027-01-19';
 
-export type CallRow = {
-  week: number; list: 'Residential' | 'Commercial'; area: string; priority: number; agency: string; suburb: string;
-  phone: string; contact: string; stage: string; followUp: string | null; lastContact: string | null; relationship: string;
+export type Prospect = {
+  id: string; list: 'Residential' | 'Commercial'; week: number; area: string; priority: number; agency: string; suburb: string; phone: string;
+  contact: string; contact_info: string; listing: string; stage: string; brochure: boolean; attempts: number;
+  last_contact: string | null; next_follow_up: string | null; lead_source: string; notes: string; relationship: string; region: string; zone: number | null;
+  address: string; km: number | null; stats: Record<string, number>; website: string; profile: string; archived: boolean; updated_by: string; updated_at: string;
 };
-export type CallPlanWeek = { week: number; starts: string | null; list: string; area: string; suburbs: string; calls: number };
-export type CallData = { firstDay: string | null; weeks: CallPlanWeek[]; rows: CallRow[] };
+type Setting = { key: string; value: string; updated_at: string };
 
-const MONTHS: Record<string, number> = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
-/** "Tue 19 Jan 2027", "19/01/2027", "2027-01-19" or "19 Jan" (year taken from `year`) to YYYY-MM-DD. */
-function toIso(v: string | undefined, year?: number): string | null {
-  const s = (v || '').trim(); if (!s) return null;
-  let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return `${m[1]}-${m[2]}-${m[3]}`;
-  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/); if (m) return `${m[3].length === 2 ? '20' + m[3] : m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
-  m = s.match(/(\d{1,2})\s+([A-Za-z]{3})[a-z]*\.?\s*(\d{4})?/);
-  if (m && MONTHS[m[2].toLowerCase()]) { const y = m[3] ? Number(m[3]) : year; if (!y) return null; return `${y}-${String(MONTHS[m[2].toLowerCase()]).padStart(2, '0')}-${m[1].padStart(2, '0')}`; }
-  return null;
+const missing = (e: { code?: string; message?: string } | null) => !!e && (e.code === 'PGRST205' || e.code === '42P01' || /schema cache|does not exist/i.test(e.message || ''));
+const BLANK = { contact: '', contact_info: '', listing: '', stage: 'Not started', brochure: false, attempts: 0, last_contact: null, next_follow_up: null, lead_source: '', notes: '', archived: false, updated_by: '', updated_at: '' };
+
+/** Everything, or only what changed since a time. ready = false until the database step (0004_prospects.sql) has been run: the list still shows, read only. */
+export async function readProspects(since?: string | null): Promise<{ ready: boolean; rows: Prospect[]; settings: Setting[]; now: string }> {
+  const db = supabaseAdmin(), now = new Date().toISOString();
+  const get = () => { let q = db.from('prospects').select('*').order('id'); if (since) q = q.gt('updated_at', since); return q; };
+  let { data, error } = await get();
+  if (missing(error)) return { ready: false, rows: PROSPECT_SEED.map((r) => ({ ...BLANK, ...r })) as unknown as Prospect[], settings: [], now };
+  if (error) throw new Error(error.message);
+  if (!since && !data?.length) {   // first time: fill in the 300 agencies. Two people opening it at once is fine, repeats are ignored.
+    const { error: e } = await db.from('prospects').upsert(PROSPECT_SEED, { onConflict: 'id', ignoreDuplicates: true });
+    if (e) throw new Error(e.message);
+    ({ data, error } = await get()); if (error) throw new Error(error.message);
+  }
+  let s = db.from('prospect_settings').select('key, value, updated_at'); if (since) s = s.gt('updated_at', since);
+  const { data: set, error: se } = await s; if (se) throw new Error(se.message);
+  const rows = (data || []) as Prospect[];
+  return { ready: true, rows: since ? rows : rows.filter((r) => !r.archived), settings: (set || []) as Setting[], now };
 }
 
-async function readTabs(tabs: string[], token: string): Promise<Record<string, string[][]>> {
-  // Sheets API first; if it isn't switched on for the Google project, fall back to the sheet's CSV export per tab.
-  const q = new URLSearchParams({ valueRenderOption: 'FORMATTED_VALUE' });
-  tabs.forEach((t) => q.append('ranges', `'${t}'!A1:Z400`));
-  const r = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${CALL_SHEET_ID}/values:batchGet?${q}`, { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' });
-  if (r.ok) {
-    const j = (await r.json()) as { valueRanges: { values?: string[][] }[] };
-    return Object.fromEntries(tabs.map((t, i) => [t, j.valueRanges[i]?.values || []]));
+export const defaults = { firstDay: FIRST_DAY, script: CALL_SCRIPT };
+
+const day = (v: unknown) => v === null || v === '' ? null : typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) ? v : undefined;
+const TEXT: Record<string, number> = { agency: 160, suburb: 80, area: 80, phone: 60, contact: 120, contact_info: 200, listing: 200, notes: 6000, address: 240, website: 300 };
+/** Only known fields with sensible values get through. Returns null if anything is wrong. */
+export function cleanPatch(p: Record<string, unknown>): Record<string, unknown> | null {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(p)) {
+    if (k in TEXT) { if (typeof v !== 'string' || (k === 'agency' && !v.trim())) return null; out[k] = v.slice(0, TEXT[k]); }
+    else if (k === 'stage') { if (!(STAGES as readonly unknown[]).includes(v)) return null; out[k] = v; }
+    else if (k === 'lead_source') { if (v !== '' && !(SOURCES as readonly unknown[]).includes(v)) return null; out[k] = v; }
+    else if (k === 'list') { if (v !== 'Residential' && v !== 'Commercial') return null; out[k] = v; }
+    else if (k === 'brochure' || k === 'archived') { if (typeof v !== 'boolean') return null; out[k] = v; }
+    else if (k === 'week') { if (!Number.isInteger(v) || (v as number) < 0 || (v as number) > 26) return null; out[k] = v; }
+    else if (k === 'attempts') { if (!Number.isInteger(v) || (v as number) < 0 || (v as number) > 999) return null; out[k] = v; }
+    else if (k === 'last_contact' || k === 'next_follow_up') { const d = day(v); if (d === undefined) return null; out[k] = d; }
+    else return null;
   }
-  const out: Record<string, string[][]> = {};
-  for (const t of tabs) {
-    const c = await fetch(`https://docs.google.com/spreadsheets/d/${CALL_SHEET_ID}/gviz/tq?tqx=out:csv&headers=0&sheet=${encodeURIComponent(t)}`, { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' });
-    if (!c.ok) throw new Error(`Call list not readable (Sheets ${r.status}, export ${c.status})`);
-    out[t] = parseCsv(await c.text());
-  }
-  return out;
+  return Object.keys(out).length ? out : null;
 }
 
-function parseCsv(text: string): string[][] {
-  const rows: string[][] = []; let row: string[] = [], cell = '', q = false;
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    if (q) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; }
-    else if (ch === '"') q = true;
-    else if (ch === ',') { row.push(cell); cell = ''; }
-    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
-    else cell += ch;
-  }
-  if (cell || row.length) { row.push(cell); rows.push(row); }
-  return rows;
-}
-
+export type CallData = { firstDay: string; weeks: { week: number; list: string; area: string; calls: number }[]; rows: { week: number; list: string; priority: number; agency: string; suburb: string; phone: string; stage: string; followUp: string | null }[] };
+/** The short version for the growth board's Prospecting panel and map. */
 export async function callList(): Promise<CallData> {
-  const token = await googleAccessToken();
-  if (!token) throw new Error('Google not connected');
-  const tabs = await readTabs(['Call Plan', 'Residential', 'Commercial'], token);
-  const plan = tabs['Call Plan'];
-  const firstRow = plan.find((r) => (r[0] || '').trim().toLowerCase() === 'first call day');
-  const firstDay = toIso(firstRow?.slice(1).find((c) => c && c.trim()));
-  const year = firstDay ? Number(firstDay.slice(0, 4)) : undefined;
-  const hdr = plan.findIndex((r) => (r[0] || '').trim() === 'Week' && (r[1] || '').trim() === 'Starts');
-  const weeks: CallPlanWeek[] = [];
-  if (hdr >= 0) for (const r of plan.slice(hdr + 1)) {
-    const w = Number(r[0]); if (!w) continue;
-    weeks.push({ week: w, starts: toIso(r[1], year), list: r[2] || '', area: r[3] || '', suburbs: r[4] || '', calls: Number(r[5]) || 0 });
+  const { rows, settings } = await readProspects();
+  const weeks: CallData['weeks'] = [];
+  for (let w = 1; w <= 26; w++) {
+    const r = rows.filter((x) => x.week === w); if (!r.length) continue;
+    weeks.push({ week: w, list: r[0].list, area: [...new Set(r.map((x) => x.area).filter(Boolean))].join(' / '), calls: r.length });
   }
-  const rows: CallRow[] = [];
-  for (const list of ['Residential', 'Commercial'] as const) {
-    const t = tabs[list]; const h = (t[0] || []).map((x) => x.trim());
-    const col = (name: string) => h.indexOf(name);
-    const ix = { week: col('Week'), area: col('Call area'), pri: col('Priority'), agency: col('Agency'), sub: col('Suburb'), phone: col('Office phone'),
-      contact: col('Contact name'), stage: col('Stage'), last: col('Last contact'), next: col('Next follow-up'), rel: col('Relationship') };
-    for (const r of t.slice(1)) {
-      const agency = (r[ix.agency] || '').trim(); if (!agency) continue;
-      rows.push({
-        week: Number(r[ix.week]) || 0, list, area: r[ix.area] || '', priority: Number(r[ix.pri]) || 999, agency, suburb: r[ix.sub] || '',
-        phone: r[ix.phone] || '', contact: ix.contact >= 0 ? r[ix.contact] || '' : '', stage: (r[ix.stage] || 'Not started').trim(),
-        followUp: ix.next >= 0 ? toIso(r[ix.next], year) : null, lastContact: ix.last >= 0 ? toIso(r[ix.last], year) : null,
-        relationship: ix.rel >= 0 ? r[ix.rel] || '' : '',
-      });
-    }
-  }
-  return { firstDay, weeks, rows };
+  return {
+    firstDay: settings.find((s) => s.key === 'first_day')?.value || FIRST_DAY, weeks,
+    rows: rows.map((r) => ({ week: r.week, list: r.list, priority: r.priority, agency: r.agency, suburb: r.suburb, phone: r.phone, stage: r.stage, followUp: r.next_follow_up })),
+  };
 }
