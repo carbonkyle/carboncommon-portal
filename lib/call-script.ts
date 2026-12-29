@@ -1,50 +1,50 @@
-// The starting call script, from "The Ecosystem - Cold Call Script" (29 Dec 2026) and the call sheet's rules.
-// The team edits the live copy in Prospecting → Script; this is only used until they do.
-export const CALL_SCRIPT = `The call has one job: book 20 minutes with the principal or head of sales. Keep it to 3–5 minutes.
+// The starting call script: the "Script" tab of "The Ecosystem - Cold Call Script" (29 Dec 2026, second version) and the call sheet's rules.
+// The team edits the live copy in Prospecting → Script; this is only used until they do. "The call" is drawn as the flow chart from its headings.
+export const CALL_SCRIPT = `Don’t pitch. Ask, listen, then book 10 minutes with the principal or head of sales. Keep it to 3–5 minutes.
 
 ## Before you dial
-- Their Relationship note is empty. If it’s flagged, pass it to the account manager.
-- The principal’s or head of sales’ name
-- One live listing, and what it’s missing (video, social ads)
-- Their “from” price. Give it as our standard price, and never mention zones.
-- Two meeting times, both at least 36 hours away
+- Check their Relationship note is empty. If it’s flagged, pass it to the account manager.
+- Have the principal’s or head of sales’ name, one live listing, and two or three competitor listings nearby to compare it with.
+- Know their “from” price. Give it as our standard price, and never mention zones.
+- Pick two meeting times, both at least 36 hours away.
 
 ## The call
-### 1. Open
-“Hi [Name], it’s Kyle from Carbon Common. We’re a real estate media studio in Marrickville. I’m calling about your listing at [address].”
-### 2. Reason
-“Great home. I noticed it’s got [photos and a floor plan], but [no video / no social ads]. We shoot the media, then run Instagram and Facebook ads on the listing, paid for by the vendor. It gets the home seen by more buyers, and it gets you seen by the next person thinking of selling.”
-### 3. Ask one question, then listen
-- “When a listing goes live, do you run any ads on it beyond the portals?”
-- “Who looks after your media at the moment, and how’s that going?”
-- “Where do most of your new listings come from?”
-Write down their exact words for the meeting.
-### 4. Bridge
-“That’s why I called. It’s easier to show you than explain over the phone.”
-### 5. Ask for the meeting
-“We’re dropping a brochure at your office anyway. Do you have 20 minutes while we’re there? We’ll make a full suite of socials for [address], walk you through it, and send you everything afterwards. Is [Tuesday 9:30] or [Thursday 11:00] better?”
-### 6. Close
-**If yes:** “Perfect, [day] at [time]. Should anyone else be in the room, maybe your top two agents? I’ll send the invite now.”
-**If no:** “No problem, I’ll still drop the brochure in. Who should I leave it with?”
+### Opener
+**You:** “Hey, I’m Kyle from Carbon Common.”
+**Them:** “Who?”
+**You:** “We’re a real estate media studio in Marrickville. We want to show you what [address] would have looked like if it was marketed with us, in comparison to your competition in [local area].”
+### If they’re interested
+**Ask:** “What do you currently do for your media and ads?”
+**Offer the meeting:** “We’ll be dropping brochures off in [local area] this week. Would Tuesday or Thursday work for a quick 10-minute meeting? I’d love to go through what we can do for you, and you can have some marketing socials for [address] for free.”
+### If they’re not interested
+**Ask anyway:** “No worries, just a quick question before I let you go. What do you currently do for your media and ads?”
+**Try once more:** “We’re dropping brochures off in [local area] this week anyway. Do you have 10 minutes for a meeting? I can run you through the media and marketing, and you’ll still get the socials for [address] for free.”
+### Meeting booked
+“Perfect, [Tuesday or Thursday] at [time]. Is there anyone else I should include in the invite?”
+“What’s the best email to send it to?”
+### Brochure drop
+“No problem. Do you have a name for who I should drop the brochure off to?”
 Send the invite and update the call list before you dial the next agency.
 
 ## Objections
-| “We have a photographer.” | “Makes sense. This is more about what happens after the photos. Worth 20 minutes to see it on your own listing?” |
-| “Just send me something.” | “I’m dropping a brochure in anyway. Can I show you the socials for [address] while I’m there? Thursday morning?” |
-| “How much is it?” | “Listing media starts from [$X]. Ad campaigns start from $550, paid by the vendor. I’ll bring the full price card to the meeting.” |
+| “What are you selling?” | “Fair question. We do listing media and run the ads, all in one place. I wanted to hear how you do it first.” |
+| “We have a photographer.” | “Makes sense. This is more about what happens after the photos. Worth 10 minutes to see it on your own listing?” |
+| “Just send me something.” | “I’m dropping a brochure in anyway. Can I show you the socials for [address] while I’m there?” |
+| “How much is it?” | “Listing media starts from [$X]. Ads start from $550, paid by the vendor. I’ll bring the full price card to the meeting.” |
 | “Vendors won’t pay for ads.” | “Fair concern. A lot of it is how you present it at the appraisal. I’ll show you how we’d do that.” |
-| “We do our own socials.” | “Great, keep doing them. Ads do a different job: they reach people who don’t follow you yet. I’ll show you the difference.” |
-| “Too busy.” | “That’s why it’s only 20 minutes. 8:30 Tuesday, before your day starts? We can also do it online.” |
+| “We do our own socials.” | “Great, keep doing them. Ads reach people who don’t follow you yet. I’ll show you the difference.” |
+| “Too busy.” | “That’s why it’s only 10 minutes. 8:30 Tuesday, before your day starts? We can also do it online.” |
 | “Do you work with our competitors?” | “We’re looking for one agency to really back in each area. Let’s talk about yours when we meet.” |
-| “Not interested.” | “Fair enough. Is it the timing, or are you happy with how you’re getting listings?” Answer once, then: “No worries, I’ll still drop the brochure in.” |
+| “Not interested.” | “Fair enough. Is it the timing, or are you happy with how things are?” Answer once, then: “No worries, I’ll still drop the brochure in.” |
 
 ## Reception and voicemail
 **Reception:** “Hi, it’s Kyle from Carbon Common. Is [Name] in? It’s about their listing at [address].”
-**If they’re out:** “When’s the best time to catch them?”
-**Voicemail:** “Hi [Name], Kyle from Carbon Common. I’d like to make a full suite of socials for your listing at [address] and walk you through it. It takes 20 minutes, at your office, and you keep the content. I’ll text you now. 0478 107 244.”
+- **Yes:** Go to the opener.
+- **No:** “When’s the best time to catch them?”
+**Voicemail:** “Hi [Name], Kyle from Carbon Common. I’d like to make you a full set of socials for [address], yours to keep, and walk you through it in 10 minutes at your office. I’ll text you now. 0478 107 244.”
 
 ## Texts and follow-up
-**No answer:** “Hi [Name], Kyle from Carbon Common, a Sydney real estate media studio. I’d like to make a full suite of socials for [address], walk you through it in 20 minutes, and send you everything after. I’m dropping a brochure to your office next week. Would Tues or Thurs morning suit? Reply STOP to opt out.”
+**No answer:** “Hi [Name], Kyle from Carbon Common, a Sydney real estate media studio. I’d like to make you a full set of socials for [address], walk you through it in 10 minutes, and send you the files after. I’m dropping a brochure to your office next week. Would Tues or Thurs morning suit? Reply STOP to opt out.”
 **Booked:** “Thanks [Name], locked in for [day] [time] at [office]. I’ll bring the socials for [address] and send them through after. Kyle”
 **If they don’t answer:**
 1. Day 1: call, leave a voicemail and text.
