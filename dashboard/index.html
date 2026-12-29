@@ -1983,6 +1983,8 @@ html.hi-on .tx.c.go>i{animation:none}#hi-t .c.sp{margin-right:.24em}
 .side .btn.team-link[hidden],.side .btn.inst[hidden]{display:none!important}
 /* bars still to come are pale in dark mode too, so their labels stay dark */
 .plan .tl-r:not(.done) .tl-s:not(.ext):not(.hollow):not(.tlab) .tl-t b{color:#1E1D1B}.plan .tl-r:not(.done) .tl-s:not(.ext):not(.hollow):not(.tlab) .tl-t small{color:rgba(30,29,27,.72)}
+/* the calendar and times sit side by side only where there's room; in a narrow card (Change time on a listing) they stack */
+.cal{grid-template-columns:repeat(auto-fit,minmax(min(100%,268px),1fr))!important}
 </style>
 </head>
 <body>
