@@ -2,7 +2,7 @@ import { type NextRequest } from 'next/server';
 import { Zip, ZipPassThrough } from 'fflate';
 import { getMe } from '@/lib/session';
 import { googleAccessToken } from '@/lib/google';
-import { folderForJob, filesOfSet } from '@/lib/media';
+import { folderForJob, filesOfSet, setsFor, type MSet } from '@/lib/media';
 
 export const maxDuration = 300;
 
@@ -14,6 +14,8 @@ export async function GET(request: NextRequest) {
   if (!['hi', 'lo', 'plan', 'video', 'social', 'ads'].includes(set)) return new Response('Bad request', { status: 400 });
   const job = await folderForJob(me, q.get('job') || '').catch(() => null);
   if (!job?.folder) return new Response('Not found', { status: 404 });
+  const may = await setsFor(me, q.get('job') || '');
+  if (may && !may.has((set === 'hi' || set === 'lo' ? 'photos' : set) as MSet)) return new Response('Nothing to download yet', { status: 404 });
   const token = await googleAccessToken();
   if (!token) return new Response('Google is not connected', { status: 503 });
   const files = await filesOfSet(job.folder, set);

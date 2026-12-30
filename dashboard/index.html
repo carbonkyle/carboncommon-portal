@@ -193,6 +193,16 @@ textarea{min-height:88px;resize:vertical}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
 .opt:disabled small{opacity:1}
 .btn:disabled{opacity:.4;cursor:not-allowed}
+.snd{list-style:none;margin:0;padding:0}.snd li+li{border-top:1px solid var(--line)}
+.snd-r{display:flex;align-items:center;gap:14px;width:100%;min-height:60px;padding:8px 4px;background:none;border:0;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.snd-r i{flex:none;width:26px;height:26px;border-radius:8px;border:1.5px solid var(--mute);display:grid;place-items:center;transition:background .2s,border-color .2s}
+.snd-r[aria-checked=true] i{background:var(--sage);border-color:var(--sage);color:var(--on-sage)}
+.snd-r span{display:grid;gap:2px;min-width:0}.snd-r b{font-size:16px;font-weight:600}.snd-r small{font-size:14px;color:var(--mute)}.snd-r.new small{color:var(--text)}
+.snd-r:disabled{cursor:default}.snd-r:disabled i{opacity:.55}.snd-r:focus-visible{border-radius:10px}
+@media (hover:hover){.snd-r:not(:disabled):hover i{border-color:var(--sage)}}
+.snd-f{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.snd-f .btn{min-height:46px}.snd-f .note{margin:0;flex:1;min-width:200px}
+.tellb{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 16px;font-size:14px}.tellb b{font-weight:600;margin-right:4px}
+.tellb a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:999px;background:var(--solid);border:1px solid var(--line);color:var(--text);text-decoration:none}.tellb small{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--sage);color:var(--on-sage);font-size:12px;display:grid;place-items:center}
 .q{display:flex;align-items:center;gap:12px;font:700 22px/1.25 var(--font);letter-spacing:-.02em}
 .q em{font-style:normal;color:var(--mute)}
 .q>i{width:34px;height:34px;border-radius:50%;background:var(--soft);display:grid;place-items:center;flex:none}
@@ -2250,8 +2260,9 @@ function fromNotion(j, i){
     if (!x) return;
     if (d.type === 'Photos & drone') x.name = 'Photos and drone';
     used.add(x); x.nid = d.id; x.files = d.files; x.at = atFor(x, d.status, l); x.changed = d.status === 'Fix needed'; x.feedback = d.feedback;
-    if (x.key === 'iguide' && d.files) x.at = 2;   // a pasted link means the tour is ready
+    if (x.key === 'iguide' && d.files && !['To do', 'Editing'].includes(d.status)) x.at = 2;   // sent with its link: the tour is ready
   });
+  l.job = j;   // the deliverables as Notion has them, for the team's send list
   // Once the job has deliverables in Notion, show exactly those (an item missing there isn't being made).
   if (j.items.length) l.items = l.items.filter(x => x.nid || (x.key === 'ads' && j.ads));
   if (j.ads && j.ads.impr > 0 && !l.items.some(x => x.key === 'ads')) {   // a linked Meta campaign shows even without an Ads card or tier set
@@ -2801,9 +2812,29 @@ function itemBody(l, x){
   }
   return '';
 }
+/* The team's send list: tick a deliverable to put it on the agent's dashboard, then Notify sends one email about everything new. */
+const SEND = { busy: false };
+const isTeam = () => !!(ME && ME.role === 'team');
+const delivOf = (l, nid) => (l && l.job ? l.job.items : []).find(d => d.id === nid);
+const agentName = l => (l.agent || '').trim().split(/\s+/)[0] || 'the agent';
+const isSent = d => ['With agent', 'Done'].includes(d.status);
+const notTold = d => !d.emailed && (d.status === 'With agent' || (d.type === 'iGUIDE' && d.status === 'Done' && !!d.on));
+const remap = l => { const f = fromNotion(l.job, 0); l.items = f.items; l.shot = f.shot; };
+const post = (action, id) => fetch('/api/jobs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, id }) })
+  .then(r => r.json().catch(() => ({})).then(j => { if (!r.ok) throw new Error(j.error || 'That did not save. Try again.'); return j; }), () => { throw new Error('That did not save. Check your connection and try again.'); });
+function sendCard(l){
+  if (!isTeam() || !l.job || !l.job.items.length) return '';
+  const D = l.job.items, N = D.filter(notTold), who = esc(agentName(l)), mail = l.job.agentEmail;
+  const told = d => { const t = new Date(d.emailed); return isNaN(t) ? '' : ' ' + fd(t); };
+  const say = d => d.status === 'Done' && !notTold(d) ? (d.type === 'iGUIDE' ? 'Delivered' : 'Approved') : notTold(d) ? 'On the dashboard, not notified yet' : d.status === 'With agent' ? `Waiting for ${who}. Notified${told(d)}` : d.status === 'Fix needed' ? 'They asked for a change' : d.status + (d.due ? `, due ${fd(dayOf(d.due))}` : '');
+  return `<section class="card sendc"><div class="ch"><h2>Send to ${who}</h2>${N.length ? chip(['wait', `${N.length} not notified`]) : ''}</div>
+    <p class="note">Tick a deliverable to put it on ${who === 'the agent' ? 'the agent' : who}’s dashboard. No email goes until you click Notify.</p>
+    <ul class="snd">${D.map(d => { const on = isSent(d), lock = on && !notTold(d); return `<li><button type="button" role="checkbox" aria-checked="${on}" class="snd-r${notTold(d) ? ' new' : ''}" data-a="ask-send" data-id="${l.id}" data-v="${d.id}"${lock ? ' disabled' : ''}><i>${on ? ic('check', 15, 2.6) : ''}</i><span><b>${esc(d.name)}</b><small>${say(d)}</small></span></button></li>`; }).join('')}</ul>
+    <div class="snd-f"><button type="button" class="btn go" data-a="ask-notify" data-id="${l.id}"${N.length && mail && !SEND.busy ? '' : ' disabled'}>${SEND.busy ? 'Sending…' : `Notify ${who}${N.length ? ` · ${N.length} new` : ''}`}</button><p class="note">${!mail ? 'No agent email on this job. Add it in Team back end, Listings.' : N.length ? `One email: ${esc(and(N.map(d => d.name)))}.` : 'Nothing new to tell them about.'}</p></div></section>`;
+}
 function itemRow(l, x){
   const team = ME && ME.role === 'team' && l.notion && x.changed && x.nid;
-  const acts = team ? `<div class="fixit">${x.feedback ? `<p><b>They asked</b>${esc(x.feedback.replace(/^[^:]{1,60}:\s*/, ''))}</p>` : '<p><b>Change requested</b>No note left.</p>'}<button class="btn ink sm" data-a="fixed" data-id="${l.id}" data-k="${x.key}">Fixed, send it back</button></div>`
+  const acts = team ? `<div class="fixit">${x.feedback ? `<p><b>They asked</b>${esc(x.feedback.replace(/^[^:]{1,60}:\s*/, ''))}</p>` : '<p><b>Change requested</b>No note left.</p>'}<button class="btn ink sm" data-a="ask-send" data-id="${l.id}" data-v="${x.nid}">Fixed, send it back</button></div>`
     : waiting(x) ? `<div class="acts"><button class="btn ink sm" data-a="approve-one" data-id="${l.id}" data-k="${x.key}">Approve</button><button class="btn sm" data-a="change" data-id="${l.id}" data-k="${x.key}">Ask for a change</button></div>`
     : '';
   return `<div class="it"><div class="ih"><div><strong>${esc(x.name)}</strong><span>${esc(itemMeta(l, x))}${x.changed ? ' · change requested' : ''}</span></div>${chip(itemStatus(l, x))}</div>${!l.shot ? '' : pipe(x)}${itemBody(l, x)}${acts}</div>`;
@@ -2990,9 +3021,11 @@ V.home = () => {
   const strip = `<div class="hm"><div class="hm-h"><b>${MONF[cm]} ${cy}</b><span><button type="button" class="cal-nav" data-a="hc-mon" data-i="-1" ${mk <= k0 ? 'disabled' : ''} aria-label="Previous month">${ic('back', 16, 2)}</button><button type="button" class="cal-nav" data-a="hc-mon" data-i="1" ${mk >= k0 + 11 ? 'disabled' : ''} aria-label="Next month">${ic('chev', 16, 2)}</button></span></div>
     <div class="hm-g${UI.hmDir ? (UI.hmDir > 0 ? ' fwd' : ' bck') : ''}">${['M','T','W','T','F','S','S'].map(x => `<span class="hm-w">${x}</span>`).join('')}${cells.join('')}</div></div>`;
   const upMonth = up.filter(l => l.shoot.d.getFullYear() === cy && l.shoot.d.getMonth() === cm);
+  const tellL = isTeam() ? L.filter(l => l.job && l.job.items.some(notTold)) : [];   // sent, but the agent hasn't been told
+  const tellB = tellL.length ? `<nav class="tellb" aria-label="Agents to notify"><b>Not notified yet</b>${tellL.map(l => `<a href="#listing-${l.id}">${esc(l.addr)}<small>${l.job.items.filter(notTold).length}</small></a>`).join('')}</nav>` : '';
   return `<div class="home">
     <header class="hhead"><div><h1 id="hello">Hello, ${esc(firstName())}.</h1><p class="sub"><span class="hdate">${DOWF[TODAY.getDay()]} ${TODAY.getDate()} ${MONF[TODAY.getMonth()]}.</span> ${line}</p></div>
-      </header>
+      </header>${tellB}
     <div class="htop">
     <section class="card eco tray" aria-label="Where your listings are">
       <div class="tray-h"><p class="eco-k">Your listings</p><div class="eco-lg"><span><i class="ed"></i>On track</span><span><i class="ed hot"></i>Needs you</span><span><i class="ed sold"></i>Sold</span></div></div>
@@ -3038,7 +3071,7 @@ V.listing = id => {
     const rows = repRows(l, a);
     return `<section class="card vrp"><div class="ch"><h2>${l.sold ? 'Final vendor report' : 'Vendor report'}</h2></div><div class="vr-lead"><b>${n(a.stats.impr)}</b><span>times the home was shown</span></div><p class="vr-sub">to ${n(a.stats.reach)} people across Sydney · ${n(a.stats.clicks)} ${a.stats.clicks === 1 ? 'click' : 'clicks'} to the listing${a.stats.enq ? ` · ${n(a.stats.enq)} enquiries` : ''}</p><p class="vr-lab">Weekly reports</p><ul class="rep">${rows}</ul><p class="vr-foot">One-page PDFs, ready to pass on to the vendor.</p></section>`;
   })() : '';
-  const ok = W.length ? `<section class="card"><div class="ch"><h2>Ready for your OK</h2>${chip(['wait', W.length + ' to approve'])}</div><p>${esc(and(W.map(x => x.name)))}. Look through each one below and ask for a change if anything is off.${W.some(x => x.key === 'ads') ? ' Ads launch within 2 days of your approval.' : ''}</p><div class="acts"><button class="btn go" data-a="approve-all" data-id="${l.id}">Approve all ${W.length}</button></div></section>` : '';
+  const ok = isTeam() && l.job && l.job.items.length ? sendCard(l) : W.length ? `<section class="card"><div class="ch"><h2>Ready for your OK</h2>${chip(['wait', W.length + ' to approve'])}</div><p>${esc(and(W.map(x => x.name)))}. Look through each one below and ask for a change if anything is off.${W.some(x => x.key === 'ads') ? ' Ads launch within 2 days of your approval.' : ''}</p><div class="acts"><button class="btn go" data-a="approve-all" data-id="${l.id}">Approve all ${W.length}</button></div></section>` : '';
   const canSell = !l.sold && l.shot;
   return `<div><a class="back" href="#listings">${ic('back', 16, 2)}Listings</a></div>
   <section class="hero${hasPic(l) ? '' : ' nopic'}">${hasPic(l) ? `<img src="${coverUrl(l)}" alt="">` : `<span class="hero-np">${shotDone(l) ? (l.notion && !l.media ? 'Loading photos…' : 'Photos show here once they are in') : 'Photos arrive here after the shoot on ' + fd(l.shoot.d)}</span>`}<div class="hero-in"><div><h1>${addrH(l.addr)}</h1><p class="sub">${esc(l.sub)} · ${l.sold ? 'Sold' + (l.soldPrice ? ' for $' + n(l.soldPrice) : '') : l.sale.method + (l.sale.d ? ' ' + fd(l.sale.d) : '')}</p></div><div class="acts">${chip(status(l))}${canSell ? `<button class="btn sm" data-a="ask-sold" data-id="${l.id}">Mark as sold</button>` : ''}</div></div></section>
@@ -3484,14 +3517,22 @@ const A = {
   gallery: () => toast('This opens the listing folder in Drive.'),
   'approve-one': e => { const l = byId(e.id), x = findItem(e); approve(l, x); tell('approve', x.nid); toast(x.key === 'ads' ? 'Approved. The ads launch within 2 days.' : x.key === 'socialAuto' ? 'Approved. Posts are scheduled.' : `${x.name} approved.`); },
   'approve-all': e => { const l = byId(e.id), W = l.items.filter(waiting); W.forEach(x => { approve(l, x); tell('approve', x.nid); }); toast(`${W.length} approved.${W.some(x => x.key === 'ads') ? ' The ads launch within 2 days.' : ''}`); },
-  fixed: e => { const x = findItem(e), l = byId(e.id); if (!x || !x.nid || x.sending) return; x.sending = true;
-    const btn = document.querySelector(`[data-a="fixed"][data-id="${e.id}"][data-k="${e.k}"]`); if (btn) { btn.disabled = true; btn.textContent = 'Sending…'; }
-    fetch('/api/jobs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'fixed', id: x.nid }) })
-      .then(r => r.json().then(j => ({ r, j })))
-      .then(({ r, j }) => { x.sending = false; if (!r.ok) throw new Error(j.error || 'That did not save.');
-        x.changed = false; x.feedback = ''; x.at = x.review >= 0 ? x.review : x.at; render(true);
-        toast(j.emailed ? `Sent back. ${l.agent ? l.agent.split(' ')[0] : 'The agent'} has been emailed to review it.` : `Sent back to the agent, but no email went: ${j.why}`, !!j.emailed); })
-      .catch(err => { x.sending = false; if (btn) { btn.disabled = false; btn.textContent = 'Fixed, send it back'; } toast(err.message || 'That did not save. Try again.', false); }); },
+  // The team's tick: asks first, then the deliverable is on the agent's dashboard. Unticking takes it back, until they've been told.
+  'ask-send': e => { const l = byId(e.id), d = delivOf(l, e.v); if (!d || SEND.busy) return;
+    if (isSent(d)) { if (!notTold(d)) return; return A.unsend(e); }
+    if (d.type === 'iGUIDE' && !d.files) { toast('Paste the iGUIDE link into Files on its card in Notion first.', false); return; }
+    UI.ask = { id: e.id, v: e.v, act: 'send', t: 'Are you sure?', b: `This will send “${d.name}” to ${agentName(l)}’s dashboard. They won’t get an email until you click Notify.`, y: 'Yes, send it', n: 'Not yet' }; },
+  send: e => { const l = byId(e.id), d = delivOf(l, e.v), was = { ...d }, st = l.job.stage;
+    Object.assign(d, { status: d.type === 'iGUIDE' ? 'Done' : 'With agent', on: true, emailed: null, feedback: '' }); if (st === 'Booked') l.job.stage = 'With agent'; remap(l);
+    post('send', d.id).then(() => toast('On the dashboard. Not notified yet.')).catch(x => { Object.assign(d, was); l.job.stage = st; remap(l); render(true); toast(x.message, false); }); },
+  unsend: e => { const l = byId(e.id), d = delivOf(l, e.v), was = { ...d };
+    Object.assign(d, { status: 'Editing', on: false }); remap(l);
+    post('unsend', d.id).then(() => toast(`${d.name} is off their dashboard.`)).catch(x => { Object.assign(d, was); remap(l); render(true); toast(x.message, false); }); },
+  'ask-notify': e => { const l = byId(e.id), N = l.job.items.filter(notTold); if (!N.length || SEND.busy) return;
+    UI.ask = { id: e.id, act: 'notify', t: `Email ${agentName(l)}?`, b: `One email to ${l.job.agentEmail}: ${and(N.map(d => d.name))}.`, y: 'Send the email', n: 'Not yet' }; },
+  notify: e => { const l = byId(e.id); SEND.busy = true;
+    post('notify', l.id).then(j => { SEND.busy = false; const at = new Date().toISOString(); l.job.items.forEach(d => { if (j.ids.includes(d.id)) d.emailed = at; }); render(true); toast(`${agentName(l)} has been emailed.`); })
+      .catch(x => { SEND.busy = false; render(true); toast(x.message, false); }); },
   change: e => { const x = findItem(e); x.at = x.review - 1; x.changed = true; tell('change', x.nid); toast('Sent back to the edit. Tell us what to change and we will text you when it is ready.'); },
   signin: () => { const e = document.getElementById('si-email'); if (!e.value.includes('@')) { e.focus(); toast('Enter your work email', false); return; } toast(`Sign-in link sent to ${e.value}`); location.hash = 'listings'; },
   'm-where': e => { MEET.where = e.v; }, 'm-day': e => { MEET.day = +e.v; MEET.time = null; }, 'm-time': e => { MEET.time = +e.v; },
@@ -3532,7 +3573,7 @@ const A = {
     if (q.form === 'sold') { const v = Math.round(parseFloat(String(q.price).replace(/[^0-9.km]/gi, '').replace(/(\d)(k)$/i, '$1e3').replace(/(\d)(m)$/i, '$1e6')) || 0);
       if (!q.hide && !(v > 10000)) { q.err = q.price.trim() ? 'That price doesn’t look right. Try something like 2,450,000.' : 'Add the sale price, or tick Don’t share the price.'; return; }
       UI.ask = null; A.sold({ id: q.id, price: q.hide ? null : v, share: !q.hide }); return; }
-    UI.ask = null; A[q.act]({ id: q.id }); },
+    UI.ask = null; A[q.act]({ id: q.id, v: q.v }); },
   'cancel-now': e => { if (byId(e.id).notion) return A['cancel-yes'](e); const i = S.listings.findIndex(l => l.id === e.id), l = S.listings[i]; S.listings.splice(i, 1); UI.undo = () => { S.listings.splice(i, 0, l); location.hash = 'listing-' + l.id; toast('Shoot restored.'); }; toast('Shoot cancelled.', true, true); location.hash = 'listings'; },
   undo: () => { const u = UI.undo; UI.undo = null; document.getElementById('toast').innerHTML = ''; if (u) u(); },
   'cancel-yes': e => { if (byId(e.id) && byId(e.id).notion) { cancelReal(e.id).then(() => { S.listings = S.listings.filter(l => l.id !== e.id); UI.cancel = null; AV.key = ''; toast('Shoot cancelled. It is off the calendar.'); location.hash = 'listings'; render(true); }).catch(x => toast(x.message)); return; } S.listings = S.listings.filter(l => l.id !== e.id); UI.cancel = null; toast('Shoot cancelled.'); location.hash = 'listings'; },

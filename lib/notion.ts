@@ -50,13 +50,15 @@ const rel = (p?: Prop) => (p?.relation || []).map((r: { id: string }) => r.id) a
 export type Deliverable = {
   id: string; job: string | null; name: string; type: string; status: string;
   due: string | null; files: string; feedback: string; sent: string | null;
+  on?: boolean;             // On dashboard: ticked by the team, the agent can see it
+  emailed?: string | null;  // when the agent was told about it (Notify)
 };
 export type Job = {
   id: string; addr: string; sub: string; agency: string; agent: string;
   pkg: string; addons: string[]; camp: string; stage: string; rooms: number | null;
   shoot: { start: string; end: string | null } | null; dusk: string | null; auction: string | null;
   adsStart: string | null; access: string; drive: string; lat: number | null; lng: number | null;
-  meta: string; invoice: number | null; invStatus: string; invDate: string | null; invNo: string; cover: string; soldPrice: number | null; priceShown: string; ads?: (import('./meta').AdStats & { at?: string; stale?: boolean; err?: string }) | null; adsSnap: string;
+  meta: string; invoice: number | null; invStatus: string; invDate: string | null; invNo: string; cover: string; soldPrice: number | null; priceShown: string; agentEmail?: string; ads?: (import('./meta').AdStats & { at?: string; stale?: boolean; err?: string }) | null; adsSnap: string;
   items: Deliverable[];
 };
 
@@ -69,7 +71,7 @@ function toJob(p: Page): Job {
     pkg: sel(P['Package']), addons: multi(P['Add-ons']), camp: sel(P['Ad campaign']), stage: sel(P['Stage']) || 'Booked',
     rooms: num(P['Staging rooms']), shoot: date(P['Shoot']), dusk: date(P['Dusk visit'])?.start || null,
     auction: date(P['Auction date'])?.start || null, adsStart: date(P['Ads start'])?.start || null,
-    access: text(P['Access notes']), drive: P['Drive folder']?.url || '', meta: P['Meta campaign']?.url || text(P['Meta campaign']), invoice: num(P['Invoice total']), invStatus: sel(P['Invoice']), invDate: date(P['Invoice date'])?.start || null, invNo: text(P['Xero invoice no.']), cover: text(P['Cover photo']), soldPrice: num(P['Sold price']), priceShown: sel(P['Price on reel']), adsSnap: text(P['Ads snapshot']), lat: num(P['Lat']), lng: num(P['Lng']), items: [],
+    access: text(P['Access notes']), drive: P['Drive folder']?.url || '', meta: P['Meta campaign']?.url || text(P['Meta campaign']), invoice: num(P['Invoice total']), invStatus: sel(P['Invoice']), invDate: date(P['Invoice date'])?.start || null, invNo: text(P['Xero invoice no.']), cover: text(P['Cover photo']), soldPrice: num(P['Sold price']), priceShown: sel(P['Price on reel']), adsSnap: text(P['Ads snapshot']), agentEmail: P['Agent email']?.email || '', lat: num(P['Lat']), lng: num(P['Lng']), items: [],
   };
 }
 function toDeliverable(p: Page): Deliverable {
@@ -77,12 +79,33 @@ function toDeliverable(p: Page): Deliverable {
   return {
     id: p.id, job: rel(P['Job'])[0] || null, name: text(P['Deliverable']), type: sel(P['Type']), status: sel(P['Status']) || 'To do',
     due: date(P['Due'])?.start || null, files: P['Files']?.url || '', feedback: text(P['Agent feedback']), sent: date(P['Sent for review'])?.start || null,
+    on: P['On dashboard']?.checkbox === true, emailed: date(P['Review email'])?.start || null,
   };
 }
 
-/** Where a job should sit on the board, from its deliverables. Only moves jobs that are already shot. */
+const sydDay = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' });
+/** What to write when a deliverable goes on the agent's dashboard. An iGUIDE is only a link, so there is nothing to approve: it's done. */
+export function sendProps(d: Pick<Deliverable, 'type' | 'files'>) {
+  const guide = d.type === 'iGUIDE';
+  return { 'On dashboard': { checkbox: true }, Status: { status: { name: guide ? 'Done' : 'With agent' } }, 'Sent for review': { date: { start: sydDay() } },
+    'Review email': { date: null }, 'Agent feedback': { rich_text: [] }, ...(guide ? { 'Approved on': { date: { start: sydDay() } } } : {}) };
+}
+/** Ticked in Notion but not sent yet. An iGUIDE waits until its link is pasted in. */
+export const needsSending = (d: Deliverable) => !!d.on && ['To do', 'Editing', 'Fix needed'].includes(d.status) && !(d.type === 'iGUIDE' && !d.files);
+/** On the agent's dashboard, but they haven't been told. This is what Notify covers. */
+export const notTold = (d: Deliverable) => !d.emailed && (d.status === 'With agent' || (d.type === 'iGUIDE' && d.status === 'Done' && !!d.on));
+/** Sends everything ticked in Notion. Changes the items in place. */
+export async function sendTicked(items: Deliverable[]) {
+  await Promise.all(items.filter(needsSending).map(async (d) => {
+    try { await patchPage(d.id, sendProps(d)); } catch (e) { console.error('send ticked failed', d.id, e); return; }
+    d.status = d.type === 'iGUIDE' ? 'Done' : 'With agent'; d.sent = sydDay(); d.emailed = null; d.feedback = '';
+  }));
+}
+
+/** Where a job should sit on the board, from its deliverables. Work that has started means the shoot has happened. */
 export function stageFor(job: Job): string {
-  if (['Booked', 'Sold', 'Cancelled'].includes(job.stage) || !job.items.length) return job.stage;
+  if (['Sold', 'Cancelled'].includes(job.stage) || !job.items.length) return job.stage;
+  if (job.stage === 'Booked' && !job.items.some((d) => ['With agent', 'Done', 'Fix needed'].includes(d.status))) return job.stage;
   if (job.items.some((d) => d.status === 'With agent')) return 'With agent';
   if (job.items.every((d) => d.status === 'Done')) return 'Delivered';
   if (job.items.some((d) => d.status !== 'To do')) return 'Editing';
@@ -111,6 +134,8 @@ export async function listJobs(agencyName: string | null, team: boolean): Promis
   const jobs = jobPages.map(toJob), byId = new Map(jobs.map((j) => [j.id, j]));
   for (const d of delPages.map(toDeliverable)) if (d.job && byId.has(d.job)) byId.get(d.job)!.items.push(d);
 
+  await sendTicked(jobs.flatMap((j) => j.items));
+
   // Housekeeping, in the background of the request: pin new addresses on the map and keep the board's Stage in step.
   await Promise.all(jobs.map(async (j) => {
     const patch: Record<string, unknown> = {};
@@ -122,6 +147,8 @@ export async function listJobs(agencyName: string | null, team: boolean): Promis
     if (s !== j.stage) { j.stage = s; patch['Stage'] = { status: { name: s } }; }
     if (Object.keys(patch).length) await api(`pages/${j.id}`, { method: 'PATCH', body: { properties: patch } }).catch(() => null);
   }));
+  // Who has been emailed, and at what address, is for the team only
+  if (!team) jobs.forEach((j) => { delete j.agentEmail; j.items.forEach((d) => { delete d.on; delete d.emailed; if (!['With agent', 'Fix needed', 'Done'].includes(d.status)) d.files = ''; }); });
   return jobs;
 }
 
@@ -157,7 +184,7 @@ export const N = {
   email: (e: string) => ({ email: e || null }),
   rel: (ids: string[]) => ({ relation: ids.map((id) => ({ id })) }),
 };
-export { toJob as jobFromPage };
+export { toJob as jobFromPage, toDeliverable as deliverableFromPage };
 
 /* ---------- Shoot-morning texts ---------- */
 export type ShootToday = { id: string; addr: string; sub: string; agent: string; phone: string; start: string; access: string; texted: string | null };

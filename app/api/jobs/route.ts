@@ -1,13 +1,15 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { getMe } from '@/lib/session';
-import { notionReady, getPage, patchPage, jobOf, agencyOf, statusOf, text } from '@/lib/notion';
+import { notionReady, getPage, patchPage, jobOf, agencyOf, statusOf, text, deliverablesOf, deliverableFromPage, sendProps, sendTicked, notTold } from '@/lib/notion';
+import { notifyEmail } from '@/lib/emails';
 import { sendMail } from '@/lib/google';
 
 // What an agent does in the dashboard, written back to the Portal Project Tracker in Notion.
 //   approve: a deliverable waiting on the agent → Done (Approved by Agent)
 //   change:  a deliverable waiting on the agent → Fix needed, with their note in Agent feedback
 //   sold:    the job → Sold
-//   fixed:   (team) a Fix needed deliverable → With agent again, and the agent is emailed
+//   send:    (team) a deliverable goes on the agent's dashboard (With agent). No email. unsend takes it back off
+//   notify:  (team) one email to the agent about everything new on the listing
 export async function POST(request: NextRequest) {
   const me = await getMe();
   if (!me) return NextResponse.json({ error: 'Sign in again.' }, { status: 401 });
@@ -23,28 +25,42 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ ok: true });
     } catch (e) { console.error('cover failed', e); return NextResponse.json({ error: 'Could not save the cover photo.' }, { status: 502 }); }
   }
-  if (action === 'fixed') {
+  if (action === 'send' || action === 'unsend') {
+    // the team's tick: on or off the agent's dashboard. Never emails.
     if (me.role !== 'team') return NextResponse.json({ error: 'Team only' }, { status: 403 });
     if (!id || !/^[0-9a-f-]{32,36}$/i.test(id)) return NextResponse.json({ error: 'Bad request' }, { status: 400 });
     try {
-      const page = await getPage(id);
-      const asked = text(page.properties['Agent feedback']), item = text(page.properties['Deliverable']) || 'media';
-      const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' });
-      await patchPage(id, { Status: { status: { name: 'With agent' } }, 'Sent for review': { date: { start: today } }, 'Agent feedback': { rich_text: [] } });
-      const jobId = jobOf(page), job = jobId ? await getPage(jobId) : null;
-      const to = job?.properties['Agent email']?.email || '', who = (text(job?.properties['Agent']) || '').split(' ')[0];
-      const addr = job ? [text(job.properties['Address']), text(job.properties['Suburb'])].filter(Boolean).join(', ').replace(/, ([^,]+), \1$/, ', $1') : '';
-      if (!to) return NextResponse.json({ ok: true, emailed: false, why: 'There is no agent email on this job.' });
-      const why = await sendMail(to, `Your change is done: ${addr || item}`, [
-        `Hi${who ? ' ' + who : ''},`, '',
-        `The change you asked for on the ${item.toLowerCase()} for ${addr || 'your listing'} is done.`,
-        asked ? `\nYou asked: ${asked.replace(/^[^:]{1,60}:\s*/, '')}\n` : '',
-        `Have a look and approve it in the portal:`, `https://portal.carboncommon.com.au/#listing-${jobId}`, '',
-        'Thanks,', 'Carbon Common', '0478 107 244 · hello@carboncommon.com.au',
-      ].filter((l, i, a) => !(l === '' && a[i - 1] === '')).join('\n'));
-      if (!why) await patchPage(id, { 'Review email': { date: { start: new Date().toISOString() } } }).catch(() => null);
-      return NextResponse.json({ ok: true, emailed: !why, to, why });
-    } catch (e) { console.error('fixed failed', e); return NextResponse.json({ error: 'Could not update Notion. Try again.' }, { status: 502 }); }
+      const d = deliverableFromPage(await getPage(id));
+      if (action === 'send') {
+        if (d.type === 'iGUIDE' && !d.files) return NextResponse.json({ error: 'Paste the iGUIDE link into Files on its card in Notion first.' }, { status: 409 });
+        if (['With agent', 'Done'].includes(d.status)) return NextResponse.json({ ok: true, unchanged: true });
+        await patchPage(id, sendProps(d));
+      } else {
+        if (d.emailed || !notTold(d)) return NextResponse.json({ error: 'The agent already knows about this one, so it stays on their dashboard.' }, { status: 409 });
+        await patchPage(id, { 'On dashboard': { checkbox: false }, Status: { status: { name: 'Editing' } }, 'Sent for review': { date: null }, 'Approved on': { date: null } });
+      }
+      return NextResponse.json({ ok: true });
+    } catch (e) { console.error('send failed', e); return NextResponse.json({ error: 'Could not update Notion. Try again.' }, { status: 502 }); }
+  }
+  if (action === 'notify') {
+    // one email about everything on the dashboard the agent hasn't been told about, then the list starts again
+    if (me.role !== 'team') return NextResponse.json({ error: 'Team only' }, { status: 403 });
+    if (!id || !/^[0-9a-f-]{32,36}$/i.test(id)) return NextResponse.json({ error: 'Bad request' }, { status: 400 });
+    try {
+      const job = await getPage(id), items = await deliverablesOf(id);
+      await sendTicked(items);
+      const fresh = items.filter(notTold);
+      if (!fresh.length) return NextResponse.json({ error: 'There is nothing new to tell them about.' }, { status: 409 });
+      const to = job.properties['Agent email']?.email || '';
+      if (!to) return NextResponse.json({ error: 'There is no agent email on this job. Add it in Team back end, Listings.' }, { status: 409 });
+      const mail = notifyEmail({ agent: text(job.properties['Agent']), addr: text(job.properties['Address']) || 'your listing', id,
+        review: fresh.filter((d) => !['Ads', 'iGUIDE'].includes(d.type)).map((d) => d.name), ads: fresh.some((d) => d.type === 'Ads'), guide: fresh.some((d) => d.type === 'iGUIDE') });
+      const why = await sendMail(to, mail.subject, mail.text);
+      if (why) return NextResponse.json({ error: `The email did not go: ${why}` }, { status: 502 });
+      const now = new Date().toISOString();
+      await Promise.all(fresh.map((d) => patchPage(d.id, { 'Review email': { date: { start: now } } })));
+      return NextResponse.json({ ok: true, to, ids: fresh.map((d) => d.id) });
+    } catch (e) { console.error('notify failed', e); return NextResponse.json({ error: 'Could not finish that. Check Notion before trying again.' }, { status: 502 }); }
   }
   if (!action || !id || !/^[0-9a-f-]{32,36}$/i.test(id)) return NextResponse.json({ error: 'Bad request' }, { status: 400 });
 
@@ -68,7 +84,7 @@ export async function POST(request: NextRequest) {
       const words = (note || '').trim().slice(0, 1800) || 'The agent asked for a change in the portal.';
       await patchPage(id, {
         Status: { status: { name: 'Fix needed' } },
-        'Review email': { date: null },
+        'Review email': { date: null }, 'On dashboard': { checkbox: false },
         'Agent feedback': { rich_text: [{ text: { content: `${me.name}: ${words}` } }] },
       });
     } else if (action === 'sold') {

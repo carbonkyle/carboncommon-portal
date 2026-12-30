@@ -17,18 +17,16 @@ export function bookedEmail(o: { agent?: string; addr: string; when: string; dus
   ].filter((l, i, a) => l !== '' || a[i - 1] !== '').join('\n') };
 }
 
-export function reviewEmail(o: { agent?: string; addr: string; items: string[]; id: string }) {
-  const many = o.items.length > 1;
-  return { subject: `Ready to review: ${o.addr}`, text: [hi(o.agent), '',
-    `The ${join(o.items.map((x) => x.toLowerCase()))} for ${o.addr} ${many ? 'are' : 'is'} ready for you to review.`, '',
-    'Have a look, then approve or ask for a change in the portal:', listingUrl(o.id),
-    'Anything you don’t answer within 2 business days is approved for you.', ...SIGN].join('\n') };
-}
-
-export function adsReviewEmail(o: { agent?: string; addr: string; tier?: string; id: string }) {
-  return { subject: `Ads to approve: ${o.addr}`, text: [hi(o.agent), '',
-    `The ads for ${o.addr}${o.tier ? ` (${o.tier} campaign)` : ''} are ready. Approve them and they go live as soon as Meta signs off, usually within a day.`, '',
-    'See them in the portal:', listingUrl(o.id), ...SIGN].join('\n') };
+/** One email for everything new on a listing, sent when the team clicks Notify. */
+export function notifyEmail(o: { agent?: string; addr: string; review: string[]; ads: boolean; guide: boolean; id: string }) {
+  const all = [...o.review.map((x) => x.toLowerCase().replace(' & drone', '')), ...(o.ads ? ['ads'] : [])], one = all.length === 1 && !/s$|&/.test(all[0]);
+  return { subject: `${all.length ? 'Ready to review' : 'Your 3D tour is ready'}: ${o.addr}`, text: [hi(o.agent), '',
+    all.length ? `The ${join(all)} for ${o.addr} ${one ? 'is' : 'are'} ready for you to review.` : '',
+    o.guide ? `The iGUIDE 3D tour link${all.length ? '' : ` for ${o.addr}`} is ready to copy into your listing.` : '', '',
+    all.length ? 'Have a look, then approve or ask for a change in the portal:' : 'Find it in the portal:', listingUrl(o.id), '',
+    o.ads ? 'Once you approve the ads, they go live as soon as Meta signs off, usually within a day.' : '',
+    o.review.length ? 'Anything you don’t answer within 2 business days is approved for you.' : '', ...SIGN,
+  ].filter((l, i, a) => l !== '' || a[i - 1] !== '').join('\n') };
 }
 
 export function liveEmail(o: { agent?: string; addr: string; tier?: string; end?: string | null; id: string }) {

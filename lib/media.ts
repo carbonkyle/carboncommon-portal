@@ -1,6 +1,6 @@
 import 'server-only';
 import { googleAccessToken } from './google';
-import { getPage, jobFromPage, agencyOf } from './notion';
+import { getPage, jobFromPage, agencyOf, deliverablesOf } from './notion';
 import type { Me } from './session';
 
 /* Delivered media comes straight from the job's Drive folder.
@@ -93,6 +93,15 @@ export async function folderForJob(me: Me, jobId: string) {
   if (me.role !== 'team' && agencyOf(page) !== me.agency?.notion) return null;
   const j = jobFromPage(page);
   return { folder: folderIdOf(j.drive), title: `${j.addr}, ${j.sub}`, cover: j.cover };
+}
+
+/** What an agent may see: only the sets whose deliverable is on their dashboard. null = everything (the team, or an old job with no deliverables). */
+export async function setsFor(me: Me, jobId: string): Promise<Set<MSet> | null> {
+  if (me.role === 'team') return null;
+  const items = await deliverablesOf(jobId);
+  if (!items.length) return null;
+  const OF: Record<string, MSet> = { 'Photos & drone': 'photos', Photos: 'photos', Drone: 'photos', 'Floor plan': 'plan', Video: 'video', 'Auction video': 'video', 'Social suite': 'social', 'Agent photos': 'social', Ads: 'ads' };
+  return new Set(items.filter((d) => ['With agent', 'Fix needed', 'Done'].includes(d.status)).map((d) => OF[d.type]).filter(Boolean));
 }
 
 /** Photos with the team's chosen cover photo (by file name) moved to the front. */

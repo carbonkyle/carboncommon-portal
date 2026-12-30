@@ -1,13 +1,13 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { notionReady, queryAll, getPage, patchPage, text, DELIVERABLES_DB, JOBS_DB, type Page } from '@/lib/notion';
+import { notionReady, queryAll, patchPage, text, deliverableFromPage, sendTicked, DELIVERABLES_DB, JOBS_DB, type Page } from '@/lib/notion';
 import { sendMail } from '@/lib/google';
 import { campaignIdOf, campaignStats } from '@/lib/meta';
-import { reviewEmail, adsReviewEmail, liveEmail, finalEmail } from '@/lib/emails';
+import { liveEmail, finalEmail } from '@/lib/emails';
 
 export const maxDuration = 120;
 
 // Every 10 minutes. Sends each email once and stamps it in Notion:
-//   ready to review / ads to approve: a deliverable moved to "With agent" (Deliverables → Review email)
+//   (review emails are not sent from here: the team clicks Notify on the listing, one email for everything new)
 //   campaign live: the job's Meta campaign is running and showing (Jobs → Live email)
 //   final report: the campaign's end date has passed (Jobs → Final email)
 // Only things changed after this went live count, so old jobs don't trigger emails.
@@ -28,29 +28,12 @@ export async function GET(request: NextRequest) {
     return why ? (STOP.test(why) ? 'stop' : 'fail') : 'ok';
   };
 
-  // 1. Ready to review, and ads to approve
-  const items = await queryAll(DELIVERABLES_DB, { and: [
-    { property: 'Status', status: { equals: 'With agent' } },
-    { property: 'Review email', date: { is_empty: true } },
-    { timestamp: 'last_edited_time', last_edited_time: { on_or_after: FROM } },
-  ] });
-  const byJob = new Map<string, Page[]>();
-  for (const p of items) { const j = p.properties['Job']?.relation?.[0]?.id; if (j) byJob.set(j, [...(byJob.get(j) || []), p]); }
-  for (const [jobId, list] of byJob) {
-    try {
-      const job = await getPage(jobId), P = job.properties, agent = text(P['Agent']), addr = text(P['Address']) || 'your listing';
-      const ads = list.filter((d) => P && d.properties['Type']?.select?.name === 'Ads'), media = list.filter((d) => !ads.includes(d));
-      for (const [group, mail] of [
-        [media, media.length ? reviewEmail({ agent, addr, items: media.map((d) => text(d.properties['Deliverable']) || 'media'), id: jobId }) : null],
-        [ads, ads.length ? adsReviewEmail({ agent, addr, tier: P['Ad campaign']?.select?.name, id: jobId }) : null],
-      ] as const) {
-        if (!mail) continue;
-        const r = await send(group === ads ? 'ads to approve' : 'ready to review', job, mail);
-        if (r === 'stop') return NextResponse.json({ stopped: true, out });
-        if (r === 'ok') for (const d of group) await patchPage(d.id, { 'Review email': { date: { start: now } } });
-      }
-    } catch (e) { console.error('review email failed', jobId, e); out.push({ what: 'review', job: jobId, result: 'failed' }); }
-  }
+  // 1. Anything ticked "On dashboard" in Notion goes on the agent's dashboard. No email: the team sends that with Notify.
+  const ticked = (await queryAll(DELIVERABLES_DB, { and: [
+    { property: 'On dashboard', checkbox: { equals: true } },
+    { or: ['To do', 'Editing', 'Fix needed'].map((s) => ({ property: 'Status', status: { equals: s } })) },
+  ] })).map(deliverableFromPage);
+  await sendTicked(ticked);
 
   // 2. Campaign live, and final report
   const jobs = await queryAll(JOBS_DB, { and: [
@@ -74,5 +57,5 @@ export async function GET(request: NextRequest) {
       if (r === 'ok') await patchPage(job.id, { 'Live email': { date: { start: now } } });
     }
   }
-  return NextResponse.json({ review: items.length, campaigns: jobs.length, out });
+  return NextResponse.json({ ticked: ticked.length, campaigns: jobs.length, out });
 }
